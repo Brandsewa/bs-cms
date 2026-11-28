@@ -1,0 +1,234 @@
+import React from 'react';
+
+export type LayoutHtmlTag =
+  | 'div'
+  | 'section'
+  | 'main'
+  | 'header'
+  | 'footer'
+  | 'article'
+  | 'aside'
+  | 'nav'
+  | 'li';
+
+export interface SpacingValue {
+  top?: string;
+  right?: string;
+  bottom?: string;
+  left?: string;
+  unit?: string;
+}
+
+export interface LayoutSettings {
+  // Content Tab
+  tag?: LayoutHtmlTag;
+  link?: string;
+  linkTarget?: '_self' | '_blank';
+  customId?: string;
+
+  // Style Tab - Layout & Flexbox
+  display?: 'flex' | 'grid' | 'block' | 'inline-flex' | 'inline-block' | 'none';
+  flexDirection?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
+  alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
+  justifyContent?:
+    | 'flex-start'
+    | 'center'
+    | 'flex-end'
+    | 'space-between'
+    | 'space-around'
+    | 'space-evenly';
+  flexWrap?: 'nowrap' | 'wrap' | 'wrap-reverse';
+  gap?: string;
+  gapUnit?: string;
+
+  // Flex Child Sizing
+  flexGrow?: number | string;
+  flexShrink?: number | string;
+  flexBasis?: string;
+
+  // Style Tab - Spacing (Box Model)
+  margin?: SpacingValue;
+  padding?: SpacingValue;
+
+  // Style Tab - Sizing
+  width?: string;
+  maxWidth?: string;
+  minWidth?: string;
+  height?: string;
+  minHeight?: string;
+  overflow?: 'visible' | 'hidden' | 'scroll' | 'auto';
+
+  // Style Tab - Background
+  backgroundColor?: string;
+  backgroundImage?: string;
+  backgroundSize?: 'cover' | 'contain' | 'auto';
+  backgroundPosition?: string;
+  backgroundRepeat?: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
+
+  // Style Tab - Border & Radius
+  borderWidth?: string;
+  borderStyle?: 'none' | 'solid' | 'dashed' | 'dotted' | 'double';
+  borderColor?: string;
+  borderRadius?: string;
+  boxShadow?: string;
+
+  // Style Tab - Typography (Inherited)
+  color?: string;
+  textAlign?: 'left' | 'center' | 'right' | 'justify';
+
+  // Style Tab - Custom CSS & Classes
+  customClass?: string;
+}
+
+export const defaultSectionSettings: LayoutSettings = {
+  tag: 'section',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'stretch',
+  justifyContent: 'flex-start',
+  flexWrap: 'nowrap',
+  width: '100%',
+  padding: { top: '60', right: '20', bottom: '60', left: '20', unit: 'px' },
+  margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
+  gap: '30',
+  gapUnit: 'px',
+  backgroundColor: '',
+};
+
+export const defaultContainerSettings: LayoutSettings = {
+  tag: 'div',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'stretch',
+  justifyContent: 'flex-start',
+  flexWrap: 'nowrap',
+  width: '100%',
+  maxWidth: '1200px',
+  margin: { top: '0', right: 'auto', bottom: '0', left: 'auto', unit: 'px' },
+  padding: { top: '0', right: '20', bottom: '0', left: '20', unit: 'px' },
+  gap: '24',
+  gapUnit: 'px',
+};
+
+export const defaultBlockSettings: LayoutSettings = {
+  tag: 'div',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'stretch',
+  justifyContent: 'flex-start',
+  flexWrap: 'nowrap',
+  width: '100%',
+  margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
+  padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
+  gap: '16',
+  gapUnit: 'px',
+};
+
+export function formatSideValue(val?: string, unit = 'px'): string | undefined {
+  if (!val && val !== '0') return undefined;
+  const trimmed = String(val).trim();
+  if (trimmed === '') return undefined;
+  if (trimmed.toLowerCase() === 'auto') return 'auto';
+  // If already contains a CSS unit (px, rem, %, em, vh, vw), return as is
+  if (/^[0-9.-]+$/.test(trimmed)) {
+    return `${trimmed}${unit}`;
+  }
+  return trimmed;
+}
+
+export function computeLayoutStyles(
+  s: LayoutSettings = {},
+  kind: 'section' | 'container' | 'block' = 'container'
+): React.CSSProperties {
+  const styles: React.CSSProperties = {};
+
+  // Display & Flexbox
+  const display = s.display || 'flex';
+  styles.display = display;
+
+  if (display === 'flex' || display === 'inline-flex') {
+    if (s.flexDirection) styles.flexDirection = s.flexDirection;
+    if (s.alignItems) styles.alignItems = s.alignItems;
+    if (s.justifyContent) styles.justifyContent = s.justifyContent;
+    if (s.flexWrap) styles.flexWrap = s.flexWrap;
+    if (s.gap) {
+      styles.gap = formatSideValue(s.gap, s.gapUnit || 'px');
+    }
+  }
+
+  // Flex Child Sizing
+  if (typeof s.flexGrow !== 'undefined' && s.flexGrow !== '') {
+    styles.flexGrow = Number(s.flexGrow);
+  }
+  if (typeof s.flexShrink !== 'undefined' && s.flexShrink !== '') {
+    styles.flexShrink = Number(s.flexShrink);
+  }
+  if (s.flexBasis) {
+    styles.flexBasis = s.flexBasis;
+  }
+
+  // Margin (with auto centering for Container)
+  const mUnit = s.margin?.unit || 'px';
+  if (s.margin?.top) styles.marginTop = formatSideValue(s.margin.top, mUnit);
+  if (s.margin?.right) styles.marginRight = formatSideValue(s.margin.right, mUnit);
+  if (s.margin?.bottom) styles.marginBottom = formatSideValue(s.margin.bottom, mUnit);
+  if (s.margin?.left) styles.marginLeft = formatSideValue(s.margin.left, mUnit);
+
+  // If container and margin was not explicitly customized, ensure auto horizontal centering
+  if (kind === 'container' && !s.margin?.left && !s.margin?.right) {
+    styles.marginLeft = 'auto';
+    styles.marginRight = 'auto';
+  }
+
+  // Padding
+  const pUnit = s.padding?.unit || 'px';
+  if (s.padding?.top) styles.paddingTop = formatSideValue(s.padding.top, pUnit);
+  if (s.padding?.right) styles.paddingRight = formatSideValue(s.padding.right, pUnit);
+  if (s.padding?.bottom) styles.paddingBottom = formatSideValue(s.padding.bottom, pUnit);
+  if (s.padding?.left) styles.paddingLeft = formatSideValue(s.padding.left, pUnit);
+
+  // Sizing
+  if (s.width) styles.width = s.width;
+  if (s.maxWidth) styles.maxWidth = s.maxWidth;
+  if (s.minWidth) styles.minWidth = s.minWidth;
+  if (s.height) styles.height = s.height;
+  if (s.minHeight) styles.minHeight = s.minHeight;
+  if (s.overflow) styles.overflow = s.overflow;
+
+  // Section default width is 100%
+  if (kind === 'section' && !styles.width) {
+    styles.width = '100%';
+  }
+  // Container default max-width is 1200px
+  if (kind === 'container') {
+    if (!styles.width) styles.width = '100%';
+    if (!styles.maxWidth) styles.maxWidth = '1200px';
+  }
+
+  // Background
+  if (s.backgroundColor) styles.backgroundColor = s.backgroundColor;
+  if (s.backgroundImage) {
+    const bg = s.backgroundImage.trim();
+    if (bg.startsWith('http') || bg.startsWith('/') || bg.startsWith('./')) {
+      styles.backgroundImage = `url("${bg}")`;
+    } else {
+      styles.backgroundImage = bg;
+    }
+  }
+  if (s.backgroundSize) styles.backgroundSize = s.backgroundSize;
+  if (s.backgroundPosition) styles.backgroundPosition = s.backgroundPosition;
+  if (s.backgroundRepeat) styles.backgroundRepeat = s.backgroundRepeat;
+
+  // Border & Radius
+  if (s.borderWidth) styles.borderWidth = s.borderWidth;
+  if (s.borderStyle && s.borderStyle !== 'none') styles.borderStyle = s.borderStyle;
+  if (s.borderColor) styles.borderColor = s.borderColor;
+  if (s.borderRadius) styles.borderRadius = s.borderRadius;
+  if (s.boxShadow && s.boxShadow !== 'none') styles.boxShadow = s.boxShadow;
+
+  // Typography (inherited)
+  if (s.color) styles.color = s.color;
+  if (s.textAlign) styles.textAlign = s.textAlign;
+
+  return styles;
+}

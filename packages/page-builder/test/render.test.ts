@@ -7,142 +7,301 @@ function renderOne(type: string, props: Record<string, unknown>): string {
 }
 
 describe('renderPuckToHtml', () => {
-  it('renders Hero with classes, heading and CTA link', () => {
-    const html = renderOne('Hero', {
-      id: 'hero-1',
-      heading: 'Plans & dreams',
-      text: 'A quiet intro.',
-      ctaLabel: 'Read more',
-      ctaUrl: '/blog',
+  it('renders Section with custom tag, full width, and computed styles', () => {
+    const html = renderOne('Section', {
+      id: 'hero-section',
+      settings: {
+        tag: 'section',
+        backgroundColor: '#1e3d2b',
+        padding: { top: '80', right: '24', bottom: '80', left: '24', unit: 'px' },
+        customClass: 'landing-hero',
+      },
     });
-    expect(html).toContain('<section id="hero-1" class="bs-hero">');
-    expect(html).toContain('class="bs-hero__heading"');
-    expect(html).toContain('Plans &amp; dreams');
-    expect(html).toContain('class="bs-hero__text"');
-    expect(html).toContain('href="/blog"');
-    expect(html).toContain('class="bs-hero__cta bs-btn"');
+    expect(html).toContain('<section');
+    expect(html).toContain('id="hero-section"');
+    expect(html).toContain('class="bs-section landing-hero"');
+    expect(html).toContain('background-color:#1e3d2b');
+    expect(html).toContain('padding-top:80px');
+    expect(html).toContain('padding-bottom:80px');
+    expect(html).toContain('width:100%');
   });
 
-  it('omits the Hero CTA when the label is empty', () => {
-    const html = renderOne('Hero', {
-      id: 'hero-2',
-      heading: 'Hi',
-      text: '',
-      ctaLabel: '',
-      ctaUrl: '/blog',
+  it('renders Container with constrained max-width and auto margins', () => {
+    const html = renderOne('Container', {
+      id: 'main-container',
+      settings: {
+        maxWidth: '1200px',
+        gap: '24',
+        gapUnit: 'px',
+        padding: { top: '0', right: '20', bottom: '0', left: '20', unit: 'px' },
+      },
     });
-    expect(html).not.toContain('bs-hero__cta');
-    expect(html).not.toContain('bs-hero__text');
+    expect(html).toContain('<div');
+    expect(html).toContain('id="main-container"');
+    expect(html).toContain('class="bs-container"');
+    expect(html).toContain('max-width:1200px');
+    expect(html).toContain('margin-left:auto');
+    expect(html).toContain('margin-right:auto');
+    expect(html).toContain('gap:24px');
   });
 
-  it('renders RichText HTML verbatim', () => {
-    const html = renderOne('RichText', {
-      html: '<p>Hi <strong>there</strong></p>',
+  it('renders Block with custom styles and display flex', () => {
+    const html = renderOne('Block', {
+      id: 'feature-card',
+      settings: {
+        backgroundColor: '#ffffff',
+        borderRadius: '8px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: '#e2e8f0',
+        padding: { top: '24', right: '24', bottom: '24', left: '24', unit: 'px' },
+        customClass: 'shadow-card',
+      },
     });
-    expect(html).toContain('class="bs-richtext"');
-    expect(html).toContain('<p>Hi <strong>there</strong></p>');
+    expect(html).toContain('<div');
+    expect(html).toContain('id="feature-card"');
+    expect(html).toContain('class="bs-block shadow-card"');
+    expect(html).toContain('background-color:#ffffff');
+    expect(html).toContain('border-radius:8px');
+    expect(html).toContain('border-style:solid');
+    expect(html).toContain('padding-top:24px');
   });
 
-  it('renders Callout with variant modifier class', () => {
-    const html = renderOne('Callout', {
-      variant: 'warning',
-      title: 'Careful',
-      content: 'This cannot be undone.',
-    });
-    expect(html).toContain('class="bs-callout bs-callout--warning"');
-    expect(html).toContain('class="bs-callout__title"');
-    expect(html).toContain('Careful');
-    expect(html).toContain('This cannot be undone.');
-  });
-
-  it('renders Faq items', () => {
-    const html = renderOne('Faq', {
-      items: [
-        { question: 'Who?', answer: 'Us.' },
-        { question: 'What?', answer: 'This.' },
+  it('renders nested Section > Container > Block > Text layout tree', () => {
+    const data = {
+      root: {},
+      content: [
+        {
+          type: 'Section',
+          props: {
+            id: 'sec-1',
+            settings: { tag: 'section', backgroundColor: '#f8fafc' },
+          },
+        },
       ],
-    });
-    expect(html).toContain('class="bs-faq"');
-    expect(html).toContain('class="bs-faq__question"');
-    expect(html).toContain('Who?');
-    expect(html).toContain('class="bs-faq__answer"');
-    expect(html).toContain('This.');
-    expect(html).toContain('bs-faq__item');
+      zones: {
+        'sec-1:default': [
+          {
+            type: 'Container',
+            props: {
+              id: 'con-1',
+              settings: { maxWidth: '1200px' },
+            },
+          },
+        ],
+        'con-1:default': [
+          {
+            type: 'Block',
+            props: {
+              id: 'blk-1',
+              settings: { customClass: 'hero-block' },
+            },
+          },
+        ],
+        'blk-1:default': [
+          {
+            type: 'Text',
+            props: {
+              id: 'txt-1',
+              settings: {
+                text: 'Welcome to BS CMS with Bricks Elements',
+                tag: 'h1',
+                fontSize: '36px',
+                fontWeight: '700',
+              },
+            },
+          },
+        ],
+      },
+    };
+
+    const html = renderPuckToHtml(data);
+    expect(html).toContain('class="bs-section"');
+    expect(html).toContain('class="bs-container"');
+    expect(html).toContain('class="bs-block hero-block"');
+    expect(html).toContain('<h1');
+    expect(html).toContain('Welcome to BS CMS with Bricks Elements');
+    expect(html).toContain('font-size:36px');
+    expect(html).toContain('font-weight:700');
+
+    // Check hierarchy: Section contains Container contains Block contains Text
+    const secIdx = html.indexOf('bs-section');
+    const conIdx = html.indexOf('bs-container');
+    const blkIdx = html.indexOf('bs-block');
+    const txtIdx = html.indexOf('Welcome to BS CMS with Bricks Elements');
+
+    expect(secIdx).toBeGreaterThanOrEqual(0);
+    expect(conIdx).toBeGreaterThan(secIdx);
+    expect(blkIdx).toBeGreaterThan(conIdx);
+    expect(txtIdx).toBeGreaterThan(blkIdx);
   });
 
-  it('renders CtaBanner with alignment class and button', () => {
-    const html = renderOne('CtaBanner', {
-      id: 'cta-1',
-      heading: 'Get started',
-      text: 'It is free.',
-      buttonLabel: 'Sign up',
-      buttonUrl: '/signup',
-      align: 'center',
+  it('renders Text widget with custom tag and computed styles', () => {
+    const html = renderOne('Text', {
+      id: 'text-1',
+      settings: {
+        text: 'Clean typography for everyone.',
+        tag: 'h2',
+        color: '#1e3d2b',
+        fontSize: '24px',
+        fontWeight: '700',
+        textAlign: 'center',
+        margin: { top: '10', right: '0', bottom: '20', left: '0', unit: 'px' },
+        padding: { top: '8', right: '16', bottom: '8', left: '16', unit: 'px' },
+      },
     });
-    expect(html).toContain('<section id="cta-1" class="bs-cta bs-cta--center">');
-    expect(html).toContain('class="bs-cta__heading"');
-    expect(html).toContain('class="bs-cta__button bs-btn"');
-    expect(html).toContain('href="/signup"');
+    expect(html).toContain('<h2 id="text-1" class="bs-text"');
+    expect(html).toContain('Clean typography for everyone.');
+    expect(html).toContain('color:#1e3d2b');
+    expect(html).toContain('font-size:24px');
+    expect(html).toContain('font-weight:700');
+    expect(html).toContain('text-align:center');
+    expect(html).toContain('margin-top:10px');
+    expect(html).toContain('margin-bottom:20px');
+    expect(html).toContain('padding-top:8px');
+    expect(html).toContain('padding-right:16px');
   });
 
-  it('renders FeaturesGrid with column modifier and items', () => {
-    const html = renderOne('FeaturesGrid', {
-      id: 'feat-1',
-      columns: '3',
-      items: [
-        { title: 'Fast', description: 'Ships static HTML.' },
-        { title: 'Small', description: 'No runtime.' },
-      ],
+  it('renders Text widget with word limit and read more', () => {
+    const html = renderOne('Text', {
+      id: 'text-2',
+      settings: {
+        text: 'One two three four five six seven eight nine ten',
+        wordsLimit: 4,
+        readMore: '...',
+      },
     });
-    expect(html).toContain('class="bs-features bs-features--3"');
-    expect(html).toContain('class="bs-features__item"');
-    expect(html).toContain('class="bs-features__title"');
-    expect(html).toContain('Fast');
-    expect(html).toContain('class="bs-features__description"');
+    expect(html).toContain('One two three four ...');
+    expect(html).not.toContain('five six');
   });
 
-  it('renders ImageBlock with img and optional caption', () => {
+  it('renders Text widget with link', () => {
+    const html = renderOne('Text', {
+      id: 'text-3',
+      settings: {
+        text: 'Click here',
+        link: 'https://example.com',
+        linkTarget: '_blank',
+      },
+    });
+    expect(html).toContain('href="https://example.com"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('class="bs-text__link"');
+  });
+
+  it('renders Icon widget with custom size, color, and badge styles', () => {
+    const html = renderOne('Icon', {
+      id: 'icon-star',
+      settings: {
+        icon: 'star',
+        size: 40,
+        color: '#ffb800',
+        strokeWidth: 2.5,
+        align: 'center',
+        backgroundColor: '#fef3c7',
+        borderRadius: '9999px',
+        padding: { top: '12', right: '12', bottom: '12', left: '12', unit: 'px' },
+        customClass: 'feature-star-icon',
+      },
+    });
+    expect(html).toContain('id="icon-star"');
+    expect(html).toContain('class="bs-icon-wrapper feature-star-icon"');
+    expect(html).toContain('justify-content:center');
+    expect(html).toContain('class="bs-icon-badge"');
+    expect(html).toContain('background-color:#fef3c7');
+    expect(html).toContain('border-radius:9999px');
+    expect(html).toContain('padding-top:12px');
+    expect(html).toContain('width="40"');
+    expect(html).toContain('height="40"');
+    expect(html).toContain('stroke="#ffb800"');
+    expect(html).toContain('stroke-width="2.5"');
+  });
+
+  it('renders Icon widget wrapped in a link', () => {
+    const html = renderOne('Icon', {
+      id: 'icon-link',
+      settings: {
+        icon: 'heart',
+        link: 'https://example.com/favorites',
+        linkTarget: '_blank',
+      },
+    });
+    expect(html).toContain('<a href="https://example.com/favorites"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('class="bs-icon__link"');
+  });
+
+  it('renders ImageBlock with figure, img, caption and blocks unsafe src schemes', () => {
     const html = renderOne('ImageBlock', {
       id: 'img-1',
-      src: 'https://example.com/cat.jpg',
-      alt: 'A cat',
-      caption: 'A very good cat',
+      settings: undefined,
+      src: '/media/hero.webp',
+      alt: 'Botanical garden',
+      caption: 'Spring bloom',
     });
     expect(html).toContain('<figure id="img-1" class="bs-image">');
-    expect(html).toContain('class="bs-image__img"');
-    expect(html).toContain('src="https://example.com/cat.jpg"');
-    expect(html).toContain('alt="A cat"');
-    expect(html).toContain('class="bs-image__caption"');
-    expect(html).toContain('A very good cat');
+    expect(html).toContain('src="/media/hero.webp"');
+    expect(html).toContain('alt="Botanical garden"');
+    expect(html).toContain('<figcaption class="bs-image__caption">Spring bloom</figcaption>');
+
+    const unsafeHtml = renderOne('ImageBlock', {
+      id: 'img-xss',
+      src: 'javascript:alert(1)',
+      alt: 'XSS',
+    });
+    expect(unsafeHtml).not.toContain('javascript:');
+    expect(unsafeHtml).not.toContain('<img');
   });
 
-  it('omits the img element when src is empty', () => {
-    const html = renderOne('ImageBlock', { id: 'img-2', src: '', alt: '' });
-    expect(html).toContain('class="bs-image"');
-    expect(html).not.toContain('<img');
+  it('renders ContactForm with data-bs-form placeholder for embed.js', () => {
+    const html = renderOne('ContactForm', {
+      id: 'cf-1',
+      formHandle: 'quote-request',
+      heading: 'Request a quote',
+      subheading: 'Reply within 24h',
+    });
+    expect(html).toContain('<section id="cf-1" class="bs-contact-form">');
+    expect(html).toContain('data-bs-form="quote-request"');
+    expect(html).toContain('Request a quote');
+    expect(html).toContain('Reply within 24h');
   });
 
-  it('renders Spacer with an inline pixel height', () => {
-    const html = renderOne('Spacer', { height: 96 });
-    expect(html).toContain('class="bs-spacer"');
-    expect(html).toContain('style="height:96px"');
-    expect(html).toContain('aria-hidden="true"');
+  it('renders CollectionLoop with data attributes for faceted filtering', () => {
+    const html = renderOne('CollectionLoop', {
+      id: 'loop-hotels',
+      collection: 'hotels',
+      heading: 'Featured Hotels',
+      limit: 6,
+      columns: '2',
+      sort: '-published_at',
+      filterFields: 'city,tier',
+      displayFields: 'city,price_per_night',
+      enableSearch: true,
+      emptyText: 'No hotels match.',
+    });
+    expect(html).toContain('<section id="loop-hotels" class="bs-collection-loop bs-collection-loop--cols-2"');
+    expect(html).toContain('data-bs-collection="hotels"');
+    expect(html).toContain('data-bs-limit="6"');
+    expect(html).toContain('data-bs-filters="city,tier"');
+    expect(html).toContain('data-bs-fields="city,price_per_night"');
+    expect(html).toContain('data-bs-search="1"');
+    expect(html).toContain('Featured Hotels');
   });
 
-  it('renders multiple blocks in order and drops unknown types', () => {
+  it('drops unknown types', () => {
     const html = renderPuckToHtml({
       root: {},
       content: [
-        { type: 'Spacer', props: { id: 's1', height: 32 } },
+        { type: 'Text', props: { id: 't1', settings: { text: 'Valid' } } },
         { type: 'Bogus', props: { id: 'b1' } },
-        { type: 'RichText', props: { id: 'r1', html: '<p>end</p>' } },
+        { type: 'Hero', props: { id: 'h1' } }, // Legacy type dropped
       ],
     });
-    const spacerAt = html.indexOf('bs-spacer');
-    const richtextAt = html.indexOf('bs-richtext');
-    expect(spacerAt).toBeGreaterThanOrEqual(0);
-    expect(richtextAt).toBeGreaterThan(spacerAt);
+    expect(html).toContain('Valid');
     expect(html).not.toContain('Bogus');
+    expect(html).not.toContain('bs-hero');
   });
 
   it('never throws on garbage input', () => {

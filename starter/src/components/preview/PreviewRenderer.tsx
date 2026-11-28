@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Render } from '@puckeditor/core';
-import { puckConfig, sanitizePuckData } from '@bs/page-builder';
+import { puckConfig, sanitizePuckData, sanitizeRichTextHtml } from '@bs/page-builder';
 
 /**
  * Client island for the /preview/ page.
@@ -45,6 +45,24 @@ const errorStyle: React.CSSProperties = {
   color: '#dc2626',
 };
 
+/** Validate localStorage bs.cmsOrigin override strictly against same-origin or loopback dev hosts. */
+function resolveSafeCmsOrigin(): string {
+  const fallback = window.location.origin;
+  const raw = window.localStorage.getItem('bs.cmsOrigin');
+  if (!raw) return fallback;
+  try {
+    const parsed = new URL(raw, fallback);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return fallback;
+    }
+    const isSameOrigin = parsed.origin === fallback;
+    const isLocalhost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    return isSameOrigin || isLocalhost ? parsed.origin : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /** Fetch the draft entry from the CMS preview API (logic from the former inline script). */
 async function fetchPreviewEntry(
   collection: string,
@@ -53,8 +71,7 @@ async function fetchPreviewEntry(
 ): Promise<PreviewEntry> {
   // Production serves the static site and the PHP API from one origin.
   // Split deployments (local sim) override it via localStorage.
-  const cmsBase =
-    window.localStorage.getItem('bs.cmsOrigin') || window.location.origin;
+  const cmsBase = resolveSafeCmsOrigin();
   const res = await fetch(
     `${cmsBase}/api/v1/preview/${encodeURIComponent(collection)}/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`,
   );
@@ -125,7 +142,7 @@ export default function PreviewRenderer() {
   if (hasPuckContent) {
     content = <Render config={puckConfig} data={puckData} />;
   } else if (entry.content_html) {
-    content = <div dangerouslySetInnerHTML={{ __html: entry.content_html }} />;
+    content = <div dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(entry.content_html) }} />;
   } else if (entry.body_markdown || typeof entry.content === 'string') {
     content = (
       <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>

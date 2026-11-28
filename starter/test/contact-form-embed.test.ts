@@ -82,4 +82,41 @@ describe('Contact Form Embed in embed.js', () => {
       expect.objectContaining({ method: 'POST' })
     );
   });
+
+  it('renders attacker-controlled HTML in form fields/messages as safe text nodes without XSS', async () => {
+    const mockFormSchema = {
+      data: {
+        handle: 'xss-test',
+        title: 'XSS Test',
+        submit_label: '<img src=x onerror=alert(1)>',
+        fields: [
+          { name: 'note', label: '<script>alert(1)</script><b>Bold</b>', type: 'text', placeholder: '"><img src=x onerror=alert(2)>' },
+        ],
+      },
+    };
+
+    const dom = new JSDOM(
+      `<!DOCTYPE html>
+      <html>
+        <head><script>${embedJsCode}</script></head>
+        <body><div data-bs-form="xss-test"></div></body>
+      </html>`,
+      { runScripts: 'dangerously', url: 'https://example.com/' }
+    );
+
+    const win = dom.window as any;
+    win.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(mockFormSchema),
+    });
+
+    win.BSEmbed.initContactForms(win.document);
+    await new Promise((r) => setTimeout(r, 20));
+
+    const container = win.document.querySelector('[data-bs-form="xss-test"]');
+    expect(container.querySelector('script')).toBeNull();
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('label').textContent).toContain('<script>alert(1)</script>');
+    expect(container.querySelector('button[type="submit"]').textContent).toBe('<img src=x onerror=alert(1)>');
+  });
 });

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { sanitizePuckData, componentTypes } from '../src/index.js';
 
-const heroRow = (id?: string) => ({
-  type: 'Hero',
-  props: { heading: 'H', text: '', ctaLabel: '', ctaUrl: '', ...(id ? { id } : {}) },
+const textRow = (id?: string) => ({
+  type: 'Text',
+  props: { settings: { text: 'Hello', tag: 'p' }, ...(id ? { id } : {}) },
 });
 
 describe('sanitizePuckData', () => {
@@ -19,7 +19,7 @@ describe('sanitizePuckData', () => {
   it('drops rows with unknown types', () => {
     const data = {
       root: {},
-      content: [heroRow('a'), { type: 'Bogus', props: { id: 'b' } }, heroRow('c')],
+      content: [textRow('a'), { type: 'Bogus', props: { id: 'b' } }, textRow('c')],
     };
     const out = sanitizePuckData(data);
     expect(out.content).toHaveLength(2);
@@ -32,33 +32,33 @@ describe('sanitizePuckData', () => {
   });
 
   it('generates `${type}-${index}` ids when missing', () => {
-    const out = sanitizePuckData({ content: [heroRow(), heroRow()] });
-    expect(out.content[0]?.props?.id).toBe('Hero-0');
-    expect(out.content[1]?.props?.id).toBe('Hero-1');
+    const out = sanitizePuckData({ content: [textRow(), textRow()] });
+    expect(out.content[0]?.props?.id).toBe('Text-0');
+    expect(out.content[1]?.props?.id).toBe('Text-1');
   });
 
   it('regenerates empty or non-string ids', () => {
     const out = sanitizePuckData({
-      content: [heroRow(''), { type: 'Hero', props: { id: 99 } }],
+      content: [textRow(''), { type: 'Text', props: { id: 99 } }],
     });
-    expect(out.content[0]?.props?.id).toBe('Hero-0');
-    expect(out.content[1]?.props?.id).toBe('Hero-1');
+    expect(out.content[0]?.props?.id).toBe('Text-0');
+    expect(out.content[1]?.props?.id).toBe('Text-1');
   });
 
   it('keeps existing string ids', () => {
-    const out = sanitizePuckData({ content: [heroRow('my-hero')] });
-    expect(out.content[0]?.props?.id).toBe('my-hero');
+    const out = sanitizePuckData({ content: [textRow('my-text')] });
+    expect(out.content[0]?.props?.id).toBe('my-text');
   });
 
   it('defaults missing props to an object', () => {
-    const out = sanitizePuckData({ content: [{ type: 'Hero' }] });
+    const out = sanitizePuckData({ content: [{ type: 'Text' }] });
     expect(out.content).toHaveLength(1);
-    expect(out.content[0]?.props).toEqual({ id: 'Hero-0' });
+    expect(out.content[0]?.props).toEqual({ id: 'Text-0' });
   });
 
   it('treats non-array content as empty', () => {
     expect(sanitizePuckData({ content: 'nope' }).content).toEqual([]);
-    expect(sanitizePuckData({ content: { 0: heroRow('a') } }).content).toEqual([]);
+    expect(sanitizePuckData({ content: { 0: textRow('a') } }).content).toEqual([]);
     expect(sanitizePuckData({}).content).toEqual([]);
   });
 
@@ -71,15 +71,15 @@ describe('sanitizePuckData', () => {
 
   it('filters zone contents and ignores non-object zones', () => {
     const data = {
-      content: [heroRow('main-page')],
+      content: [textRow('main-page')],
       zones: {
-        'sidebar': [{ type: 'RichText', props: { html: '<p>x</p>' } }, { type: 'Nope' }, 7],
+        'sidebar': [{ type: 'Text', props: { settings: { text: 'x' } } }, { type: 'Nope' }, 7],
         'broken': 'nope',
       },
     };
     const out = sanitizePuckData(data);
     expect(out.zones?.['sidebar']).toHaveLength(1);
-    expect(out.zones?.['sidebar']?.[0]?.props?.id).toBe('RichText-0');
+    expect(out.zones?.['sidebar']?.[0]?.props?.id).toBe('Text-0');
     expect(out.zones?.['broken']).toEqual([]);
 
     expect(sanitizePuckData({ zones: 'nope' }).zones).toBeUndefined();
@@ -87,7 +87,7 @@ describe('sanitizePuckData', () => {
   });
 
   it('honors a custom known-type list', () => {
-    const data = { content: [heroRow('a'), { type: 'Custom', props: { id: 'b' } }] };
+    const data = { content: [textRow('a'), { type: 'Custom', props: { id: 'b' } }] };
     const out = sanitizePuckData(data, ['Custom']);
     expect(out.content).toHaveLength(1);
     expect(out.content[0]?.type).toBe('Custom');
@@ -107,20 +107,22 @@ describe('sanitizePuckData', () => {
     expect(sanitizePuckData(hostile)).toEqual({ root: {}, content: [] });
   });
 
-  it('sanitizes script tags and inline event handlers in RichText blocks', () => {
+  it('sanitizes script tags and inline event handlers in Text blocks', () => {
     const data = {
       content: [
         {
-          type: 'RichText',
+          type: 'Text',
           props: {
-            id: 'rt-1',
-            html: '<p>Hello</p><script>alert("xss")</script><img src="x" onerror="stealCookie()" /><a href="javascript:alert(1)">link</a>',
+            id: 'txt-1',
+            settings: {
+              text: '<p>Hello</p><script>alert("xss")</script><img src="x" onerror="stealCookie()" /><a href="javascript:alert(1)">link</a>',
+            },
           },
         },
       ],
     };
     const out = sanitizePuckData(data);
-    const html = out.content[0]?.props?.html as string;
+    const html = (out.content[0]?.props?.settings as { text: string })?.text;
     expect(html).not.toContain('<script');
     expect(html).not.toContain('onerror=');
     expect(html).not.toContain('javascript:');
@@ -129,19 +131,45 @@ describe('sanitizePuckData', () => {
     expect(html).toContain('<a href="#">link</a>');
   });
 
-  it('covers exactly the nine contract component types', () => {
+  it('strips slash-separated event handlers, svg/iframe tags, and entity-obfuscated javascript URIs', () => {
+    const data = {
+      content: [
+        {
+          type: 'Text',
+          props: {
+            id: 'txt-xss',
+            settings: {
+              text: '<svg/onload="alert(1)"><img src=x/onerror=alert(2)><iframe srcdoc="x"></iframe><a href="&#106;avascript:alert(3)">click</a>',
+            },
+          },
+        },
+      ],
+    };
+    const out = sanitizePuckData(data);
+    const html = (out.content[0]?.props?.settings as { text: string })?.text;
+    expect(html).not.toContain('<svg');
+    expect(html).not.toContain('<iframe');
+    expect(html).not.toContain('onload');
+    expect(html).not.toContain('onerror');
+    expect(html).not.toContain('&#106;avascript:');
+    expect(html).toContain('<a href="#">click</a>');
+  });
+
+  it('covers all eight page-builder element types and strips unsafe ImageBlock urls', () => {
     expect([...componentTypes].sort()).toEqual(
-      [
-        'Hero',
-        'RichText',
-        'Callout',
-        'Faq',
-        'CtaBanner',
-        'FeaturesGrid',
-        'ImageBlock',
-        'Spacer',
-        'ContactForm',
-      ].sort(),
+      ['Section', 'Container', 'Block', 'Text', 'Icon', 'ImageBlock', 'ContactForm', 'CollectionLoop'].sort(),
     );
+
+    const out = sanitizePuckData({
+      content: [
+        { type: 'ImageBlock', props: { id: 'img-bad', src: 'javascript:alert(1)', alt: 'bad' } },
+        { type: 'ImageBlock', props: { id: 'img-ok', src: 'https://example.com/photo.webp', alt: 'ok' } },
+        { type: 'ContactForm', props: { id: 'cf-1', formHandle: 'contact-us' } },
+      ],
+    });
+    expect(out.content).toHaveLength(3);
+    expect(out.content[0]?.props?.['src']).toBe('');
+    expect(out.content[1]?.props?.['src']).toBe('https://example.com/photo.webp');
+    expect(out.content[2]?.type).toBe('ContactForm');
   });
 });

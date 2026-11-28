@@ -20,11 +20,9 @@ describe('fixture pages carry Puck page-builder content', () => {
     }
   });
 
-  it('demo page includes at least Hero, RichText and Faq', () => {
+  it('demo page includes Section layout element', () => {
     const types = getPuckDemoContent().content.map((row) => row.type);
-    expect(types).toContain('Hero');
-    expect(types).toContain('RichText');
-    expect(types).toContain('Faq');
+    expect(types).toContain('Section');
   });
 });
 
@@ -39,33 +37,32 @@ describe('sanitizePuckData', () => {
     const raw = {
       root: {},
       content: [
-        { type: 'Hero', props: { id: 'h1', heading: 'Hi' } },
+        { type: 'Section', props: { id: 's1' } },
         { type: 'LegacyBlock', props: { id: 'x' } },
-        { type: 'Faq', props: { items: [] } },
+        { type: 'Text', props: { id: 't1' } },
       ],
     };
     const clean = sanitizePuckData(raw);
-    expect(clean.content.map((row) => row.type)).toEqual(['Hero', 'Faq']);
+    expect(clean.content.map((row) => row.type)).toEqual(['Section', 'Text']);
   });
 });
 
 describe('renderPuckToHtml on fixture content', () => {
   const html = renderPuckToHtml(getPuckDemoContent());
 
-  it('renders the Hero block markup', () => {
-    expect(html).toContain('class="bs-hero"');
+  it('renders the Section element markup', () => {
+    expect(html).toContain('class="bs-section"');
     expect(html).toContain('Pages, Composed Visually');
-    expect(html).toContain('class="bs-hero__cta bs-btn"');
   });
 
-  it('renders RichText and Callout markup', () => {
-    expect(html).toContain('class="bs-richtext"');
-    expect(html).toContain('class="bs-callout bs-callout--tip"');
+  it('renders Container and Block markup', () => {
+    expect(html).toContain('class="bs-container"');
+    expect(html).toContain('class="bs-block"');
   });
 
-  it('renders the Faq block markup', () => {
-    expect(html).toContain('class="bs-faq"');
-    expect(html).toContain('Does editing require a rebuild?');
+  it('renders Text element markup', () => {
+    expect(html).toContain('class="bs-text"');
+    expect(html).toContain('This page is rendered from Bricks-inspired');
   });
 
   it('never emits a hydration runtime for content pages', () => {
@@ -75,6 +72,6 @@ describe('renderPuckToHtml on fixture content', () => {
 
   it('is safe on undefined content (pages without editor data)', () => {
     expect(() => renderPuckToHtml(undefined)).not.toThrow();
-    expect(renderPuckToHtml(undefined)).not.toContain('bs-hero');
+    expect(renderPuckToHtml(undefined)).not.toContain('bs-section');
   });
 });

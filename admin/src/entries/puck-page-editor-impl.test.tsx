@@ -16,8 +16,8 @@ describe('PuckPageEditorImpl read-only fallback', () => {
         value={{
           content: [
             {
-              type: 'Hero',
-              props: { heading: 'Static Preview Hero', text: '', ctaLabel: '', ctaUrl: '' },
+              type: 'Text',
+              props: { settings: { text: 'Static Preview Text' } },
             },
             { type: 'NotARealBlock', props: { junk: true } },
           ],
@@ -29,7 +29,7 @@ describe('PuckPageEditorImpl read-only fallback', () => {
 
     const readout = container.querySelector('[data-testid="puck-page-readout"]');
     expect(readout).not.toBeNull();
-    expect(container.textContent).toContain('Static Preview Hero');
+    expect(container.textContent).toContain('Static Preview Text');
     // Unknown types are dropped by sanitizePuckData; the editor chrome never mounts.
     expect(container.textContent).not.toContain('NotARealBlock');
     expect(container.querySelector('[data-testid="puck-page-editor"]')).toBeNull();

@@ -7,121 +7,536 @@ namespace BsCms\Site;
 /**
  * PHP port of @bs/page-builder's server-side Puck renderer. Emits the exact
  * same `.bs-*` markup as the React components so the on-the-fly site renderer
- * produces pages visually identical to the Astro static build. Unknown block
- * types are dropped (same contract as sanitizePuckData).
+ * produces pages visually identical to the Astro static build.
+ * Supports Bricks-inspired Section, Container, Block, and Text elements
+ * with recursive nested zone rendering and inline layout styles.
  */
 final class PuckRenderer
 {
-    /** @param mixed $data PuckData {content:[{type,props}],root} */
+    /** @var null|callable(string, int, string): list<array<string, mixed>> */
+    private $collectionLoader;
+
+    /**
+     * @param null|callable(string, int, string): list<array<string, mixed>> $collectionLoader
+     */
+    public function __construct(?callable $collectionLoader = null)
+    {
+        $this->collectionLoader = $collectionLoader;
+    }
+
+    /** @param mixed $data PuckData {content:[{type,props}],zones?:array} */
     public function render($data): string
     {
         if (!is_array($data) || !isset($data['content']) || !is_array($data['content'])) {
             return '';
         }
 
-        $blocks = [];
-        foreach ($data['content'] as $block) {
+        $zones = isset($data['zones']) && is_array($data['zones']) ? $data['zones'] : [];
+        return $this->renderBlocks($data['content'], $zones);
+    }
+
+    /**
+     * @param array<int, mixed> $blocks
+     * @param array<string, mixed> $zones
+     */
+    private function renderBlocks(array $blocks, array $zones): string
+    {
+        $rendered = [];
+        foreach ($blocks as $block) {
             if (!is_array($block)) {
                 continue;
             }
-            $html = $this->block((string) ($block['type'] ?? ''), is_array($block['props'] ?? null) ? $block['props'] : []);
+            $html = $this->block(
+                (string) ($block['type'] ?? ''),
+                is_array($block['props'] ?? null) ? $block['props'] : [],
+                $zones
+            );
             if ($html !== '') {
-                $blocks[] = $html;
+                $rendered[] = $html;
             }
         }
 
-        return implode("\n", $blocks);
+        return implode("\n", $rendered);
     }
 
     /**
      * @param array<string, mixed> $props
+     * @param array<string, mixed> $zones
      */
-    private function block(string $type, array $props): string
+    private function block(string $type, array $props, array $zones): string
     {
         $id = isset($props['id']) ? ' id="' . TiptapRenderer::escapeHtml((string) $props['id']) . '"' : '';
-        $str = fn (string $key): string => TiptapRenderer::escapeHtml((string) ($props[$key] ?? ''));
 
         switch ($type) {
-            case 'Hero':
-                $cta = ($props['ctaLabel'] ?? '') !== ''
-                    ? "\n      <a class=\"bs-hero__cta bs-btn\" href=\"{$str('ctaUrl')}\">{$str('ctaLabel')}</a>\n    " : '';
-                $text = ($props['text'] ?? '') !== '' ? "\n      <p class=\"bs-hero__text\">{$str('text')}</p>" : '';
+            case 'Section':
+            case 'Container':
+            case 'Block':
+                $kind = strtolower($type);
+                $s = is_array($props['settings'] ?? null) ? $props['settings'] : $props;
 
-                return "<section{$id} class=\"bs-hero\">\n    <div class=\"bs-hero__inner\">\n      <h1 class=\"bs-hero__heading\">{$str('heading')}</h1>{$text}{$cta}\n    </div>\n  </section>";
-
-            case 'RichText':
-                // Trusted CMS-authored HTML, verbatim (dangerouslySetInnerHTML parity).
-                return '<div class="bs-richtext">' . (string) ($props['html'] ?? '') . '</div>';
-
-            case 'Callout':
-                $variant = in_array(($props['variant'] ?? ''), ['info', 'tip', 'warning', 'note'], true)
-                    ? (string) $props['variant'] : 'info';
-                $title = ($props['title'] ?? '') !== '' ? "\n      <p class=\"bs-callout__title\">{$str('title')}</p>" : '';
-
-                return "<aside class=\"bs-callout bs-callout--{$variant}\">{$title}\n      <div class=\"bs-callout__content\">{$str('content')}</div>\n    </aside>";
-
-            case 'Faq':
-                $itemsHtml = [];
-                foreach (is_array($props['items'] ?? null) ? $props['items'] : [] as $item) {
-                    if (!is_array($item)) {
-                        continue;
-                    }
-                    $q = TiptapRenderer::escapeHtml((string) ($item['question'] ?? ''));
-                    $a = TiptapRenderer::escapeHtml((string) ($item['answer'] ?? ''));
-                    $itemsHtml[] = "    <li class=\"bs-faq__item\">\n      <h3 class=\"bs-faq__question\">{$q}</h3>\n      <div class=\"bs-faq__answer\">{$a}</div>\n    </li>";
+                $defaultTag = $type === 'Section' ? 'section' : 'div';
+                $tag = (string) ($s['tag'] ?? $defaultTag);
+                $validTags = ['section', 'div', 'header', 'footer', 'main', 'article', 'aside', 'nav', 'li', 'a'];
+                if (!in_array($tag, $validTags, true)) {
+                    $tag = $defaultTag;
                 }
 
-                return "<section class=\"bs-faq\">\n  <ul class=\"bs-faq__list\">\n" . implode("\n", $itemsHtml) . "\n  </ul>\n</section>";
+                $styles = $this->computeLayoutStyles($s, $kind);
+                $styleAttr = !empty($styles) ? ' style="' . implode(';', $styles) . '"' : '';
+                $customClass = !empty($s['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $s['customClass']) : '';
 
-            case 'CtaBanner':
-                $align = in_array(($props['align'] ?? ''), ['left', 'center'], true) ? (string) $props['align'] : 'center';
-                $text = ($props['text'] ?? '') !== '' ? "\n      <p class=\"bs-cta__text\">{$str('text')}</p>" : '';
-                $btn = ($props['buttonLabel'] ?? '') !== ''
-                    ? "\n      <a class=\"bs-cta__button bs-btn\" href=\"{$str('buttonUrl')}\">{$str('buttonLabel')}</a>" : '';
+                // Render nested child blocks from zones
+                $blockId = (string) ($props['id'] ?? '');
+                $childBlocks = is_array($zones[$blockId . ':default'] ?? null) ? $zones[$blockId . ':default'] : [];
+                $childrenHtml = $this->renderBlocks($childBlocks, $zones);
 
-                return "<section{$id} class=\"bs-cta bs-cta--{$align}\">\n    <div class=\"bs-cta__inner\">\n      <h2 class=\"bs-cta__heading\">{$str('heading')}</h2>{$text}{$btn}\n    </div>\n  </section>";
-
-            case 'FeaturesGrid':
-                $columns = in_array((string) ($props['columns'] ?? ''), ['2', '3', '4'], true) ? (string) $props['columns'] : '3';
-                $itemsHtml = [];
-                foreach (is_array($props['items'] ?? null) ? $props['items'] : [] as $item) {
-                    if (!is_array($item)) {
-                        continue;
-                    }
-                    $t = TiptapRenderer::escapeHtml((string) ($item['title'] ?? ''));
-                    $desc = TiptapRenderer::escapeHtml((string) ($item['description'] ?? ''));
-                    $itemsHtml[] = "    <li class=\"bs-features__item\">\n      <h3 class=\"bs-features__title\">{$t}</h3>\n      <p class=\"bs-features__description\">{$desc}</p>\n    </li>";
+                if ($tag === 'a' && !empty($s['link'])) {
+                    $rawLink = (string) $s['link'];
+                    $linkUrl = TiptapRenderer::isSafeUrl($rawLink) ? htmlspecialchars($rawLink, ENT_QUOTES) : '#';
+                    $target = ($s['linkTarget'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
+                    return "<a{$id} href=\"{$linkUrl}\"{$target} class=\"bs-{$kind}{$customClass}\"{$styleAttr}>{$childrenHtml}</a>";
                 }
 
-                return "<section{$id} class=\"bs-features bs-features--{$columns}\">\n  <ul class=\"bs-features__grid\">\n" . implode("\n", $itemsHtml) . "\n  </ul>\n</section>";
+                return "<{$tag}{$id} class=\"bs-{$kind}{$customClass}\"{$styleAttr}>{$childrenHtml}</{$tag}>";
+
+            case 'Text':
+                $s = is_array($props['settings'] ?? null) ? $props['settings'] : $props;
+                $rawContent = (string) ($s['text'] ?? 'Here goes your text ...');
+                $tag = (string) ($s['tag'] ?? 'p');
+                if (!in_array($tag, ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'span', 'figcaption', 'blockquote'], true)) {
+                    $tag = 'p';
+                }
+
+                $wordsLimit = isset($s['wordsLimit']) && is_numeric($s['wordsLimit']) ? (int) $s['wordsLimit'] : 0;
+                if ($wordsLimit > 0) {
+                    $words = preg_split('/\s+/', trim($rawContent));
+                    if (is_array($words) && count($words) > $wordsLimit) {
+                        $more = (string) ($s['readMore'] ?? '');
+                        $rawContent = implode(' ', array_slice($words, 0, $wordsLimit)) . ($more !== '' ? ' ' . $more : '');
+                    }
+                }
+
+                $styles = $this->computeTextStyles($s);
+                $styleAttr = !empty($styles) ? ' style="' . implode(';', $styles) . '"' : '';
+                $customClass = !empty($s['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $s['customClass']) : '';
+
+                $isHtml = (bool) preg_match('/<[a-z][\s\S]*>/i', $rawContent);
+                $escapedContent = $isHtml ? $this->sanitizeHtml($rawContent) : TiptapRenderer::escapeHtml($rawContent);
+
+                if (!empty($s['link'])) {
+                    $rawLink = (string) $s['link'];
+                    $linkUrl = TiptapRenderer::isSafeUrl($rawLink) ? htmlspecialchars($rawLink, ENT_QUOTES) : '#';
+                    $target = ($s['linkTarget'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
+                    $inner = "<a href=\"{$linkUrl}\"{$target} class=\"bs-text__link\">{$escapedContent}</a>";
+                } else {
+                    $inner = $escapedContent;
+                }
+
+                return "<{$tag}{$id} class=\"bs-text{$customClass}\"{$styleAttr}>{$inner}</{$tag}>";
+
+            case 'Icon':
+                $s = is_array($props['settings'] ?? null) ? $props['settings'] : $props;
+                $iconName = strtolower((string) ($s['icon'] ?? 'star'));
+                $size = isset($s['size']) ? (int) preg_replace('/[^0-9]/', '', (string) $s['size']) : 32;
+                if ($size <= 0) { $size = 32; }
+                $color = !empty($s['color']) ? htmlspecialchars((string) $s['color'], ENT_QUOTES) : 'currentColor';
+                $strokeWidth = isset($s['strokeWidth']) ? (float) $s['strokeWidth'] : 2.0;
+
+                $align = (string) ($s['align'] ?? 'left');
+                $wrapperStyles = ['display:flex', 'box-sizing:border-box', 'width:100%'];
+                if ($align === 'center') {
+                    $wrapperStyles[] = 'justify-content:center';
+                } elseif ($align === 'right') {
+                    $wrapperStyles[] = 'justify-content:flex-end';
+                } else {
+                    $wrapperStyles[] = 'justify-content:flex-start';
+                }
+
+                $m = is_array($s['margin'] ?? null) ? $s['margin'] : [];
+                $mUnit = (string) ($m['unit'] ?? 'px');
+                if (isset($m['top']) && $m['top'] !== '') { $wrapperStyles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit); }
+                if (isset($m['right']) && $m['right'] !== '') { $wrapperStyles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit); }
+                if (isset($m['bottom']) && $m['bottom'] !== '') { $wrapperStyles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit); }
+                if (isset($m['left']) && $m['left'] !== '') { $wrapperStyles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit); }
+
+                $badgeStyles = ['display:inline-flex', 'align-items:center', 'justify-content:center', 'box-sizing:border-box', 'line-height:0'];
+                $p = is_array($s['padding'] ?? null) ? $s['padding'] : [];
+                $pUnit = (string) ($p['unit'] ?? 'px');
+                if (isset($p['top']) && $p['top'] !== '') { $badgeStyles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit); }
+                if (isset($p['right']) && $p['right'] !== '') { $badgeStyles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit); }
+                if (isset($p['bottom']) && $p['bottom'] !== '') { $badgeStyles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit); }
+                if (isset($p['left']) && $p['left'] !== '') { $badgeStyles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit); }
+
+                if (!empty($s['backgroundColor'])) { $badgeStyles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES); }
+                if (!empty($s['borderRadius'])) { $badgeStyles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES); }
+                if (!empty($s['borderWidth'])) { $badgeStyles[] = 'border-width:' . htmlspecialchars((string) $s['borderWidth'], ENT_QUOTES); }
+                if (!empty($s['borderStyle']) && $s['borderStyle'] !== 'none') { $badgeStyles[] = 'border-style:' . htmlspecialchars((string) $s['borderStyle'], ENT_QUOTES); }
+                if (!empty($s['borderColor'])) { $badgeStyles[] = 'border-color:' . htmlspecialchars((string) $s['borderColor'], ENT_QUOTES); }
+                if (!empty($s['boxShadow']) && $s['boxShadow'] !== 'none') { $badgeStyles[] = 'box-shadow:' . htmlspecialchars((string) $s['boxShadow'], ENT_QUOTES); }
+
+                $wrapperStyleAttr = ' style="' . implode(';', $wrapperStyles) . '"';
+                $badgeStyleAttr = ' style="' . implode(';', $badgeStyles) . '"';
+                $customClass = !empty($s['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $s['customClass']) : '';
+
+                $svgPaths = $this->getLucideSvgPaths($iconName);
+                $svgMarkup = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{$size}\" height=\"{$size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"{$color}\" stroke-width=\"{$strokeWidth}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-{$iconName} bs-icon__svg\" aria-hidden=\"true\">{$svgPaths}</svg>";
+
+                $inner = "<span class=\"bs-icon-badge\"{$badgeStyleAttr}>{$svgMarkup}</span>";
+
+                if (!empty($s['link'])) {
+                    $rawLink = (string) $s['link'];
+                    $linkUrl = TiptapRenderer::isSafeUrl($rawLink) ? htmlspecialchars($rawLink, ENT_QUOTES) : '#';
+                    $target = ($s['linkTarget'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
+                    $inner = "<a href=\"{$linkUrl}\"{$target} class=\"bs-icon__link\" style=\"display:inline-flex;color:inherit;text-decoration:none\">{$inner}</a>";
+                }
+
+                return "<div{$id} class=\"bs-icon-wrapper{$customClass}\"{$wrapperStyleAttr}>{$inner}</div>";
 
             case 'ImageBlock':
-                $src = (string) ($props['src'] ?? '');
-                $img = $src !== ''
-                    ? "\n    <img class=\"bs-image__img\" src=\"{$str('src')}\" alt=\"{$str('alt')}\" loading=\"lazy\" />" : '';
-                $caption = ($props['caption'] ?? '') !== ''
-                    ? "\n    <figcaption class=\"bs-image__caption\">{$str('caption')}</figcaption>" : '';
+                $rawSrc = (string) ($props['src'] ?? '');
+                $safeSrc = ($rawSrc !== '' && TiptapRenderer::isSafeUrl($rawSrc))
+                    ? TiptapRenderer::escapeHtml($rawSrc)
+                    : '';
+                $alt = TiptapRenderer::escapeHtml((string) ($props['alt'] ?? ''));
+                $captionRaw = (string) ($props['caption'] ?? '');
+                $img = $safeSrc !== ''
+                    ? "\n    <img class=\"bs-image__img\" src=\"{$safeSrc}\" alt=\"{$alt}\" loading=\"lazy\" />"
+                    : '';
+                $caption = $captionRaw !== ''
+                    ? "\n    <figcaption class=\"bs-image__caption\">" . TiptapRenderer::escapeHtml($captionRaw) . '</figcaption>'
+                    : '';
 
                 return "<figure{$id} class=\"bs-image\">{$img}{$caption}\n  </figure>";
-
-            case 'Spacer':
-                $height = max(0, (int) ($props['height'] ?? 64));
-
-                return "<div class=\"bs-spacer\" style=\"height:{$height}px\" aria-hidden=\"true\"></div>";
 
             case 'ContactForm':
                 $handle = ($props['formHandle'] ?? '') !== '' ? (string) $props['formHandle'] : 'contact-us';
                 $handleAttr = TiptapRenderer::escapeHtml($handle);
-                $heading = ($props['heading'] ?? '') !== ''
-                    ? "\n      <h2 class=\"bs-contact-form__heading\">{$str('heading')}</h2>" : '';
-                $sub = ($props['subheading'] ?? '') !== ''
-                    ? "\n      <p class=\"bs-contact-form__subheading\">{$str('subheading')}</p>" : '';
+                $headingRaw = (string) ($props['heading'] ?? '');
+                $subRaw = (string) ($props['subheading'] ?? '');
+                $heading = $headingRaw !== ''
+                    ? "\n      <h2 class=\"bs-contact-form__heading\">" . TiptapRenderer::escapeHtml($headingRaw) . '</h2>'
+                    : '';
+                $sub = $subRaw !== ''
+                    ? "\n      <p class=\"bs-contact-form__subheading\">" . TiptapRenderer::escapeHtml($subRaw) . '</p>'
+                    : '';
 
                 return "<section{$id} class=\"bs-contact-form\">\n    <div class=\"bs-contact-form__inner\">{$heading}{$sub}\n      <div class=\"bs-contact-form__placeholder\" data-bs-form=\"{$handleAttr}\">\n        <p class=\"bs-contact-form__placeholder-title\">Contact form</p>\n        <p class=\"bs-contact-form__placeholder-handle\">Embeds the published form &ldquo;{$handleAttr}&rdquo;</p>\n      </div>\n    </div>\n  </section>";
+
+            case 'CollectionLoop':
+                $collection = trim((string) ($props['collection'] ?? 'posts'));
+                if ($collection === '') {
+                    $collection = 'posts';
+                }
+                $limit = max(1, min(50, (int) ($props['limit'] ?? 12)));
+                $cols = in_array((string) ($props['columns'] ?? '3'), ['1', '2', '3', '4'], true)
+                    ? (string) $props['columns']
+                    : '3';
+                $sort = trim((string) ($props['sort'] ?? '-published_at'));
+                if ($sort === '') {
+                    $sort = '-published_at';
+                }
+                $filters = trim((string) ($props['filterFields'] ?? ''));
+                $displayFields = trim((string) ($props['displayFields'] ?? ''));
+                $enableSearch = ($props['enableSearch'] ?? true) ? '1' : '0';
+                $emptyText = trim((string) ($props['emptyText'] ?? 'No matching items found.'));
+                if ($emptyText === '') {
+                    $emptyText = 'No matching items found.';
+                }
+                $headingRaw = (string) ($props['heading'] ?? '');
+                $headingHtml = $headingRaw !== ''
+                    ? "\n    <h2 class=\"bs-collection-loop__heading\">" . TiptapRenderer::escapeHtml($headingRaw) . '</h2>'
+                    : '';
+
+                $esc = fn (string $v): string => TiptapRenderer::escapeHtml($v);
+                $cardsHtml = '';
+                if ($this->collectionLoader !== null) {
+                    $entries = ($this->collectionLoader)($collection, $limit, $sort);
+                    $baseUrl = $collection === 'posts' ? '/blog/' : "/{$collection}/";
+                    $fieldKeys = array_values(array_filter(array_map('trim', explode(',', $displayFields))));
+
+                    foreach ($entries as $entry) {
+                        $slug = (string) ($entry['slug'] ?? '');
+                        $title = (string) ($entry['title'] ?? $slug);
+                        $summary = (string) ($entry['summary'] ?? $entry['excerpt'] ?? '');
+                        $url = $baseUrl . $slug . '/';
+                        $badges = '';
+                        foreach ($fieldKeys as $fk) {
+                            $val = $entry[$fk] ?? ($entry['data'][$fk] ?? null);
+                            if (is_scalar($val) && (string) $val !== '') {
+                                $label = ucwords(str_replace('_', ' ', $fk));
+                                $badges .= '<span class="bs-loop-card__badge"><strong>' . $esc($label) . ':</strong> ' . $esc((string) $val) . '</span>';
+                            }
+                        }
+                        $metaHtml = $badges !== '' ? "<div class=\"bs-loop-card__meta\">{$badges}</div>" : '';
+                        $summaryHtml = $summary !== '' ? '<p class="bs-loop-card__excerpt">' . $esc($summary) . '</p>' : '';
+                        $cardsHtml .= "\n      <article class=\"bs-loop-card\"><h3 class=\"bs-loop-card__title\"><a href=\"{$esc($url)}\">{$esc($title)}</a></h3>{$metaHtml}{$summaryHtml}<a class=\"bs-loop-card__link\" href=\"{$esc($url)}\">View &rarr;</a></article>";
+                    }
+                    if ($cardsHtml === '') {
+                        $cardsHtml = '<p class="bs-collection-loop__empty">' . $esc($emptyText) . '</p>';
+                    }
+                } else {
+                    $cardsHtml = "<div class=\"bs-collection-loop__placeholder\"><p class=\"bs-collection-loop__placeholder-title\">Collection Loop: {$esc($collection)}</p></div>";
+                }
+
+                return "<section{$id} class=\"bs-collection-loop bs-collection-loop--cols-{$cols}\" data-bs-collection=\"{$esc($collection)}\" data-bs-limit=\"{$limit}\" data-bs-sort=\"{$esc($sort)}\" data-bs-filters=\"{$esc($filters)}\" data-bs-fields=\"{$esc($displayFields)}\" data-bs-search=\"{$enableSearch}\" data-bs-empty=\"{$esc($emptyText)}\">\n  <div class=\"bs-collection-loop__inner\">{$headingHtml}\n    <div class=\"bs-collection-loop__controls\" data-bs-loop-controls=\"\"></div>\n    <div class=\"bs-collection-loop__grid\" data-bs-loop-grid=\"\">{$cardsHtml}\n    </div>\n  </div>\n</section>";
 
             default:
                 // Unknown block type — dropped, matching sanitizePuckData.
                 return '';
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $s
+     * @return array<int, string>
+     */
+    private function computeLayoutStyles(array $s, string $kind): array
+    {
+        $styles = [];
+
+        // Display
+        $display = (string) ($s['display'] ?? 'flex');
+        $styles[] = "display:{$display}";
+
+        if ($display === 'flex' || $display === 'inline-flex') {
+            if (!empty($s['flexDirection'])) {
+                $styles[] = 'flex-direction:' . htmlspecialchars((string) $s['flexDirection'], ENT_QUOTES);
+            }
+            if (!empty($s['alignItems'])) {
+                $styles[] = 'align-items:' . htmlspecialchars((string) $s['alignItems'], ENT_QUOTES);
+            }
+            if (!empty($s['justifyContent'])) {
+                $styles[] = 'justify-content:' . htmlspecialchars((string) $s['justifyContent'], ENT_QUOTES);
+            }
+            if (!empty($s['flexWrap'])) {
+                $styles[] = 'flex-wrap:' . htmlspecialchars((string) $s['flexWrap'], ENT_QUOTES);
+            }
+            if (!empty($s['gap'])) {
+                $gapUnit = (string) ($s['gapUnit'] ?? 'px');
+                $styles[] = 'gap:' . $this->formatUnitValue((string) $s['gap'], $gapUnit);
+            }
+        }
+
+        // Child flex sizing
+        if (isset($s['flexGrow']) && $s['flexGrow'] !== '') {
+            $styles[] = 'flex-grow:' . (int) $s['flexGrow'];
+        }
+        if (isset($s['flexShrink']) && $s['flexShrink'] !== '') {
+            $styles[] = 'flex-shrink:' . (int) $s['flexShrink'];
+        }
+        if (!empty($s['flexBasis'])) {
+            $styles[] = 'flex-basis:' . htmlspecialchars((string) $s['flexBasis'], ENT_QUOTES);
+        }
+
+        // Margin
+        $m = is_array($s['margin'] ?? null) ? $s['margin'] : [];
+        $mUnit = (string) ($m['unit'] ?? 'px');
+        if (isset($m['top']) && $m['top'] !== '') { $styles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit); }
+        if (isset($m['right']) && $m['right'] !== '') { $styles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit); }
+        if (isset($m['bottom']) && $m['bottom'] !== '') { $styles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit); }
+        if (isset($m['left']) && $m['left'] !== '') { $styles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit); }
+
+        if ($kind === 'container' && empty($m['left']) && empty($m['right'])) {
+            $styles[] = 'margin-left:auto';
+            $styles[] = 'margin-right:auto';
+        }
+
+        // Padding
+        $p = is_array($s['padding'] ?? null) ? $s['padding'] : [];
+        $pUnit = (string) ($p['unit'] ?? 'px');
+        if (isset($p['top']) && $p['top'] !== '') { $styles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit); }
+        if (isset($p['right']) && $p['right'] !== '') { $styles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit); }
+        if (isset($p['bottom']) && $p['bottom'] !== '') { $styles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit); }
+        if (isset($p['left']) && $p['left'] !== '') { $styles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit); }
+
+        // Sizing
+        if (!empty($s['width'])) {
+            $styles[] = 'width:' . htmlspecialchars((string) $s['width'], ENT_QUOTES);
+        } elseif ($kind === 'section' || $kind === 'container' || $kind === 'block') {
+            $styles[] = 'width:100%';
+        }
+
+        if (!empty($s['maxWidth'])) {
+            $styles[] = 'max-width:' . htmlspecialchars((string) $s['maxWidth'], ENT_QUOTES);
+        } elseif ($kind === 'container') {
+            $styles[] = 'max-width:1200px';
+        }
+
+        if (!empty($s['minWidth'])) { $styles[] = 'min-width:' . htmlspecialchars((string) $s['minWidth'], ENT_QUOTES); }
+        if (!empty($s['height'])) { $styles[] = 'height:' . htmlspecialchars((string) $s['height'], ENT_QUOTES); }
+        if (!empty($s['minHeight'])) { $styles[] = 'min-height:' . htmlspecialchars((string) $s['minHeight'], ENT_QUOTES); }
+        if (!empty($s['overflow'])) { $styles[] = 'overflow:' . htmlspecialchars((string) $s['overflow'], ENT_QUOTES); }
+
+        // Background
+        if (!empty($s['backgroundColor'])) { $styles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES); }
+        if (!empty($s['backgroundImage'])) {
+            $bg = trim((string) $s['backgroundImage']);
+            if (str_starts_with($bg, 'http') || str_starts_with($bg, '/') || str_starts_with($bg, './')) {
+                $styles[] = 'background-image:url("' . htmlspecialchars($bg, ENT_QUOTES) . '")';
+            } else {
+                $styles[] = 'background-image:' . htmlspecialchars($bg, ENT_QUOTES);
+            }
+        }
+        if (!empty($s['backgroundSize'])) { $styles[] = 'background-size:' . htmlspecialchars((string) $s['backgroundSize'], ENT_QUOTES); }
+        if (!empty($s['backgroundPosition'])) { $styles[] = 'background-position:' . htmlspecialchars((string) $s['backgroundPosition'], ENT_QUOTES); }
+        if (!empty($s['backgroundRepeat'])) { $styles[] = 'background-repeat:' . htmlspecialchars((string) $s['backgroundRepeat'], ENT_QUOTES); }
+
+        // Border & Shadow
+        if (!empty($s['borderWidth'])) { $styles[] = 'border-width:' . htmlspecialchars((string) $s['borderWidth'], ENT_QUOTES); }
+        if (!empty($s['borderStyle']) && $s['borderStyle'] !== 'none') { $styles[] = 'border-style:' . htmlspecialchars((string) $s['borderStyle'], ENT_QUOTES); }
+        if (!empty($s['borderColor'])) { $styles[] = 'border-color:' . htmlspecialchars((string) $s['borderColor'], ENT_QUOTES); }
+        if (!empty($s['borderRadius'])) { $styles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES); }
+        if (!empty($s['boxShadow']) && $s['boxShadow'] !== 'none') { $styles[] = 'box-shadow:' . htmlspecialchars((string) $s['boxShadow'], ENT_QUOTES); }
+
+        // Typography
+        if (!empty($s['color'])) { $styles[] = 'color:' . htmlspecialchars((string) $s['color'], ENT_QUOTES); }
+        if (!empty($s['textAlign'])) { $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES); }
+
+        return $styles;
+    }
+
+    /**
+     * @param array<string, mixed> $s
+     * @return array<int, string>
+     */
+    private function computeTextStyles(array $s): array
+    {
+        $styles = [];
+        $m = is_array($s['margin'] ?? null) ? $s['margin'] : [];
+        $mUnit = (string) ($m['unit'] ?? 'px');
+        if (isset($m['top']) && $m['top'] !== '') { $styles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit); }
+        if (isset($m['right']) && $m['right'] !== '') { $styles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit); }
+        if (isset($m['bottom']) && $m['bottom'] !== '') { $styles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit); }
+        if (isset($m['left']) && $m['left'] !== '') { $styles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit); }
+
+        $p = is_array($s['padding'] ?? null) ? $s['padding'] : [];
+        $pUnit = (string) ($p['unit'] ?? 'px');
+        if (isset($p['top']) && $p['top'] !== '') { $styles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit); }
+        if (isset($p['right']) && $p['right'] !== '') { $styles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit); }
+        if (isset($p['bottom']) && $p['bottom'] !== '') { $styles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit); }
+        if (isset($p['left']) && $p['left'] !== '') { $styles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit); }
+
+        if (!empty($s['color'])) { $styles[] = 'color:' . htmlspecialchars((string) $s['color'], ENT_QUOTES); }
+        if (!empty($s['fontFamily'])) { $styles[] = 'font-family:' . htmlspecialchars((string) $s['fontFamily'], ENT_QUOTES); }
+        if (!empty($s['fontSize'])) { $styles[] = 'font-size:' . htmlspecialchars((string) $s['fontSize'], ENT_QUOTES); }
+        if (!empty($s['fontWeight'])) { $styles[] = 'font-weight:' . htmlspecialchars((string) $s['fontWeight'], ENT_QUOTES); }
+        if (!empty($s['lineHeight'])) { $styles[] = 'line-height:' . htmlspecialchars((string) $s['lineHeight'], ENT_QUOTES); }
+        if (!empty($s['letterSpacing'])) { $styles[] = 'letter-spacing:' . htmlspecialchars((string) $s['letterSpacing'], ENT_QUOTES); }
+        if (!empty($s['textAlign'])) { $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES); }
+        if (!empty($s['backgroundColor'])) { $styles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES); }
+        if (!empty($s['borderRadius'])) { $styles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES); }
+
+        return $styles;
+    }
+
+    private function formatUnitValue(string $val, string $unit): string
+    {
+        $trimmed = trim($val);
+        if ($trimmed === 'auto') {
+            return 'auto';
+        }
+        if (preg_match('/^[0-9.-]+$/', $trimmed)) {
+            return $trimmed . $unit;
+        }
+        return htmlspecialchars($trimmed, ENT_QUOTES);
+    }
+
+    private function getLucideSvgPaths(string $name): string
+    {
+        $map = [
+            'star' => '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
+            'heart' => '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>',
+            'check' => '<polyline points="20 6 9 17 4 12"></polyline>',
+            'arrow-right' => '<line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>',
+            'arrow-left' => '<line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline>',
+            'user' => '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>',
+            'settings' => '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle>',
+            'search' => '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>',
+            'phone' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>',
+            'mail' => '<rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>',
+            'bell' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>',
+            'shopping-cart' => '<circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>',
+        ];
+
+        return $map[$name] ?? '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path>';
+    }
+
+    /**
+     * Sanitize inline HTML inside Text blocks via a strict DOM allowlist.
+     * Drops dangerous elements (script, style, iframe, svg, object, embed, form, base, meta)
+     * and strips all inline event handlers and unsafe href/src schemes.
+     */
+    private function sanitizeHtml(string $html): string
+    {
+        if (!class_exists(\DOMDocument::class)) {
+            return TiptapRenderer::escapeHtml($html);
+        }
+
+        $allowedTags = [
+            'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'del', 'mark', 'small', 'sub', 'sup',
+            'a', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'code', 'pre',
+            'span', 'div', 'hr', 'img',
+        ];
+        $allowedAttrs = ['class', 'id', 'title', 'alt', 'href', 'src', 'target', 'rel', 'width', 'height'];
+
+        $prevUseErrors = libxml_use_internal_errors(true);
+        try {
+            $dom = new \DOMDocument('1.0', 'UTF-8');
+            $wrapped = '<!DOCTYPE html><html><body><div id="__bs_root">' . $html . '</div></body></html>';
+            $dom->loadHTML('<?xml encoding="UTF-8">' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+            $root = $dom->getElementById('__bs_root');
+            if ($root === null) {
+                return TiptapRenderer::escapeHtml($html);
+            }
+
+            $sanitizeNode = function (\DOMNode $node) use (&$sanitizeNode, $allowedTags, $allowedAttrs): void {
+                $children = [];
+                foreach ($node->childNodes as $child) {
+                    $children[] = $child;
+                }
+                foreach ($children as $child) {
+                    if ($child instanceof \DOMElement) {
+                        $tag = strtolower($child->tagName);
+                        if (!in_array($tag, $allowedTags, true)) {
+                            $node->removeChild($child);
+                            continue;
+                        }
+                        $attrNames = [];
+                        foreach ($child->attributes as $attr) {
+                            $attrNames[] = $attr->nodeName;
+                        }
+                        foreach ($attrNames as $attrName) {
+                            $lowerAttr = strtolower($attrName);
+                            if (str_starts_with($lowerAttr, 'on') || !in_array($lowerAttr, $allowedAttrs, true)) {
+                                $child->removeAttribute($attrName);
+                                continue;
+                            }
+                            if ($lowerAttr === 'href' || $lowerAttr === 'src') {
+                                $val = $child->getAttribute($attrName);
+                                if (!TiptapRenderer::isSafeUrl($val)) {
+                                    $child->setAttribute($attrName, '#');
+                                }
+                            }
+                        }
+                        if ($tag === 'a' && strtolower($child->getAttribute('target')) === '_blank') {
+                            $child->setAttribute('rel', 'noopener noreferrer');
+                        }
+                        $sanitizeNode($child);
+                    } elseif ($child instanceof \DOMComment) {
+                        $node->removeChild($child);
+                    }
+                }
+            };
+
+            $sanitizeNode($root);
+            $out = '';
+            foreach ($root->childNodes as $child) {
+                $out .= $dom->saveHTML($child);
+            }
+            return $out;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prevUseErrors);
         }
     }
 }

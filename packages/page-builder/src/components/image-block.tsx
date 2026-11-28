@@ -1,6 +1,7 @@
 import type { ComponentConfig, Field } from '@puckeditor/core';
+import { isSafeMediaUrl } from '../url.js';
 
-/** Props contract for the `ImageBlock` (mirrored by the PHP data migration). */
+/** Props contract for the `ImageBlock` (mirrored by PHP `PuckRenderer`). */
 export interface ImageBlockProps {
   src: string;
   alt: string;
@@ -32,10 +33,13 @@ export const ImageBlock: ComponentConfig<ImageBlockProps> = {
     alt: '',
     caption: '',
   },
-  render: ({ id, src, alt, caption }) => (
-    <figure id={id} className="bs-image">
-      {src ? <img className="bs-image__img" src={src} alt={alt} loading="lazy" /> : null}
-      {caption ? <figcaption className="bs-image__caption">{caption}</figcaption> : null}
-    </figure>
-  ),
+  render: ({ id, src, alt, caption }) => {
+    const safeSrc = isSafeMediaUrl(src) ? src : '';
+    return (
+      <figure id={id} className="bs-image">
+        {safeSrc ? <img className="bs-image__img" src={safeSrc} alt={alt || ''} loading="lazy" /> : null}
+        {caption ? <figcaption className="bs-image__caption">{caption}</figcaption> : null}
+      </figure>
+    );
+  },
 };

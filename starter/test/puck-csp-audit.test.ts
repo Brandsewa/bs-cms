@@ -128,7 +128,7 @@ describe('CSP audit over built dist', () => {
   it('content pages render Puck markup with no hydration runtime', () => {
     for (const page of ['puck-demo/index.html', 'home/index.html', 'index.html']) {
       const html = fs.readFileSync(path.join(distDir, page), 'utf8');
-      expect(html, page).toContain('bs-hero');
+      expect(html, page).toContain('bs-section');
       expect(html, page).not.toContain('astro-island');
       expect(html, page).toContain('class="bs-');
     }

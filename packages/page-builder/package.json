@@ -21,7 +21,8 @@
     "lint": "eslint src test"
   },
   "dependencies": {
-    "@puckeditor/core": "0.24.0"
+    "@puckeditor/core": "0.24.0",
+    "lucide-react": "^1.59.0"
   },
   "peerDependencies": {
     "react": "^19.3.1",

@@ -9,34 +9,42 @@
 
 // Component configs (the serialized data contract)
 export {
-  Hero,
-  type HeroProps,
-  RichText,
-  type RichTextProps,
-  Callout,
-  type CalloutProps,
-  type CalloutVariant,
-  Faq,
-  type FaqProps,
-  type FaqItem,
-  CtaBanner,
-  type CtaBannerProps,
-  type CtaAlign,
-  FeaturesGrid,
-  type FeaturesGridProps,
-  type FeatureItem,
-  ImageBlock,
-  defaultImageField,
-  type ImageBlockProps,
-  Spacer,
-  type SpacerProps,
+  Section,
+  type SectionProps,
+  Container,
+  type ContainerProps,
+  Block,
+  type BlockProps,
+  Text,
+  type TextProps,
+  type TextSettings,
+  Icon,
+  type IconProps,
+  type IconSettings,
+  defaultIconSettings,
+  LucideIcon,
+  type LucideIconProps,
+  toPascalCase,
+  toKebabCase,
+  getAllIconNames,
+  IconPicker,
+  type IconPickerProps,
+  IconPickerModal,
+  type IconPickerModalProps,
+  type LayoutSettings,
+  type LayoutHtmlTag,
+  type SpacingValue,
+  defaultSectionSettings,
+  defaultContainerSettings,
+  defaultBlockSettings,
+  computeLayoutStyles,
   componentTypes,
   type ComponentType,
 } from './components/index.js';
 
 // Config + rendering
 export { createPuckConfig, puckConfig } from './config.js';
-export { sanitizePuckData } from './sanitize.js';
+export { sanitizePuckData, sanitizeRichTextHtml } from './sanitize.js';
 export { renderPuckToHtml } from './render.js';
 
 // Types

@@ -1,8 +1,9 @@
 import type { ComponentData } from '@puckeditor/core';
 import { componentTypes } from './components/index.js';
 import type { PuckData } from './types.js';
+import { isSafeMediaUrl } from './url.js';
 
-const DEFAULT_KNOWN_TYPES: ReadonlySet<string> = new Set(componentTypes);
+export { isSafeMediaUrl };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -26,7 +27,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export function sanitizePuckData(
   data: unknown,
-  knownTypes: Iterable<string> = DEFAULT_KNOWN_TYPES,
+  knownTypes: Iterable<string> = componentTypes,
 ): PuckData {
   const empty: PuckData = { root: {}, content: [] };
   try {
@@ -60,13 +61,74 @@ function sanitizeContent(value: unknown, types: ReadonlySet<string>): PuckData['
   return items;
 }
 
-/** Sanitize HTML string in RichText blocks against XSS vectors. */
-function sanitizeRichTextHtml(rawHtml: string): string {
+/** Sanitize HTML string in RichText/Text blocks against XSS vectors. */
+export function sanitizeRichTextHtml(rawHtml: string): string {
   if (typeof rawHtml !== 'string') return '';
-  return rawHtml
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/\s+on[a-zA-Z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, '')
-    .replace(/(href|src)\s*=\s*(?:'javascript:[^']*'|"javascript:[^"]*"|javascript:[^\s>]+)/gi, '$1="#"');
+
+  const decodeEntities = (value: string): string =>
+    value
+      .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => {
+        const code = Number.parseInt(hex, 16);
+        return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : '';
+      })
+      .replace(/&#([0-9]+);?/g, (_, dec) => {
+        const code = Number.parseInt(dec, 10);
+        return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : '';
+      });
+
+  const stripUnsafe = (input: string): string => {
+    let out = input;
+    // Remove dangerous elements completely (including svg/math/iframe/script/style/form/base/object/embed)
+    out = out.replace(
+      /<\s*(script|style|iframe|object|embed|svg|math|form|base|meta|link|template)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
+      '',
+    );
+    out = out.replace(
+      /<\s*(script|style|iframe|object|embed|svg|math|form|base|meta|link|template)\b[^>]*\/?\s*>/gi,
+      '',
+    );
+
+    // Strip inline event-handler attributes regardless of leading delimiter (whitespace, /, quote, control)
+    let prev = '';
+    while (prev !== out) {
+      prev = out;
+      out = out.replace(
+        /(<[^>]*?)\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+        '$1',
+      );
+      out = out.replace(
+        /(<[^>]*?(?:[\/"']|\x00))on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+        '$1',
+      );
+    }
+
+    // Neutralize unsafe URI schemes (including entity/whitespace obfuscation) in URI attributes
+    out = out.replace(
+      /\b(href|src|action|formaction|xlink:href|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+      (_m, attr: string, dq?: string, sq?: string, uq?: string) => {
+        const rawVal = dq ?? sq ?? uq ?? '';
+        const normalized = decodeEntities(rawVal).replace(/[\x00-\x20]+/g, '').toLowerCase();
+        if (
+          normalized.startsWith('javascript:') ||
+          normalized.startsWith('vbscript:') ||
+          normalized.startsWith('data:')
+        ) {
+          return `${attr}="#"`;
+        }
+        return `${attr}="${rawVal}"`;
+      },
+    );
+
+    return out;
+  };
+
+  let sanitized = rawHtml;
+  let last = '';
+  while (last !== sanitized) {
+    last = sanitized;
+    sanitized = stripUnsafe(sanitized);
+  }
+  return sanitized;
 }
 
 /** Filter + normalize a single component row; null when the row is unusable. */
@@ -86,6 +148,16 @@ function sanitizeItem(
 
   if (type === 'RichText' && typeof props['html'] === 'string') {
     props['html'] = sanitizeRichTextHtml(props['html']);
+  }
+  if (
+    type === 'Text' &&
+    isRecord(props['settings']) &&
+    typeof props['settings']['text'] === 'string'
+  ) {
+    props['settings']['text'] = sanitizeRichTextHtml(props['settings']['text']);
+  }
+  if (type === 'ImageBlock' && props['src'] !== undefined && !isSafeMediaUrl(props['src'])) {
+    props['src'] = '';
   }
 
   return { type, props } as unknown as ComponentData;

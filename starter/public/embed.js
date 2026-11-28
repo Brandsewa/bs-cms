@@ -123,53 +123,89 @@
             var formDef = json.data;
             if (!formDef) throw new Error('Invalid form response');
 
-            var formHtml = '<form class="bs-dynamic-form" style="display:flex; flex-direction:column; gap:1rem;">';
-            
+            var formEl = document.createElement('form');
+            formEl.className = 'bs-dynamic-form';
+            formEl.style.cssText = 'display:flex; flex-direction:column; gap:1rem;';
+
             // Honeypot field (hidden from real users)
-            formHtml += '<div style="display:none !important;" aria-hidden="true">' +
-              '<input type="text" name="_hp_check" tabindex="-1" autocomplete="off" />' +
-              '</div>';
+            var hpWrap = document.createElement('div');
+            hpWrap.style.cssText = 'display:none !important;';
+            hpWrap.setAttribute('aria-hidden', 'true');
+            var hpInput = document.createElement('input');
+            hpInput.type = 'text';
+            hpInput.name = '_hp_check';
+            hpInput.tabIndex = -1;
+            hpInput.autocomplete = 'off';
+            hpWrap.appendChild(hpInput);
+            formEl.appendChild(hpWrap);
 
             var fields = formDef.fields || [];
             for (var j = 0; j < fields.length; j++) {
-              var f = fields[j];
-              var reqMark = f.required ? ' <span style="color:#ef4444;">*</span>' : '';
-              formHtml += '<div class="bs-form-group" style="display:flex; flex-direction:column; gap:0.25rem;">';
-              formHtml += '<label style="font-size:0.875rem; font-weight:500;">' + (f.label || f.name) + reqMark + '</label>';
+              var f = fields[j] || {};
+              var fieldName = String(f.name || '');
+              var group = document.createElement('div');
+              group.className = 'bs-form-group';
+              group.style.cssText = 'display:flex; flex-direction:column; gap:0.25rem;';
 
-              if (f.type === 'textarea') {
-                formHtml += '<textarea name="' + f.name + '" ' + (f.required ? 'required' : '') +
-                  ' placeholder="' + (f.placeholder || '') + '" rows="4"' +
-                  ' style="width:100%; padding:0.5rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-family:inherit; font-size:0.9rem; background:transparent; color:inherit;"></textarea>';
-              } else if (f.type === 'select') {
-                formHtml += '<select name="' + f.name + '" ' + (f.required ? 'required' : '') +
-                  ' style="width:100%; padding:0.5rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-family:inherit; font-size:0.9rem; background:transparent; color:inherit;">';
-                var options = f.options || [];
-                for (var o = 0; o < options.length; o++) {
-                  formHtml += '<option value="' + options[o] + '">' + options[o] + '</option>';
-                }
-                formHtml += '</select>';
-              } else {
-                var inputType = f.type === 'email' ? 'email' : (f.type === 'phone' ? 'tel' : 'text');
-                formHtml += '<input type="' + inputType + '" name="' + f.name + '" ' + (f.required ? 'required' : '') +
-                  ' placeholder="' + (f.placeholder || '') + '"' +
-                  ' style="width:100%; padding:0.5rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-family:inherit; font-size:0.9rem; background:transparent; color:inherit;" />';
+              var labelEl = document.createElement('label');
+              labelEl.style.cssText = 'font-size:0.875rem; font-weight:500;';
+              labelEl.textContent = String(f.label || fieldName);
+              if (f.required) {
+                labelEl.appendChild(document.createTextNode(' '));
+                var reqSpan = document.createElement('span');
+                reqSpan.style.color = '#ef4444';
+                reqSpan.textContent = '*';
+                labelEl.appendChild(reqSpan);
               }
+              group.appendChild(labelEl);
 
-              formHtml += '<span class="bs-field-error" style="color:#ef4444; font-size:0.8rem; display:none;"></span>';
-              formHtml += '</div>';
+              var inputStyle = 'width:100%; padding:0.5rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-family:inherit; font-size:0.9rem; background:transparent; color:inherit;';
+              var control;
+              if (f.type === 'textarea') {
+                control = document.createElement('textarea');
+                control.rows = 4;
+                control.placeholder = String(f.placeholder || '');
+              } else if (f.type === 'select') {
+                control = document.createElement('select');
+                var options = Array.isArray(f.options) ? f.options : [];
+                for (var o = 0; o < options.length; o++) {
+                  var opt = document.createElement('option');
+                  opt.value = String(options[o]);
+                  opt.textContent = String(options[o]);
+                  control.appendChild(opt);
+                }
+              } else {
+                control = document.createElement('input');
+                control.type = f.type === 'email' ? 'email' : (f.type === 'phone' ? 'tel' : 'text');
+                control.placeholder = String(f.placeholder || '');
+              }
+              control.name = fieldName;
+              if (f.required) control.required = true;
+              control.style.cssText = inputStyle;
+              group.appendChild(control);
+
+              var fieldErr = document.createElement('span');
+              fieldErr.className = 'bs-field-error';
+              fieldErr.style.cssText = 'color:#ef4444; font-size:0.8rem; display:none;';
+              group.appendChild(fieldErr);
+
+              formEl.appendChild(group);
             }
 
-            formHtml += '<div class="bs-form-status" style="display:none; padding:0.75rem; border-radius:6px; font-size:0.875rem;"></div>';
-            formHtml += '<button type="submit" class="btn btn-brand" style="align-self:flex-start; padding:0.6rem 1.25rem; font-weight:600; cursor:pointer;">' +
-              (formDef.submit_label || 'Send Message') +
-              '</button>';
-            formHtml += '</form>';
+            var statusEl = document.createElement('div');
+            statusEl.className = 'bs-form-status';
+            statusEl.style.cssText = 'display:none; padding:0.75rem; border-radius:6px; font-size:0.875rem;';
+            formEl.appendChild(statusEl);
 
-            container.innerHTML = formHtml;
+            var submitBtn = document.createElement('button');
+            submitBtn.type = 'submit';
+            submitBtn.className = 'btn btn-brand';
+            submitBtn.style.cssText = 'align-self:flex-start; padding:0.6rem 1.25rem; font-weight:600; cursor:pointer;';
+            submitBtn.textContent = String(formDef.submit_label || 'Send Message');
+            formEl.appendChild(submitBtn);
 
-            var formEl = container.querySelector('form');
-            var statusEl = container.querySelector('.bs-form-status');
+            container.textContent = '';
+            container.appendChild(formEl);
 
             formEl.addEventListener('submit', function (ev) {
               ev.preventDefault();
@@ -213,19 +249,32 @@
                   }
 
                   if (result.ok && result.data.success) {
-                    formEl.innerHTML = '<div style="padding:1.5rem; background:rgba(52,211,153,0.15); border:1px solid #34d399; border-radius:8px; color:#065f46; text-align:center;">' +
-                      '<h4 style="margin:0 0 0.5rem; font-size:1.1rem; font-weight:600;">Message Received</h4>' +
-                      '<p style="margin:0;">' + (result.data.message || 'Thank you! Your message has been sent.') + '</p>' +
-                      '</div>';
+                    var successBox = document.createElement('div');
+                    successBox.style.cssText = 'padding:1.5rem; background:rgba(52,211,153,0.15); border:1px solid #34d399; border-radius:8px; color:#065f46; text-align:center;';
+                    var h4 = document.createElement('h4');
+                    h4.style.cssText = 'margin:0 0 0.5rem; font-size:1.1rem; font-weight:600;';
+                    h4.textContent = 'Message Received';
+                    var msgP = document.createElement('p');
+                    msgP.style.margin = '0';
+                    msgP.textContent = String(result.data.message || 'Thank you! Your message has been sent.');
+                    successBox.appendChild(h4);
+                    successBox.appendChild(msgP);
+                    formEl.textContent = '';
+                    formEl.appendChild(successBox);
                   } else {
                     if (result.data.errors) {
                       for (var errKey in result.data.errors) {
-                        var input = formEl.querySelector('[name="' + errKey + '"]');
-                        if (input && input.parentElement) {
-                          var errSpan = input.parentElement.querySelector('.bs-field-error');
-                          if (errSpan) {
-                            errSpan.textContent = result.data.errors[errKey].join(' ');
-                            errSpan.style.display = 'block';
+                        if (!Object.prototype.hasOwnProperty.call(result.data.errors, errKey)) continue;
+                        var controls = formEl.querySelectorAll('input, textarea, select');
+                        for (var cIdx = 0; cIdx < controls.length; cIdx++) {
+                          if (controls[cIdx].name === errKey && controls[cIdx].parentElement) {
+                            var errSpan = controls[cIdx].parentElement.querySelector('.bs-field-error');
+                            if (errSpan) {
+                              errSpan.textContent = Array.isArray(result.data.errors[errKey])
+                                ? result.data.errors[errKey].join(' ')
+                                : String(result.data.errors[errKey]);
+                              errSpan.style.display = 'block';
+                            }
                           }
                         }
                       }
@@ -252,11 +301,190 @@
             });
           })
           .catch(function (err) {
-            container.innerHTML = '<div style="padding: 1rem; color: #991b1b; background: rgba(248,113,113,0.1); border-radius: 6px; font-size: 0.875rem;">' +
-              'Unable to load form (' + (err.message || 'error') + ').' +
-              '</div>';
+            var errBox = document.createElement('div');
+            errBox.style.cssText = 'padding: 1rem; color: #991b1b; background: rgba(248,113,113,0.1); border-radius: 6px; font-size: 0.875rem;';
+            errBox.textContent = 'Unable to load form (' + ((err && err.message) || 'error') + ').';
+            container.textContent = '';
+            container.appendChild(errBox);
           });
       })(containers[i]);
+    }
+  }
+
+  function isSafeHref(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    var trimmed = rawUrl.trim();
+    return trimmed.startsWith('/') || trimmed.startsWith('https://') || trimmed.startsWith('http://');
+  }
+
+  function initCollectionLoops(root) {
+    var doc = root || (typeof document !== 'undefined' ? document : null);
+    if (!doc || typeof doc.querySelectorAll !== 'function') return;
+
+    var loops = doc.querySelectorAll('[data-bs-collection]');
+    for (var i = 0; i < loops.length; i++) {
+      (function (section) {
+        if (section.getAttribute('data-bs-loop-initialized')) return;
+        section.setAttribute('data-bs-loop-initialized', 'true');
+
+        var collection = (section.getAttribute('data-bs-collection') || '').trim();
+        if (!collection) return;
+
+        var limit = parseInt(section.getAttribute('data-bs-limit') || '12', 10) || 12;
+        var sort = (section.getAttribute('data-bs-sort') || '-published_at').trim();
+        var filtersRaw = (section.getAttribute('data-bs-filters') || '').trim();
+        var fieldsRaw = (section.getAttribute('data-bs-fields') || '').trim();
+        var enableSearch = section.getAttribute('data-bs-search') !== '0';
+        var emptyText = section.getAttribute('data-bs-empty') || 'No matching items found.';
+
+        var filterKeys = filtersRaw ? filtersRaw.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+        var displayKeys = fieldsRaw ? fieldsRaw.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+
+        var controlsEl = section.querySelector('[data-bs-loop-controls]');
+        var gridEl = section.querySelector('[data-bs-loop-grid]');
+        if (!gridEl) return;
+
+        var state = { search: '', filters: {} };
+        var debounceTimer = null;
+
+        function renderCards(items) {
+          gridEl.textContent = '';
+          if (!items || items.length === 0) {
+            var emptyP = doc.createElement('p');
+            emptyP.className = 'bs-collection-loop__empty';
+            emptyP.textContent = emptyText;
+            gridEl.appendChild(emptyP);
+            return;
+          }
+
+          var baseUrl = collection === 'posts' ? '/blog/' : '/' + encodeURIComponent(collection) + '/';
+          for (var j = 0; j < items.length; j++) {
+            var item = items[j] || {};
+            var slug = String(item.slug || '');
+            var rawHref = baseUrl + encodeURIComponent(slug) + '/';
+            var href = isSafeHref(rawHref) ? rawHref : '/';
+
+            var card = doc.createElement('article');
+            card.className = 'bs-loop-card';
+
+            var h3 = doc.createElement('h3');
+            h3.className = 'bs-loop-card__title';
+            var link = doc.createElement('a');
+            link.href = href;
+            link.textContent = String(item.title || slug || 'Untitled');
+            h3.appendChild(link);
+            card.appendChild(h3);
+
+            var dataObj = item.data && typeof item.data === 'object' ? item.data : {};
+            if (displayKeys.length > 0) {
+              var metaDiv = doc.createElement('div');
+              metaDiv.className = 'bs-loop-card__meta';
+              var badgeCount = 0;
+              for (var k = 0; k < displayKeys.length; k++) {
+                var key = displayKeys[k];
+                var val = item[key] !== undefined ? item[key] : dataObj[key];
+                if (val !== undefined && val !== null && val !== '') {
+                  var badge = doc.createElement('span');
+                  badge.className = 'bs-loop-card__badge';
+                  var strong = doc.createElement('strong');
+                  strong.textContent = key.replace(/_/g, ' ') + ': ';
+                  badge.appendChild(strong);
+                  badge.appendChild(doc.createTextNode(val === true ? 'Yes' : val === false ? 'No' : String(val)));
+                  metaDiv.appendChild(badge);
+                  badgeCount++;
+                }
+              }
+              if (badgeCount > 0) card.appendChild(metaDiv);
+            }
+
+            var excerptText = item.summary || item.excerpt || dataObj.summary || dataObj.excerpt || '';
+            if (excerptText) {
+              var p = doc.createElement('p');
+              p.className = 'bs-loop-card__excerpt';
+              p.textContent = String(excerptText);
+              card.appendChild(p);
+            }
+
+            var more = doc.createElement('a');
+            more.className = 'bs-loop-card__link';
+            more.href = href;
+            more.textContent = 'View \u2192';
+            card.appendChild(more);
+
+            gridEl.appendChild(card);
+          }
+        }
+
+        function fetchResults() {
+          var params = new URLSearchParams();
+          params.set('size', String(limit));
+          if (sort) params.set('sort', sort);
+          if (state.search) params.set('search', state.search);
+          for (var fKey in state.filters) {
+            if (!Object.prototype.hasOwnProperty.call(state.filters, fKey)) continue;
+            var fVal = state.filters[fKey];
+            if (fVal !== '') {
+              var op = (fVal === 'true' || fVal === 'false' || fVal === '1' || fVal === '0' || /^-?\d+(\.\d+)?$/.test(fVal)) ? 'eq' : 'like';
+              params.set('filter[' + fKey + '][' + op + ']', fVal);
+            }
+          }
+
+          var url = '/api/v1/public/collections/' + encodeURIComponent(collection) + '/entries?' + params.toString();
+          fetch(url)
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .then(function (json) {
+              if (json && Array.isArray(json.data)) {
+                renderCards(json.data);
+              }
+            })
+            .catch(function () {
+              // Preserve server-rendered fallback HTML when offline/unreachable
+            });
+        }
+
+        if (controlsEl && (enableSearch || filterKeys.length > 0)) {
+          controlsEl.textContent = '';
+          var bar = doc.createElement('div');
+          bar.className = 'bs-loop-controls';
+
+          if (enableSearch) {
+            var searchInput = doc.createElement('input');
+            searchInput.type = 'search';
+            searchInput.className = 'bs-loop-controls__input';
+            searchInput.placeholder = 'Search ' + collection + '...';
+            searchInput.setAttribute('aria-label', 'Search ' + collection);
+            searchInput.addEventListener('input', function (e) {
+              state.search = String(e.target.value || '').trim();
+              clearTimeout(debounceTimer);
+              debounceTimer = setTimeout(fetchResults, 220);
+            });
+            bar.appendChild(searchInput);
+          }
+
+          for (var fIdx = 0; fIdx < filterKeys.length; fIdx++) {
+            (function (key) {
+              var input = doc.createElement('input');
+              input.type = 'text';
+              input.className = 'bs-loop-controls__filter';
+              input.placeholder = 'Filter ' + key.replace(/_/g, ' ') + '...';
+              input.setAttribute('aria-label', 'Filter by ' + key.replace(/_/g, ' '));
+              input.addEventListener('input', function (e) {
+                state.filters[key] = String(e.target.value || '').trim();
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(fetchResults, 220);
+              });
+              bar.appendChild(input);
+            })(filterKeys[fIdx]);
+          }
+
+          controlsEl.appendChild(bar);
+        }
+
+        // Hydrate placeholder-only blocks (e.g. static Astro builds) immediately
+        if (gridEl.querySelector('.bs-collection-loop__placeholder')) {
+          fetchResults();
+        }
+      })(loops[i]);
     }
   }
 
@@ -266,6 +494,7 @@
     handleEmbedActivation: handleEmbedActivation,
     initEmbedLoader: initEmbedLoader,
     initContactForms: initContactForms,
+    initCollectionLoops: initCollectionLoops,
   };
 
   // Attach to window / global
@@ -284,10 +513,12 @@
       document.addEventListener('DOMContentLoaded', function () {
         initEmbedLoader(document);
         initContactForms(document);
+        initCollectionLoops(document);
       });
     } else {
       initEmbedLoader(document);
       initContactForms(document);
+      initCollectionLoops(document);
     }
   }
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

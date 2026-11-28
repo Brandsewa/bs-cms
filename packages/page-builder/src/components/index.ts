@@ -1,12 +1,47 @@
-export { Hero, type HeroProps } from './hero.js';
-export { RichText, type RichTextProps } from './richtext.js';
-export { Callout, type CalloutProps, type CalloutVariant } from './callout.js';
-export { Faq, type FaqProps, type FaqItem } from './faq.js';
-export { CtaBanner, type CtaBannerProps, type CtaAlign } from './cta-banner.js';
-export { FeaturesGrid, type FeaturesGridProps, type FeatureItem } from './features-grid.js';
-export { ImageBlock, defaultImageField, type ImageBlockProps } from './image-block.js';
-export { Spacer, type SpacerProps } from './spacer.js';
+export { Section, type SectionProps } from './section.js';
+export { Container, type ContainerProps } from './container.js';
+export { Block, type BlockProps } from './block.js';
+export { Text, type TextProps, type TextSettings } from './text.js';
+export {
+  ImageBlock,
+  type ImageBlockProps,
+  defaultImageField,
+} from './image-block.js';
 export { ContactForm, type ContactFormProps } from './contact-form.js';
+export { CollectionLoop, type CollectionLoopProps } from './collection-loop.js';
+export {
+  Icon,
+  type IconProps,
+  type IconSettings,
+  defaultIconSettings,
+  computeIconWrapperStyles,
+  computeIconBadgeStyles,
+  parseIconSize,
+} from './icon.js';
+export {
+  LucideIcon,
+  type LucideIconProps,
+  toPascalCase,
+  toKebabCase,
+  getAllIconNames,
+} from './lucide-icon.js';
+export {
+  IconPicker,
+  type IconPickerProps,
+} from './bricks-controls/icon-picker.js';
+export {
+  IconPickerModal,
+  type IconPickerModalProps,
+} from './bricks-controls/icon-picker-modal.js';
+export {
+  type LayoutSettings,
+  type LayoutHtmlTag,
+  type SpacingValue,
+  defaultSectionSettings,
+  defaultContainerSettings,
+  defaultBlockSettings,
+  computeLayoutStyles,
+} from './layout-common.js';
 
 /**
  * Every page-builder component type name, keyed exactly as serialized into
@@ -14,15 +49,14 @@ export { ContactForm, type ContactFormProps } from './contact-form.js';
  * type names are dropped by `sanitizePuckData`.
  */
 export const componentTypes = [
-  'Hero',
-  'RichText',
-  'Callout',
-  'Faq',
-  'CtaBanner',
-  'FeaturesGrid',
+  'Section',
+  'Container',
+  'Block',
+  'Text',
+  'Icon',
   'ImageBlock',
-  'Spacer',
   'ContactForm',
+  'CollectionLoop',
 ] as const;
 
 export type ComponentType = (typeof componentTypes)[number];
