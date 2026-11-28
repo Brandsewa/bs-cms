@@ -183,6 +183,13 @@
     border: none;
     border-radius: 9999px;
   }
+
+  /* Slightly more generous inner padding for cards */
+  [data-slot="card-header"],
+  [data-slot="card-content"],
+  [data-slot="card-footer"] {
+    padding: 1.25rem;
+  }
 }
 
 /* Tiptap Article Editor Typography Styles */

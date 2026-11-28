@@ -1,10 +1,21 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import {
+  Bell,
+  History,
+  KeyRound,
+  Mail,
+  Send,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Webhook,
+  type LucideIcon,
+} from 'lucide-react';
+import {
   Breadcrumbs,
   PageContainer,
   PageHeader,
-  type PageNavItem,
 } from '@bs/ui';
 
 export type SettingsTabId =
@@ -26,16 +37,16 @@ export interface SettingsLayoutProps {
 export function SettingsLayout({ activeTab, children }: SettingsLayoutProps) {
   const navigate = useNavigate();
 
-  const navItems: PageNavItem[] = [
-    { id: 'general', label: 'General' },
-    { id: 'security', label: 'Security' },
-    { id: 'tokens', label: 'API Tokens' },
-    { id: 'publishing', label: 'Publishing' },
-    { id: 'webhooks', label: 'Webhooks' },
-    { id: 'email', label: 'Email' },
-    { id: 'email-log', label: 'Email Log' },
-    { id: 'ai', label: 'AI Connections' },
-    { id: 'notifications', label: 'Notifications' },
+  const navItems: Array<{ id: SettingsTabId; label: string; icon: LucideIcon }> = [
+    { id: 'general', label: 'General', icon: SlidersHorizontal },
+    { id: 'security', label: 'Security', icon: ShieldCheck },
+    { id: 'tokens', label: 'API Tokens', icon: KeyRound },
+    { id: 'publishing', label: 'Publishing', icon: Send },
+    { id: 'webhooks', label: 'Webhooks', icon: Webhook },
+    { id: 'email', label: 'Email', icon: Mail },
+    { id: 'email-log', label: 'Email Log', icon: History },
+    { id: 'ai', label: 'AI Connections', icon: Sparkles },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
   ];
 
   const handleTabChange = (tabId: string) => {
@@ -68,6 +79,7 @@ export function SettingsLayout({ activeTab, children }: SettingsLayoutProps) {
         >
           {navItems.map((item) => {
             const isActive = item.id === activeTab;
+            const Icon = item.icon;
             return (
               <button
                 key={item.id}
@@ -76,11 +88,12 @@ export function SettingsLayout({ activeTab, children }: SettingsLayoutProps) {
                 aria-current={isActive ? 'page' : undefined}
                 className={
                   isActive
-                    ? 'whitespace-nowrap rounded-md bg-surface-200 px-2.5 py-1.5 text-left text-[13px] font-medium text-foreground shadow-xs transition-colors'
-                    : 'whitespace-nowrap rounded-md px-2.5 py-1.5 text-left text-[13px] text-foreground-light transition-colors hover:bg-surface-200/70 hover:text-foreground'
+                    ? 'flex items-center gap-2 whitespace-nowrap rounded-md bg-surface-200 px-2.5 py-1.5 text-left text-[13px] font-medium text-foreground shadow-xs transition-colors'
+                    : 'flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1.5 text-left text-[13px] text-foreground-light transition-colors hover:bg-surface-200/70 hover:text-foreground'
                 }
               >
-                {item.label}
+                <Icon className={isActive ? 'h-4 w-4 shrink-0 text-primary' : 'h-4 w-4 shrink-0 text-foreground-lighter'} />
+                <span>{item.label}</span>
               </button>
             );
           })}
