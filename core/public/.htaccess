@@ -10,6 +10,17 @@ Options -MultiViews
 DirectoryIndex index.php
 DirectorySlash Off
 
+# Fail-closed sensitive file protection even if mod_rewrite is disabled
+<FilesMatch "(^\.(?!well-known)|^config\.php$|^app\.key$|\.lock$|\.log$|^composer\.(json|lock)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
@@ -40,6 +51,27 @@ DirectorySlash Off
     RewriteCond %{REQUEST_URI} ^/admin/.*\.[a-zA-Z0-9]+$ [NC]
     RewriteRule ^ - [R=404,L]
 
+    # Deny direct external requests to internal static HTML cache directory
+    RewriteCond %{THE_REQUEST} \s/+cache-html(/|\s|\?|$) [NC]
+    RewriteRule ^ - [F,L]
+
+    # Zero-PHP static HTML cache pass-through for public GET/HEAD pages (when no query string and not markdown Accept)
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteCond %{QUERY_STRING} ^$
+    RewriteCond %{HTTP:Accept} !text/markdown [NC]
+    RewriteCond %{REQUEST_URI} ^/?$
+    RewriteCond %{DOCUMENT_ROOT}/cache-html/index.html -f
+    RewriteRule ^ cache-html/index.html [L,E=STATIC_HTML_CACHE:1]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteCond %{QUERY_STRING} ^$
+    RewriteCond %{HTTP:Accept} !text/markdown [NC]
+    RewriteCond %{REQUEST_URI} !^/(admin|api|oauth|mcp|media|site-assets|cache-html|preview|install|health)(/|$) [NC]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{DOCUMENT_ROOT}/cache-html/$1/index.html -f
+    RewriteRule ^([a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*)/?$ cache-html/$1/index.html [L,E=STATIC_HTML_CACHE:1]
+
     # If the requested file or directory physically exists outside /admin/ (e.g. media/), serve it directly
     RewriteCond %{REQUEST_URI} !^/admin(/.*)?$ [NC]
     RewriteCond %{REQUEST_FILENAME} -f [OR]
@@ -60,4 +92,8 @@ DirectorySlash Off
     RewriteCond %{REQUEST_URI} ^/admin/assets/ [NC]
     RewriteRule .* - [E=HASHED_ADMIN_ASSET:1]
     Header set Cache-Control "public, max-age=31536000, immutable" env=HASHED_ADMIN_ASSET
+
+    # Short public cache + CSP for zero-PHP static HTML cache hits
+    Header set Cache-Control "public, max-age=60" env=STATIC_HTML_CACHE
+    Header set Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" env=STATIC_HTML_CACHE
 </IfModule>

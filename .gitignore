@@ -35,9 +35,9 @@ starter/.cache/
 /tools/dist/
 *.tsbuildinfo
 
-# Built admin app copied into the PHP document root by CI or the local build
-# (never committed; core/public/index.php serves /admin from here at runtime).
+# Built admin app and runtime static HTML page cache inside core/public
 /core/public/admin/
+/core/public/cache-html/
 
 # Playwright artifacts
 test-results/

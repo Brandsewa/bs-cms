@@ -12,11 +12,29 @@ namespace BsCms\Content\Cache;
  */
 final class RenderedPageCache
 {
-    private string $baseDir;
+    private const RESERVED_SEGMENTS = [
+        'api',
+        'admin',
+        'oauth',
+        'mcp',
+        'media',
+        'site-assets',
+        'cache-html',
+        'preview',
+        'install',
+        'installer',
+        'health',
+    ];
 
-    public function __construct(string $baseDir)
+    private string $baseDir;
+    private ?string $staticDir;
+
+    public function __construct(string $baseDir, ?string $staticDir = null)
     {
         $this->baseDir = rtrim(str_replace('\\', '/', $baseDir), '/');
+        $this->staticDir = $staticDir !== null && $staticDir !== ''
+            ? rtrim(str_replace('\\', '/', $staticDir), '/')
+            : null;
         if (!is_dir($this->baseDir)) {
             @mkdir($this->baseDir, 0750, true);
         }
@@ -69,6 +87,56 @@ final class RenderedPageCache
         } else {
             @unlink($tmp);
         }
+
+        if (
+            $this->staticDir !== null
+            && $status === 200
+            && str_starts_with(strtolower($contentType), 'text/html')
+        ) {
+            $staticFile = self::resolveStaticFilePath($this->staticDir, $urlPath);
+            if ($staticFile !== null) {
+                $staticParent = dirname($staticFile);
+                if (!is_dir($staticParent)) {
+                    @mkdir($staticParent, 0755, true);
+                }
+                $staticTmp = $staticFile . '.tmp.' . bin2hex(random_bytes(4));
+                if (@file_put_contents($staticTmp, $body, LOCK_EX) !== false) {
+                    @rename($staticTmp, $staticFile);
+                } else {
+                    @unlink($staticTmp);
+                }
+            }
+        }
+    }
+
+    /**
+     * Resolve a safe static HTML cache path for Apache/LiteSpeed zero-PHP pass-through.
+     * Rejects traversal, query strings, dots, and reserved system namespaces.
+     */
+    public static function resolveStaticFilePath(string $staticDir, string $urlPath): ?string
+    {
+        $base = rtrim(str_replace('\\', '/', $staticDir), '/');
+        if ($base === '' || str_contains($urlPath, '?') || str_contains($urlPath, '#') || str_contains($urlPath, "\0") || str_contains($urlPath, '\\')) {
+            return null;
+        }
+
+        $trimmed = trim($urlPath, '/');
+        if ($trimmed === '') {
+            return $base . '/index.html';
+        }
+
+        $segments = explode('/', $trimmed);
+        if (in_array(strtolower($segments[0]), self::RESERVED_SEGMENTS, true)) {
+            return null;
+        }
+
+        foreach ($segments as $seg) {
+            if (!preg_match('/^[a-zA-Z0-9_-]+$/', $seg)) {
+                return null;
+            }
+        }
+
+        return $base . '/' . implode('/', $segments) . '/index.html';
     }
 
     /**
@@ -77,11 +145,19 @@ final class RenderedPageCache
      */
     public function clear(): void
     {
-        if (!is_dir($this->baseDir)) {
+        $this->clearDirectory($this->baseDir);
+        if ($this->staticDir !== null) {
+            $this->clearDirectory($this->staticDir);
+        }
+    }
+
+    private function clearDirectory(string $targetDir): void
+    {
+        if (!is_dir($targetDir)) {
             return;
         }
 
-        $items = @scandir($this->baseDir);
+        $items = @scandir($targetDir);
         if ($items === false) {
             return;
         }
@@ -89,7 +165,7 @@ final class RenderedPageCache
             if ($item === '.' || $item === '..') {
                 continue;
             }
-            $path = $this->baseDir . '/' . $item;
+            $path = $targetDir . '/' . $item;
             if (is_dir($path)) {
                 $this->deleteDirectory($path);
             } else {

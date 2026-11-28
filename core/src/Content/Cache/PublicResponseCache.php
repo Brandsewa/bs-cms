@@ -6,6 +6,7 @@ namespace BsCms\Content\Cache;
 
 final class PublicResponseCache
 {
+    private const MAX_ENTRIES_PER_COLLECTION = 500;
     private string $baseDir;
 
     public function __construct(string $baseDir)
@@ -66,6 +67,8 @@ final class PublicResponseCache
         $dir = dirname($file);
         if (!is_dir($dir)) {
             @mkdir($dir, 0750, true);
+        } else {
+            $this->enforceCollectionCap($dir, self::MAX_ENTRIES_PER_COLLECTION);
         }
 
         $payload = [
@@ -112,6 +115,41 @@ final class PublicResponseCache
         }
 
         $this->deleteDirectory($this->baseDir, false);
+    }
+
+    private function enforceCollectionCap(string $dir, int $maxEntries): void
+    {
+        $entries = @scandir($dir);
+        if ($entries === false) {
+            return;
+        }
+
+        $jsonFiles = [];
+        foreach ($entries as $name) {
+            if (str_ends_with($name, '.json')) {
+                $jsonFiles[] = $dir . '/' . $name;
+            }
+        }
+
+        if (count($jsonFiles) < $maxEntries) {
+            return;
+        }
+
+        // Evict oldest files by mtime without reading or JSON-decoding every cache file.
+        $mtimes = [];
+        foreach ($jsonFiles as $f) {
+            $mtimes[$f] = (int) (@filemtime($f) ?: 0);
+        }
+
+        asort($mtimes, SORT_NUMERIC);
+        $toEvict = (count($mtimes) - $maxEntries) + 1;
+        foreach (array_keys($mtimes) as $evictFile) {
+            if ($toEvict <= 0) {
+                break;
+            }
+            @unlink($evictFile);
+            $toEvict--;
+        }
     }
 
     private function filePath(string $collectionHandle, string $key): string

@@ -130,6 +130,31 @@ if ($uriPath === '/admin' || str_starts_with($uriPath, '/admin/')) {
     }
 }
 
+// Fast-path static HTML page cache (zero DI/DB boot when PHP handles public requests)
+if (
+    $isInstalled
+    && $request->getMethod() === 'GET'
+    && $request->getUri()->getQuery() === ''
+    && !str_contains(strtolower($request->getHeaderLine('Accept')), 'text/markdown')
+) {
+    $staticCacheFile = \BsCms\Content\Cache\RenderedPageCache::resolveStaticFilePath(
+        $rootDir . '/public/cache-html',
+        $uriPath
+    );
+    if ($staticCacheFile !== null && is_file($staticCacheFile)) {
+        http_response_code(200);
+        header('Content-Type: text/html; charset=UTF-8');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: SAMEORIGIN');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+        header('Cache-Control: public, max-age=60');
+        readfile($staticCacheFile);
+        exit;
+    }
+}
+
 // If not installed, route to InstallerController (except /health when testing before install if needed, or route everything before install to installer)
 if (!$isInstalled) {
     // If /health is pinged before install, handle liveness and reject non-GET with 405
@@ -241,11 +266,14 @@ $routes->get('/{slug:.+}', [$siteRenderer, 'page']);
 $kernel = new Kernel($router, __DIR__ . '/admin/index.html');
 $fileLogger = new \BsCms\Log\FileLogger($storageDir . '/logs/app.log');
 
+$limiter = $container->get(RateLimiter::class);
+$adminOrigin = (string) $config->get('app.url', '');
+
 // 1. Request ID first so all subsequent middlewares and handlers have request_id
 $kernel->addMiddleware(new RequestIdMiddleware());
 $kernel->addMiddleware(new ErrorHandlerMiddleware($env, $fileLogger));
 $kernel->addMiddleware(new SecurityHeadersMiddleware());
-$kernel->addMiddleware(new HttpsEnforcerMiddleware($env));
+$kernel->addMiddleware(new HttpsEnforcerMiddleware($env, $limiter, $adminOrigin !== '' ? $adminOrigin : null));
 $kernel->addMiddleware(new MaintenanceModeMiddleware($storageDir));
 $kernel->addMiddleware(new BodyLimitMiddleware(2 * 1024 * 1024));
 $kernel->addMiddleware(new JsonBodyMiddleware());
@@ -269,15 +297,32 @@ $kernel->addMiddleware(new \BsCms\Http\Middleware\AuthenticateMiddleware(
     $buildTokenService
 ));
 
-$limiter = $container->get(RateLimiter::class);
 $kernel->addMiddleware(new RateLimitMiddleware($limiter));
 
-$adminOrigin = (string) $config->get('app.url', '');
 $kernel->addMiddleware(new \BsCms\Http\Middleware\CsrfMiddleware($adminOrigin !== '' ? $adminOrigin : null));
 
 // Handle request
 $response = $kernel->handle($request);
 sendResponse($response);
+
+// Cron-optional shared-hosting fallback: flush response first (when FPM/LiteSpeed supports it)
+// then run due scheduled tasks at most once per 60s under a non-blocking flock.
+if (function_exists('fastcgi_finish_request')) {
+    @fastcgi_finish_request();
+}
+try {
+    if ($container->has(\BsCms\Jobs\Scheduler::class)) {
+        /** @var \BsCms\Jobs\Scheduler $scheduler */
+        $scheduler = $container->get(\BsCms\Jobs\Scheduler::class);
+        $scheduler->runOpportunistic(
+            $storageDir . '/tmp/scheduler_tick.stamp',
+            $storageDir . '/tmp/scheduler_tick.lock',
+            60
+        );
+    }
+} catch (\Throwable) {
+    // Never fail an HTTP request due to background opportunistic scheduling
+}
 
 // Terminate with lazy background runner hook (max 5 s)
 Kernel::terminate(function () use ($container) {

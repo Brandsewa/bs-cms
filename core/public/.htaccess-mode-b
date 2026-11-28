@@ -7,6 +7,17 @@ Options -Indexes
 Options -MultiViews
 DirectoryIndex core/public/index.php index.php
 
+# Fail-closed sensitive file protection even if mod_rewrite is disabled
+<FilesMatch "(^\.(?!well-known)|^config\.php$|^app\.key$|\.lock$|\.log$|^composer\.(json|lock)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
@@ -20,6 +31,28 @@ DirectoryIndex core/public/index.php index.php
     # 3. Explicitly deny direct access to private directories inside core/
     RewriteRule ^core/(storage|config|src|bin|migrations|vendor)(\/|$) - [F,L]
     RewriteRule ^(storage|config|src|bin|migrations|vendor)(\/|$) - [F,L]
+
+    # 3b. Deny direct external requests to internal static HTML cache directory
+    RewriteCond %{THE_REQUEST} \s/+core/public/cache-html(/|\s|\?|$) [NC,OR]
+    RewriteCond %{THE_REQUEST} \s/+cache-html(/|\s|\?|$) [NC]
+    RewriteRule ^ - [F,L]
+
+    # 3c. Zero-PHP static HTML cache pass-through for public GET/HEAD pages
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteCond %{QUERY_STRING} ^$
+    RewriteCond %{HTTP:Accept} !text/markdown [NC]
+    RewriteCond %{REQUEST_URI} ^/?$
+    RewriteCond %{DOCUMENT_ROOT}/core/public/cache-html/index.html -f
+    RewriteRule ^ core/public/cache-html/index.html [L,E=STATIC_HTML_CACHE:1]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteCond %{QUERY_STRING} ^$
+    RewriteCond %{HTTP:Accept} !text/markdown [NC]
+    RewriteCond %{REQUEST_URI} !^/(admin|api|oauth|mcp|media|site-assets|cache-html|preview|install|health)(/|$) [NC]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{DOCUMENT_ROOT}/core/public/cache-html/$1/index.html -f
+    RewriteRule ^([a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*)/?$ core/public/cache-html/$1/index.html [L,E=STATIC_HTML_CACHE:1]
 
     # 4. Route direct static assets in /admin and /media to core/public/
     RewriteCond %{REQUEST_URI} ^/admin/(assets/|.*\.(js|css|png|jpg|jpeg|gif|svg|woff2?|ttf|eot|ico|webp|webmanifest|map)$) [NC]
@@ -36,4 +69,9 @@ DirectoryIndex core/public/index.php index.php
 
     # 5. Route all other requests (including /admin, /admin/, and client-side routes) to front controller
     RewriteRule ^ core/public/index.php [L,QSA]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=60" env=STATIC_HTML_CACHE
+    Header set Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" env=STATIC_HTML_CACHE
 </IfModule>

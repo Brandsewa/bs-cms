@@ -70,15 +70,6 @@ export default defineConfig(({ command, mode }) => {
               ) {
                 return 'vendor-react';
               }
-              if (id.includes('@tanstack')) {
-                return 'vendor-tanstack';
-              }
-              if (id.includes('@radix-ui')) {
-                return 'vendor-radix';
-              }
-              if (id.includes('lucide-react')) {
-                return 'vendor-icons';
-              }
             }
           },
         },
