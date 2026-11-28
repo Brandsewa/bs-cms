@@ -47,6 +47,8 @@ final class MarketplaceController extends BaseController
         try {
             $plugin = $this->pluginManager->install($handle);
             return $this->json(['data' => $plugin, 'message' => "Plugin '{$handle}' installed successfully."]);
+        } catch (\DomainException $e) {
+            return $this->problem(422, 'Unprocessable Entity', $e->getMessage());
         } catch (\InvalidArgumentException $e) {
             return $this->problem(404, 'Not Found', $e->getMessage());
         } catch (\Throwable $e) {

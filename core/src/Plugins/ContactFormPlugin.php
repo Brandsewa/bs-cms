@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BsCms\Plugins;
 
 use BsCms\Database\Connection;
+use BsCms\Events\Event;
 use BsCms\Security\Ulid;
 use DateTimeImmutable;
 use InvalidArgumentException;
@@ -63,10 +64,22 @@ final class ContactFormPlugin implements PluginInterface
         ];
     }
 
-    public function boot(): void
+    public function boot(PluginContext $context): void
     {
-        // No legacy-block registration: embedding happens via the Puck
-        // ContactForm component (packages/page-builder).
+        // Embedding renders via the Puck ContactForm component (packages/page-builder).
+        $context->registerCapability('page_builder_block', 'ContactForm', ['label' => 'Contact Form']);
+        $context->registerCapability('admin_route', '/admin/forms', ['label' => 'Forms Hub']);
+        $context->registerCapability('public_endpoint', '/api/v1/public/forms/{handle}', ['methods' => ['GET', 'POST']]);
+
+        $context->addHook('contact_form.default_settings', function (mixed $settings) use ($context): array {
+            $base = is_array($settings) ? $settings : [];
+            $pluginCfg = $context->getPluginConfig(self::HANDLE);
+            return array_merge(is_array($pluginCfg) ? $pluginCfg : [], $base);
+        });
+
+        $context->onEvent('form.submitted', function (Event $event) use ($context): void {
+            $context->doAction('contact_form.submitted', $event->payload());
+        });
     }
 
     /**

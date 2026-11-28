@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace BsCms\Plugins;
 
 use BsCms\Database\Connection;
+use BsCms\Events\EventBus;
 use BsCms\Security\Ulid;
 use DateTimeImmutable;
+use DomainException;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -15,15 +17,26 @@ final class PluginManager
     /** @var array<string, PluginInterface> */
     private array $registeredPlugins = [];
 
+    private readonly PluginContext $context;
+
     public function __construct(
         private readonly Connection $connection,
-        private readonly ?ContactFormPlugin $contactFormPlugin = null
+        private readonly ?ContactFormPlugin $contactFormPlugin = null,
+        ?EventBus $eventBus = null,
+        ?PluginContext $context = null
     ) {
+        $this->context = $context ?? new PluginContext($eventBus);
+
         if ($this->contactFormPlugin !== null) {
             $this->registerPlugin($this->contactFormPlugin);
         } else {
             $this->registerPlugin(new ContactFormPlugin($this->connection));
         }
+    }
+
+    public function getContext(): PluginContext
+    {
+        return $this->context;
     }
 
     public function registerPlugin(PluginInterface $plugin): void
@@ -99,11 +112,13 @@ final class PluginManager
             $handle = $item['handle'];
             $inst = $installed[$handle] ?? null;
 
+            $item['is_implemented'] = $this->getPluginInstance($handle) !== null;
             $item['is_installed'] = $inst !== null;
             $item['is_enabled'] = $inst !== null ? (bool) $inst['is_enabled'] : false;
             $item['installed_version'] = $inst !== null ? (string) $inst['version'] : null;
             $item['installed_at'] = $inst !== null ? (string) $inst['installed_at'] : null;
             $item['config'] = $inst !== null && isset($inst['config']) ? $inst['config'] : null;
+            $item['capabilities'] = $this->context->getCapabilitiesFor($handle);
 
             $results[] = $item;
         }
@@ -171,11 +186,12 @@ final class PluginManager
         $now = (new DateTimeImmutable())->format('Y-m-d H:i:s.v');
         $pluginsTable = $this->connection->prefixTable('plugins');
 
-        $defaultConfig = [];
         $instance = $this->getPluginInstance($handle);
-        if ($instance !== null) {
-            $defaultConfig = $instance->getDefaultConfig();
+        if ($instance === null) {
+            throw new DomainException("Plugin '{$handle}' is not yet available in this runtime.");
         }
+
+        $defaultConfig = $instance->getDefaultConfig();
 
         $stmt = $this->connection->getPdo()->prepare("INSERT INTO `{$pluginsTable}`
             (`id`, `handle`, `version`, `is_enabled`, `config`, `installed_at`)
@@ -189,10 +205,7 @@ final class PluginManager
             $now,
         ]);
 
-        // Boot plugin if registered
-        if ($instance !== null) {
-            $instance->boot();
-        }
+        $this->bootPluginInstance($handle, $defaultConfig);
 
         return (array) $this->getInstalledPlugin($handle);
     }
@@ -205,6 +218,7 @@ final class PluginManager
         $pluginsTable = $this->connection->prefixTable('plugins');
         $stmt = $this->connection->getPdo()->prepare("DELETE FROM `{$pluginsTable}` WHERE `handle` = ?");
         $stmt->execute([$handle]);
+        $this->context->unregisterPlugin($handle);
     }
 
     /**
@@ -227,10 +241,10 @@ final class PluginManager
         $stmt->execute([$targetState ? 1 : 0, $handle]);
 
         if ($targetState) {
-            $instance = $this->getPluginInstance($handle);
-            if ($instance !== null) {
-                $instance->boot();
-            }
+            $config = is_array($plugin['config'] ?? null) ? $plugin['config'] : [];
+            $this->bootPluginInstance($handle, $config);
+        } else {
+            $this->context->unregisterPlugin($handle);
         }
 
         return (array) $this->getInstalledPlugin($handle);
@@ -255,6 +269,10 @@ final class PluginManager
         $stmt = $this->connection->getPdo()->prepare("UPDATE `{$pluginsTable}` SET `config` = ? WHERE `handle` = ?");
         $stmt->execute([json_encode($mergedConfig, JSON_THROW_ON_ERROR), $handle]);
 
+        if (!empty($plugin['is_enabled'])) {
+            $this->bootPluginInstance($handle, $mergedConfig);
+        }
+
         return (array) $this->getInstalledPlugin($handle);
     }
 
@@ -268,18 +286,42 @@ final class PluginManager
 
         // Check if plugins table exists before querying (in case migrations haven't run)
         try {
-            $stmt = $pdo->query("SELECT `handle`, `is_enabled` FROM `{$pluginsTable}` WHERE `is_enabled` = 1");
+            $stmt = $pdo->query("SELECT `handle`, `config`, `is_enabled` FROM `{$pluginsTable}` WHERE `is_enabled` = 1");
             $rows = $stmt ? $stmt->fetchAll(\PDO::FETCH_ASSOC) : [];
             foreach ($rows as $row) {
                 $handle = (string) $row['handle'];
-                $instance = $this->getPluginInstance($handle);
-                if ($instance !== null) {
-                    $instance->boot();
+                $config = [];
+                if (isset($row['config']) && is_string($row['config']) && $row['config'] !== '') {
+                    try {
+                        $decoded = json_decode($row['config'], true, 512, JSON_THROW_ON_ERROR);
+                        if (is_array($decoded)) {
+                            $config = $decoded;
+                        }
+                    } catch (\Throwable) {
+                        $config = [];
+                    }
                 }
+                $this->bootPluginInstance($handle, $config);
             }
         } catch (\Throwable) {
             // Table may not exist during early boot or installation
         }
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function bootPluginInstance(string $handle, array $config): void
+    {
+        $instance = $this->getPluginInstance($handle);
+        if ($instance === null) {
+            return;
+        }
+
+        $this->context->unregisterPlugin($handle);
+        $this->context->runScoped($handle, $config, function () use ($instance): void {
+            $instance->boot($this->context);
+        });
     }
 
     /**

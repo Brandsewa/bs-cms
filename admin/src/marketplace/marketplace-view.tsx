@@ -33,6 +33,12 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../lib/api';
 
+export interface PluginCapability {
+  type: string;
+  key: string;
+  meta?: Record<string, unknown>;
+}
+
 export interface PluginItem {
   handle: string;
   name: string;
@@ -42,6 +48,8 @@ export interface PluginItem {
   category: string;
   icon?: string;
   is_first_party?: boolean;
+  is_implemented?: boolean;
+  capabilities?: PluginCapability[];
   features?: string[];
   is_installed: boolean;
   is_enabled: boolean;
@@ -209,6 +217,10 @@ export const MarketplaceView: FC = () => {
                             Disabled
                           </Badge>
                         )
+                      ) : plugin.is_implemented === false ? (
+                        <Badge variant="outline" className="text-muted-foreground text-11">
+                          Coming Soon
+                        </Badge>
                       ) : (
                         <Badge variant="outline" className="text-muted-foreground text-11">
                           Available
@@ -260,14 +272,16 @@ export const MarketplaceView: FC = () => {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenConfig(plugin)}
-                          title="Configure Settings"
-                        >
-                          <SettingsIcon className="h-4 w-4" />
-                        </Button>
+                        {isContactForm && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleOpenConfig(plugin)}
+                            title="Configure Settings"
+                          >
+                            <SettingsIcon className="h-4 w-4" />
+                          </Button>
+                        )}
 
                         {isContactForm && plugin.is_enabled && (
                           <Button
@@ -284,6 +298,10 @@ export const MarketplaceView: FC = () => {
                         )}
                       </div>
                     </div>
+                  ) : plugin.is_implemented === false ? (
+                    <Button variant="outline" size="sm" className="w-full" disabled>
+                      Coming Soon
+                    </Button>
                   ) : (
                     <Button
                       variant="default"

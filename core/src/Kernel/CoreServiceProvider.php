@@ -379,7 +379,10 @@ final class CoreServiceProvider implements ServiceProvider
         });
 
         $container->singleton(\BsCms\Content\Cache\RenderedPageCache::class, function (Container $c) use ($app): \BsCms\Content\Cache\RenderedPageCache {
-            return new \BsCms\Content\Cache\RenderedPageCache($app->basePath('storage/cache/site'));
+            return new \BsCms\Content\Cache\RenderedPageCache(
+                $app->basePath('storage/cache/site'),
+                $app->basePath('public/cache-html')
+            );
         });
 
         $container->singleton(\BsCms\Site\SiteDataProvider::class, function (Container $c): \BsCms\Site\SiteDataProvider {
@@ -392,7 +395,8 @@ final class CoreServiceProvider implements ServiceProvider
                 $c->get(\BsCms\Content\Cache\RenderedPageCache::class),
                 $c->get(\BsCms\Site\SiteDataProvider::class),
                 $c->get(\BsCms\Publishing\PreviewTokenService::class),
-                $c->get(\BsCms\Content\EntryRepository::class)
+                $c->get(\BsCms\Content\EntryRepository::class),
+                $c->get(\BsCms\Schema\CollectionRegistry::class)
             );
         });
 
@@ -451,7 +455,8 @@ final class CoreServiceProvider implements ServiceProvider
 
         $container->singleton(\BsCms\Http\Controllers\JobsController::class, function (Container $c): \BsCms\Http\Controllers\JobsController {
             return new \BsCms\Http\Controllers\JobsController(
-                $c->get(Connection::class)
+                $c->get(Connection::class),
+                $c->get(Authorizer::class)
             );
         });
 
@@ -570,6 +575,44 @@ final class CoreServiceProvider implements ServiceProvider
             );
         });
 
+        // 13b. Recurring Task Scheduler (used by CLI `schedule:run` & opportunistic shared-host fallback)
+        $container->singleton(\BsCms\Jobs\Scheduler::class, function (Container $c): \BsCms\Jobs\Scheduler {
+            $scheduler = new \BsCms\Jobs\Scheduler($c->get(SettingsRepository::class));
+
+            $scheduler->register('publish_scheduled', 60, static function () use ($c): void {
+                if (!$c->has(\BsCms\Schema\CollectionRegistry::class)) {
+                    return;
+                }
+                $job = new \BsCms\Content\Jobs\PublishScheduledJob(
+                    $c->get(Connection::class),
+                    $c->get(\BsCms\Schema\CollectionRegistry::class)
+                );
+                $published = $job->handle();
+                if ($published > 0) {
+                    if ($c->has(\BsCms\Content\Cache\RenderedPageCache::class)) {
+                        $c->get(\BsCms\Content\Cache\RenderedPageCache::class)->clear();
+                    }
+                    if ($c->has(\BsCms\Content\Cache\PublicResponseCache::class)) {
+                        $c->get(\BsCms\Content\Cache\PublicResponseCache::class)->clear();
+                    }
+                }
+            });
+
+            $scheduler->register('deploy_debounce', 60, static function () use ($c): void {
+                if ($c->has(\BsCms\Publishing\DeploymentService::class)) {
+                    $c->get(\BsCms\Publishing\DeploymentService::class)->processDebounceQueue();
+                }
+            });
+
+            $scheduler->register('purge_preview_tokens', 300, static function () use ($c): void {
+                if ($c->has(\BsCms\Publishing\PreviewTokenService::class)) {
+                    $c->get(\BsCms\Publishing\PreviewTokenService::class)->purgeExpired();
+                }
+            });
+
+            return $scheduler;
+        });
+
         // 14. SEO Resolver & Controller
         $container->singleton(\BsCms\Seo\SeoResolver::class, function (Container $c): \BsCms\Seo\SeoResolver {
             /** @var Config $config */
@@ -618,7 +661,8 @@ final class CoreServiceProvider implements ServiceProvider
         $container->singleton(\BsCms\Http\Controllers\PendingChangesController::class, function (Container $c): \BsCms\Http\Controllers\PendingChangesController {
             return new \BsCms\Http\Controllers\PendingChangesController(
                 $c->get(\BsCms\PendingChanges\PendingChangesService::class),
-                $c->get(Authorizer::class)
+                $c->get(Authorizer::class),
+                $c->has(\BsCms\Security\RateLimiter::class) ? $c->get(\BsCms\Security\RateLimiter::class) : null
             );
         });
 
@@ -650,6 +694,7 @@ final class CoreServiceProvider implements ServiceProvider
             $dispatcher->setPendingChangesService($pendingChanges);
             $dispatcher->setEntryRepository($c->get(\BsCms\Content\EntryRepository::class));
             $dispatcher->setCollectionRegistry($c->get(\BsCms\Schema\CollectionRegistry::class));
+            $dispatcher->setStepUpChecker(static fn (\BsCms\Operations\Context $ctx): bool => $ctx->stepUpVerified || ($ctx->actor !== null && $ctx->actor->isSystem()));
 
             \BsCms\Operations\OperationsRegistrar::registerAll(
                 $dispatcher,
@@ -706,7 +751,23 @@ final class CoreServiceProvider implements ServiceProvider
         });
 
         $container->singleton(\BsCms\Security\RateLimiter::class, function (Container $c): \BsCms\Security\RateLimiter {
-            return new \BsCms\Security\RateLimiter(60, 60, [], function () use ($c): ?Connection {
+            $limit = 60;
+            $window = 60;
+            /** @var list<string> $trustedProxies */
+            $trustedProxies = [];
+
+            if ($c->has(Config::class)) {
+                /** @var Config $cfg */
+                $cfg = $c->get(Config::class);
+                $limit = max(1, (int) $cfg->get('security.rate_limit.limit', 60));
+                $window = max(1, (int) $cfg->get('security.rate_limit.window', 60));
+                $rawProxies = $cfg->get('security.trusted_proxies', []);
+                if (is_array($rawProxies)) {
+                    $trustedProxies = array_values(array_filter(array_map('strval', $rawProxies), static fn (string $p): bool => $p !== ''));
+                }
+            }
+
+            return new \BsCms\Security\RateLimiter($limit, $window, $trustedProxies, function () use ($c): ?Connection {
                 try {
                     return $c->get(Connection::class);
                 } catch (\Throwable $e) {
@@ -879,6 +940,12 @@ final class CoreServiceProvider implements ServiceProvider
             );
         });
         // MARKETPLACE & PLUGINS BEGIN
+        $container->singleton(\BsCms\Plugins\PluginContext::class, function (Container $c): \BsCms\Plugins\PluginContext {
+            return new \BsCms\Plugins\PluginContext(
+                $c->has(\BsCms\Events\EventBus::class) ? $c->get(\BsCms\Events\EventBus::class) : null
+            );
+        });
+
         $container->singleton(\BsCms\Plugins\ContactFormPlugin::class, function (Container $c): \BsCms\Plugins\ContactFormPlugin {
             return new \BsCms\Plugins\ContactFormPlugin(
                 $c->get(Connection::class)
@@ -888,7 +955,9 @@ final class CoreServiceProvider implements ServiceProvider
         $container->singleton(\BsCms\Plugins\PluginManager::class, function (Container $c): \BsCms\Plugins\PluginManager {
             $manager = new \BsCms\Plugins\PluginManager(
                 $c->get(Connection::class),
-                $c->get(\BsCms\Plugins\ContactFormPlugin::class)
+                $c->get(\BsCms\Plugins\ContactFormPlugin::class),
+                $c->has(\BsCms\Events\EventBus::class) ? $c->get(\BsCms\Events\EventBus::class) : null,
+                $c->get(\BsCms\Plugins\PluginContext::class)
             );
             $manager->boot();
             return $manager;

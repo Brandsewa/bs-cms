@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace BsCms\Tests\Unit\Plugins;
 
 use BsCms\Database\Connection;
+use BsCms\Events\Event;
+use BsCms\Events\EventBus;
 use BsCms\Http\Controllers\FormsController;
 use BsCms\Http\Controllers\FormSubmissionsController;
 use BsCms\Http\Controllers\MarketplaceController;
 use BsCms\Http\Controllers\PublicFormsController;
 use BsCms\Plugins\ContactFormPlugin;
+use BsCms\Plugins\PluginContext;
+use BsCms\Plugins\PluginInterface;
 use BsCms\Plugins\PluginManager;
 use Nyholm\Psr7\ServerRequest;
 use PDO;
@@ -269,5 +273,104 @@ final class PluginManagerAndFormsTest extends TestCase
         $postData = json_decode((string) $postResponse->getBody(), true);
         $this->assertTrue($postData['success']);
         $this->assertSame('Thanks for your feedback!', $postData['message']);
+    }
+
+    public function testPluginContextHooksCapabilitiesAndUnimplementedCatalogGuard(): void
+    {
+        $eventBus = new EventBus();
+        $contactPlugin = new ContactFormPlugin($this->connection);
+        $manager = new PluginManager($this->connection, $contactPlugin, $eventBus);
+        $context = $manager->getContext();
+
+        // 1. Before install: catalog exposes implementation status and empty runtime capabilities
+        $catalog = $manager->getCatalog();
+        $byHandle = [];
+        foreach ($catalog as $item) {
+            $byHandle[(string) $item['handle']] = $item;
+        }
+        $this->assertTrue($byHandle['contact-form']['is_implemented']);
+        $this->assertFalse($byHandle['seo-pro']['is_implemented']);
+        $this->assertFalse($byHandle['web-analytics']['is_implemented']);
+        $this->assertSame([], $context->getCapabilitiesFor('contact-form'));
+
+        // 2. Installing contact-form boots its capabilities, hooks, and EventBus listeners
+        $manager->install('contact-form');
+        /** @var list<array{type: string, key: string, meta: array<string, mixed>}> $caps */
+        $caps = $manager->getContext()->getCapabilitiesFor('contact-form');
+        $this->assertCount(3, $caps);
+        $this->assertSame('page_builder_block', $caps[0]['type']);
+        $this->assertSame('ContactForm', $caps[0]['key']);
+
+        $manager->updateConfig('contact-form', ['default_notify_email' => 'leads@example.com']);
+        $mergedSettings = $context->applyFilters('contact_form.default_settings', ['custom' => true]);
+        $this->assertSame('leads@example.com', $mergedSettings['default_notify_email']);
+        $this->assertTrue($mergedSettings['custom']);
+
+        // 3. Re-booting & toggling must not duplicate EventBus listeners, and disabling tears them down
+        $makeEvent = static function (string $name, array $data): Event {
+            return new class ($name, $data) implements Event {
+                /** @param array<string, mixed> $data */
+                public function __construct(private readonly string $eventName, private readonly array $data)
+                {
+                }
+                public function name(): string
+                {
+                    return $this->eventName;
+                }
+                public function payload(): array
+                {
+                    return $this->data;
+                }
+                public function occurredAt(): string
+                {
+                    return '2026-11-28T00:00:00Z';
+                }
+            };
+        };
+
+        $submittedEvents = [];
+        $context->runScoped('observer', [], function () use ($context, &$submittedEvents): void {
+            $context->addHook('contact_form.submitted', function (array $payload) use (&$submittedEvents): void {
+                $submittedEvents[] = $payload;
+            });
+        });
+
+        $manager->boot();
+        $eventBus->dispatch($makeEvent('form.submitted', ['form' => 'contact']));
+        $this->assertCount(1, $submittedEvents);
+
+        $manager->toggle('contact-form', false);
+        $this->assertSame([], $context->getCapabilitiesFor('contact-form'));
+        $this->assertFalse($context->hasHook('contact_form.default_settings'));
+
+        $eventBus->dispatch($makeEvent('form.submitted', ['form' => 'contact-2']));
+        $this->assertCount(1, $submittedEvents);
+
+        // 4. Hook priority ordering via custom registered plugin
+        $customPlugin = new class () implements PluginInterface {
+            public function getHandle(): string { return 'custom-hooks'; }
+            public function getName(): string { return 'Custom Hooks'; }
+            public function getVersion(): string { return '1.0.0'; }
+            public function getDescription(): string { return 'Test hooks'; }
+            public function getAuthor(): string { return 'Test'; }
+            public function getCategory(): string { return 'Test'; }
+            public function getIcon(): string { return 'puzzle'; }
+            public function getDefaultConfig(): array { return ['suffix' => '!']; }
+            public function boot(PluginContext $context): void
+            {
+                $suffix = (string) $context->getConfig('suffix', '');
+                $context->addHook('text.format', static fn (string $v): string => $v . 'B' . $suffix, 20);
+                $context->addHook('text.format', static fn (string $v): string => $v . 'A', 5);
+            }
+        };
+        $manager->registerPlugin($customPlugin);
+        $context->runScoped('custom-hooks', $customPlugin->getDefaultConfig(), static function () use ($customPlugin, $context): void {
+            $customPlugin->boot($context);
+        });
+        $this->assertSame('start:AB!', $context->applyFilters('text.format', 'start:'));
+
+        // 5. Unimplemented catalog items cannot be installed
+        $this->expectException(\DomainException::class);
+        $manager->install('seo-pro');
     }
 }

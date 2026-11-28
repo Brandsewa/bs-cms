@@ -25,5 +25,8 @@ interface PluginInterface
      */
     public function getDefaultConfig(): array;
 
-    public function boot(): void;
+    /**
+     * Boot plugin hooks, event listeners, and capabilities on the shared runtime context.
+     */
+    public function boot(PluginContext $context): void;
 }
