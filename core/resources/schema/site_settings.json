@@ -72,6 +72,15 @@
                 ]
             }
         },
+        "allow_indexing": {
+            "handle": "allow_indexing",
+            "label": "Search Engine Indexing",
+            "type": "boolean",
+            "required": false,
+            "default_value": false,
+            "show_in_list": false,
+            "config": {}
+        },
         "social_links": {
             "handle": "social_links",
             "label": "Social Media Links",
