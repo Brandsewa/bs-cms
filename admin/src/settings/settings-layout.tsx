@@ -4,7 +4,6 @@ import {
   Breadcrumbs,
   PageContainer,
   PageHeader,
-  PageNav,
   type PageNavItem,
 } from '@bs/ui';
 
@@ -53,7 +52,7 @@ export function SettingsLayout({ activeTab, children }: SettingsLayoutProps) {
   ];
 
   return (
-    <PageContainer width="full" className="space-y-6">
+    <PageContainer width="full" className="space-y-5">
       <div className="space-y-1.5">
         <Breadcrumbs items={breadcrumbs} className="text-12" />
         <PageHeader
@@ -62,14 +61,33 @@ export function SettingsLayout({ activeTab, children }: SettingsLayoutProps) {
         />
       </div>
 
-      <PageNav
-        aria-label="Settings sections"
-        items={navItems}
-        value={activeTab}
-        onChange={handleTabChange}
-      />
+      <div className="flex flex-col gap-5 md:flex-row md:items-start">
+        <nav
+          aria-label="Settings sections"
+          className="flex shrink-0 gap-1 overflow-x-auto pb-1 md:w-48 md:flex-col md:overflow-visible md:pb-0 lg:w-52"
+        >
+          {navItems.map((item) => {
+            const isActive = item.id === activeTab;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleTabChange(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={
+                  isActive
+                    ? 'whitespace-nowrap rounded-md bg-surface-200 px-2.5 py-1.5 text-left text-[13px] font-medium text-foreground shadow-xs transition-colors'
+                    : 'whitespace-nowrap rounded-md px-2.5 py-1.5 text-left text-[13px] text-foreground-light transition-colors hover:bg-surface-200/70 hover:text-foreground'
+                }
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
 
-      <div className="pt-2 max-w-4xl">{children}</div>
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </PageContainer>
   );
 }

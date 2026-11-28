@@ -102,7 +102,7 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     line-height: 1.35rem;
     -webkit-font-smoothing: antialiased;
   }
