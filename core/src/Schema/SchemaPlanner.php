@@ -150,7 +150,7 @@ final class SchemaPlanner
     {
         $rawExtract = "JSON_EXTRACT(`data`, '$.{$handle}')";
         $unquoted = "JSON_UNQUOTE({$rawExtract})";
-        $nullGuard = "{$rawExtract} IS NULL OR {$rawExtract} = CAST('null' AS JSON) OR {$unquoted} = ''";
+        $nullGuard = "{$rawExtract} IS NULL OR JSON_TYPE({$rawExtract}) = 'NULL' OR {$unquoted} = ''";
 
         if ($fieldType === 'boolean') {
             return "(CASE WHEN {$rawExtract} = true OR {$unquoted} IN ('1','true') THEN 1 WHEN {$rawExtract} = false OR {$unquoted} IN ('0','false') THEN 0 ELSE NULL END)";
