@@ -32,6 +32,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  Textarea,
 } from '@bs/ui';
 import {
   Database,
@@ -88,12 +89,15 @@ const FIELD_TYPES: Array<{ value: string; label: string }> = [
   { value: 'boolean', label: 'Toggle / Boolean' },
   { value: 'date', label: 'Date' },
   { value: 'datetime', label: 'Date & Time' },
+  { value: 'time', label: 'Time (HH:MM)' },
   { value: 'enum', label: 'Select (Single)' },
   { value: 'multi_enum', label: 'Select (Multiple)' },
   { value: 'slug', label: 'Slug' },
   { value: 'email', label: 'Email' },
   { value: 'url', label: 'URL' },
+  { value: 'phone', label: 'Phone' },
   { value: 'color', label: 'Color' },
+  { value: 'faq', label: 'FAQ (Questions & Answers)' },
   { value: 'json', label: 'JSON' },
   { value: 'media', label: 'Media Asset Picker' },
   { value: 'relation', label: 'Relation (Foreign Collection)' },
@@ -111,12 +115,29 @@ function fieldToTarget(f: CollectionField): Record<string, unknown> {
   };
   const opts = (f.options && typeof f.options === 'object' ? f.options : {}) as Record<string, unknown>;
   if (f.type === 'relation') {
-    def.config = { target_collection: opts.target_collection || '' };
+    def.config = {
+      target_collection: opts.target_collection || '',
+      ...(opts.cardinality ? { cardinality: opts.cardinality } : {}),
+    };
   } else if (f.type === 'taxonomy') {
     def.config = {
       taxonomy: opts.taxonomy || f.name,
       multiple: opts.multiple !== false,
     };
+  } else if (f.type === 'enum' || f.type === 'multi_enum') {
+    if (Array.isArray(opts.options) && opts.options.length > 0) {
+      def.config = { options: opts.options };
+    }
+  } else if (f.type === 'number') {
+    if (typeof opts.precision === 'number') {
+      def.config = { precision: opts.precision };
+    }
+  } else if (f.type === 'media') {
+    if (opts.multiple !== undefined) {
+      def.config = { multiple: Boolean(opts.multiple) };
+    }
+  } else if (Object.keys(opts).length > 0) {
+    def.config = opts;
   }
   return def;
 }
@@ -212,6 +233,9 @@ export const SchemaBuilderView: FC = () => {
   const [newFieldFilterable, setNewFieldFilterable] = useState(false);
   const [newFieldSortable, setNewFieldSortable] = useState(false);
   const [newFieldTarget, setNewFieldTarget] = useState('');
+  const [newFieldOptionsText, setNewFieldOptionsText] = useState('');
+  const [newFieldPrecision, setNewFieldPrecision] = useState('0');
+  const [newFieldMultiple, setNewFieldMultiple] = useState(false);
 
   // New Collection Dialog
   const [createColOpen, setCreateColOpen] = useState(false);
@@ -320,6 +344,22 @@ export const SchemaBuilderView: FC = () => {
   const handleAddField = () => {
     if (!currentSchema || !newFieldName.trim()) return;
 
+    let fieldOptions: Record<string, unknown> | undefined;
+    if (newFieldType === 'relation') {
+      fieldOptions = { target_collection: newFieldTarget };
+    } else if (newFieldType === 'enum' || newFieldType === 'multi_enum') {
+      const parsedOptions = newFieldOptionsText
+        .split(/[\n,]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      fieldOptions = { options: parsedOptions };
+    } else if (newFieldType === 'number') {
+      const prec = Math.min(10, Math.max(0, Number.parseInt(newFieldPrecision, 10) || 0));
+      fieldOptions = { precision: prec };
+    } else if (newFieldType === 'media') {
+      fieldOptions = { multiple: newFieldMultiple };
+    }
+
     const field: CollectionField = {
       name: newFieldName.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_'),
       label: newFieldLabel || newFieldName,
@@ -327,7 +367,7 @@ export const SchemaBuilderView: FC = () => {
       required: newFieldRequired,
       filterable: newFieldFilterable,
       sortable: newFieldSortable,
-      options: newFieldType === 'relation' ? { target_collection: newFieldTarget } : undefined,
+      options: fieldOptions,
     };
 
     setCurrentSchema({
@@ -344,6 +384,9 @@ export const SchemaBuilderView: FC = () => {
     setNewFieldFilterable(false);
     setNewFieldSortable(false);
     setNewFieldTarget('');
+    setNewFieldOptionsText('');
+    setNewFieldPrecision('0');
+    setNewFieldMultiple(false);
   };
 
   const handleRemoveField = (index: number) => {
@@ -811,9 +854,9 @@ export const SchemaBuilderView: FC = () => {
                             {f.label} {f.required && <span className="text-destructive">*</span>}
                           </Label>
                           {f.type === 'textarea' || f.type === 'markdown' ? (
-                            <textarea
+                            <Textarea
                               id={`prev_${f.name}`}
-                              className="w-full h-20 rounded-md border border-border bg-background p-2 text-13"
+                              rows={3}
                               placeholder={`Enter ${f.label.toLowerCase()}...`}
                               disabled
                             />
@@ -992,6 +1035,40 @@ export const SchemaBuilderView: FC = () => {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+              )}
+
+              {(newFieldType === 'enum' || newFieldType === 'multi_enum') && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="field_options">Options (comma or newline separated)</Label>
+                  <Textarea
+                    id="field_options"
+                    rows={3}
+                    placeholder="e.g. Budget, Mid-range, Luxury"
+                    value={newFieldOptionsText}
+                    onChange={(e) => setNewFieldOptionsText(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {newFieldType === 'number' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="field_precision">Decimal Places (0 for integer)</Label>
+                  <Input
+                    id="field_precision"
+                    type="number"
+                    min={0}
+                    max={10}
+                    value={newFieldPrecision}
+                    onChange={(e) => setNewFieldPrecision(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {newFieldType === 'media' && (
+                <div className="flex items-center justify-between pt-1">
+                  <Label htmlFor="media_mult_switch" className="cursor-pointer">Allow Multiple Media Items</Label>
+                  <Switch id="media_mult_switch" checked={newFieldMultiple} onCheckedChange={setNewFieldMultiple} />
                 </div>
               )}
 

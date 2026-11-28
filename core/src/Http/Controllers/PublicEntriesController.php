@@ -35,7 +35,7 @@ class PublicEntriesController extends BaseController
             return $this->problem(404, 'Not Found', "Collection '{$handle}' not found.");
         }
 
-        $cacheKey = 'list:' . $request->getUri()->getPath() . '?' . $request->getUri()->getQuery();
+        $cacheKey = $this->buildCanonicalListCacheKey($request);
         $ifNoneMatch = $request->getHeaderLine('If-None-Match');
 
         $cached = $this->cache->get($handle, $cacheKey);
@@ -344,6 +344,34 @@ class PublicEntriesController extends BaseController
             // Branding singleton not present — omit gracefully.
         }
 
+        // 4. Resolve public custom collections for static/listing site discovery
+        $publicCollections = [];
+        try {
+            $collectionsTable = $this->connection->prefixTable('collections');
+            $stmtCols = $this->connection->execute(
+                "SELECT `handle`, `label_singular`, `label_plural`, `description`, `route_pattern`, `list_route_pattern`
+                 FROM `{$collectionsTable}`
+                 WHERE `kind` = 'collection' AND `has_public_pages` = 1
+                 AND `handle` NOT IN ('pages', 'posts', 'templates', 'media')
+                 ORDER BY `label_plural` ASC"
+            );
+            foreach ($stmtCols->fetchAll() as $cRow) {
+                if (!is_array($cRow) || empty($cRow['handle'])) {
+                    continue;
+                }
+                $publicCollections[] = [
+                    'handle' => (string) $cRow['handle'],
+                    'label_singular' => (string) ($cRow['label_singular'] ?? $cRow['handle']),
+                    'label_plural' => (string) ($cRow['label_plural'] ?? $cRow['handle']),
+                    'description' => isset($cRow['description']) ? (string) $cRow['description'] : '',
+                    'route_pattern' => isset($cRow['route_pattern']) ? (string) $cRow['route_pattern'] : null,
+                    'list_route_pattern' => isset($cRow['list_route_pattern']) ? (string) $cRow['list_route_pattern'] : null,
+                ];
+            }
+        } catch (\Throwable) {
+            // Collections table unavailable — omit gracefully.
+        }
+
         $body = [
             'site_name' => $siteName,
             'tagline' => $tagline,
@@ -352,11 +380,43 @@ class PublicEntriesController extends BaseController
             'canonical_url' => $canonicalUrl,
             'environment' => $environment,
             'navigation' => $navItems,
+            'collections' => $publicCollections,
         ];
         if ($branding !== null) {
             $body['branding'] = $branding;
         }
 
         return $this->json($body);
+    }
+
+    /**
+     * Build a canonical cache key strictly from recognized query parameters so
+     * arbitrary unused parameters cannot create unbounded cache entries.
+     */
+    private function buildCanonicalListCacheKey(ServerRequestInterface $request): string
+    {
+        $rawParams = $request->getQueryParams();
+        $allowedKeys = [
+            'filter',
+            'sort',
+            'search',
+            'fields',
+            'page',
+            'size',
+            'cursor',
+            'populate',
+            'trashed',
+            'include_descendants',
+        ];
+
+        $canonical = [];
+        foreach ($allowedKeys as $key) {
+            if (array_key_exists($key, $rawParams)) {
+                $canonical[$key] = $rawParams[$key];
+            }
+        }
+        ksort($canonical);
+
+        return 'list:' . $request->getUri()->getPath() . '?' . http_build_query($canonical);
     }
 }

@@ -4,21 +4,19 @@ import { getCanonicalUrl } from '../../lib/bs';
 import { loadTemplates, renderTemplate, singleContext } from '../../lib/templates';
 
 /**
- * Generic archive for custom collections (e.g. "hotels") defined in the
- * Schema Builder. Public collections to render are listed here; entries are
- * fetched at build time from the public entries API.
+ * Generic detail page for custom collections discovered from CMS metadata.
+ * Entries are fetched at build time from the public entries API.
  */
 export async function getStaticPaths() {
   const mod = await import('../../lib/bs');
-  const CUSTOM_COLLECTIONS: Array<{ handle: string; label: string }> = [
-    { handle: 'hotels', label: 'Hotels' },
-  ];
+  const publicCols = await mod.getPublicCollections();
   const paths: Array<{ params: { collection: string; slug: string }; props: { entry: any; label: string; handle: string } }> = [];
-  for (const col of CUSTOM_COLLECTIONS) {
+  for (const col of publicCols) {
     try {
       const entries = await mod.loadCollectionEntries(col.handle);
+      const label = col.label_plural || col.handle;
       for (const entry of entries) {
-        paths.push({ params: { collection: col.handle, slug: entry.slug }, props: { entry, label: col.label, handle: col.handle } });
+        paths.push({ params: { collection: col.handle, slug: entry.slug }, props: { entry, label, handle: col.handle } });
       }
     } catch {
       // Collection empty or unavailable at build time — skip silently.
@@ -46,7 +44,7 @@ const fields = Object.entries(data).filter(
 <BaseLayout
   title={`${entry.title} | ${label}`}
   description={entry.summary || entry.excerpt || `${entry.title} — ${label} on BS CMS.`}
-  canonical={getCanonicalUrl(`/${entry.slug}/`)}
+  canonical={getCanonicalUrl(`/${handle}/${entry.slug}/`)}
   structuredData={entry.structured_data}
   robots={entry.seo?.robots}
 >

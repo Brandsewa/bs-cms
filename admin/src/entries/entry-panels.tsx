@@ -18,7 +18,13 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  DatePicker,
   DateTimePicker,
+  TimeInput,
+  MultiSelect,
+  RelationPicker,
+  Switch,
+  type PickerUser,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -40,6 +46,7 @@ import {
   User as UserIcon,
   RefreshCw,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { apiClient } from '../lib/api';
 import { MediaPickerModal, type MediaItem } from '../media/media-picker-modal';
@@ -798,6 +805,9 @@ export interface CustomFieldDef {
   label: string;
   type: string;
   required?: boolean;
+  config?: Record<string, unknown> | null;
+  placeholder?: string | null;
+  helpText?: string | null;
 }
 
 export interface CustomFieldsPanelProps {
@@ -806,9 +816,338 @@ export interface CustomFieldsPanelProps {
   onChange: (handle: string, value: unknown) => void;
 }
 
+function normalizeEnumOptions(raw: unknown): Array<{ value: string; label: string }> {
+  if (!Array.isArray(raw)) return [];
+  const out: Array<{ value: string; label: string }> = [];
+  for (const item of raw) {
+    if (typeof item === 'string' || typeof item === 'number') {
+      const s = String(item);
+      if (s !== '') out.push({ value: s, label: s });
+    } else if (item && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      const val = rec.value !== undefined ? String(rec.value) : '';
+      const lbl = rec.label !== undefined ? String(rec.label) : val;
+      if (val !== '') out.push({ value: val, label: lbl });
+    }
+  }
+  return out;
+}
+
+function parseDateValue(raw: unknown): Date | undefined {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  const trimmed = raw.trim();
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T00:00:00` : trimmed;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+function formatDateOnly(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function MediaFieldControl({
+  value,
+  multiple,
+  label,
+  onChange,
+}: {
+  value: unknown;
+  multiple: boolean;
+  label: string;
+  onChange: (next: unknown) => void;
+}) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const ids: string[] = multiple
+    ? (Array.isArray(value) ? value.map((v) => String(v)).filter(Boolean) : [])
+    : (typeof value === 'string' && value.trim() ? [value.trim()] : []);
+
+  return (
+    <div className="space-y-2">
+      {ids.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {ids.map((mediaId) => (
+            <div
+              key={mediaId}
+              className="group relative flex items-center gap-2 rounded-md border border-border bg-surface-100 p-1.5 pr-2"
+            >
+              <img
+                src={`/api/v1/public/media/${mediaId}/file`}
+                alt={label}
+                className="h-10 w-10 rounded object-cover border border-border bg-background"
+              />
+              <span className="max-w-[110px] truncate font-mono text-[11px] text-muted-foreground">
+                {mediaId}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                aria-label={`Remove media ${mediaId}`}
+                onClick={() => {
+                  if (multiple) {
+                    onChange(ids.filter((id) => id !== mediaId));
+                  } else {
+                    onChange(null);
+                  }
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => setPickerOpen(true)}
+        className="text-xs"
+      >
+        <ImageIcon className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
+        {ids.length > 0 ? (multiple ? 'Add Media' : 'Replace Media') : 'Select Media'}
+      </Button>
+
+      <MediaPickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        title={`Select ${label}`}
+        onSelect={(item) => {
+          if (multiple) {
+            if (!ids.includes(item.id)) {
+              onChange([...ids, item.id]);
+            }
+          } else {
+            onChange(item.id);
+          }
+          setPickerOpen(false);
+        }}
+      />
+    </div>
+  );
+}
+
+function RelationFieldControl({
+  targetCollection,
+  multiple,
+  value,
+  label,
+  onChange,
+}: {
+  targetCollection: string;
+  multiple: boolean;
+  value: unknown;
+  label: string;
+  onChange: (next: unknown) => void;
+}) {
+  const selectedIds: string[] = multiple
+    ? (Array.isArray(value) ? value.map((v) => String(v)).filter(Boolean) : [])
+    : (typeof value === 'string' && value.trim() ? [value.trim()] : []);
+
+  const [resolved, setResolved] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!targetCollection || selectedIds.length === 0) return;
+    const missing = selectedIds.filter((id) => !resolved[id]);
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    apiClient
+      .request<{ data: Array<{ id: string; title?: string; slug?: string }> }>(
+        'GET',
+        `/collections/${targetCollection}/entries?size=50`
+      )
+      .then((res) => {
+        if (cancelled || !res.ok || !Array.isArray(res.data?.data)) return;
+        const map: Record<string, string> = {};
+        for (const row of res.data.data) {
+          map[row.id] = row.title || row.slug || row.id;
+        }
+        setResolved((prev) => ({ ...prev, ...map }));
+      })
+      .catch(() => {
+        // Keep ID fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [targetCollection, selectedIds.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickerValue: PickerUser[] = selectedIds.map((id) => ({
+    id,
+    name: resolved[id] || id,
+  }));
+
+  const searchEntries = useCallback(
+    async (query: string): Promise<PickerUser[]> => {
+      if (!targetCollection) return [];
+      const res = await apiClient.request<{
+        data: Array<{ id: string; title?: string; slug?: string }>;
+      }>(
+        'GET',
+        `/collections/${targetCollection}/entries?search=${encodeURIComponent(query)}&size=15`
+      );
+      if (!res.ok || !Array.isArray(res.data?.data)) return [];
+      return res.data.data.map((row) => ({
+        id: row.id,
+        name: row.title || row.slug || row.id,
+      }));
+    },
+    [targetCollection]
+  );
+
+  return (
+    <RelationPicker
+      aria-label={label}
+      placeholder={targetCollection ? `Search ${targetCollection}...` : 'No target collection configured'}
+      disabled={!targetCollection}
+      search={searchEntries}
+      value={pickerValue}
+      onChange={(items) => {
+        const mapPatch: Record<string, string> = {};
+        for (const item of items) {
+          mapPatch[item.id] = item.name;
+        }
+        setResolved((prev) => ({ ...prev, ...mapPatch }));
+        if (multiple) {
+          onChange(items.map((i) => i.id));
+        } else {
+          const latest = items[items.length - 1];
+          onChange(latest ? latest.id : null);
+        }
+      }}
+    />
+  );
+}
+
+function FaqFieldControl({
+  value,
+  onChange,
+}: {
+  value: unknown;
+  onChange: (next: Array<{ question: string; answer: string }>) => void;
+}) {
+  const rows: Array<{ question: string; answer: string }> = Array.isArray(value)
+    ? value.map((item) => {
+        const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+        return {
+          question: String(rec.question ?? ''),
+          answer: String(rec.answer ?? ''),
+        };
+      })
+    : [];
+
+  return (
+    <div className="space-y-2">
+      {rows.map((row, idx) => (
+        <div key={idx} className="space-y-2 rounded-md border border-border bg-surface-100 p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-muted-foreground">Item #{idx + 1}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-6 px-1.5 text-xs text-destructive hover:text-destructive"
+              onClick={() => onChange(rows.filter((_, i) => i !== idx))}
+            >
+              <Trash2 className="h-3 w-3 mr-1" />
+              Remove
+            </Button>
+          </div>
+          <Input
+            placeholder="Question"
+            value={row.question}
+            onChange={(e) => {
+              const next = [...rows];
+              next[idx] = { ...row, question: e.target.value };
+              onChange(next);
+            }}
+          />
+          <Textarea
+            rows={2}
+            placeholder="Answer"
+            value={row.answer}
+            onChange={(e) => {
+              const next = [...rows];
+              next[idx] = { ...row, answer: e.target.value };
+              onChange(next);
+            }}
+          />
+        </div>
+      ))}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="text-xs"
+        onClick={() => onChange([...rows, { question: '', answer: '' }])}
+      >
+        <Plus className="mr-1 h-3.5 w-3.5" />
+        Add FAQ Item
+      </Button>
+    </div>
+  );
+}
+
+function JsonStructureControl({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: unknown;
+  onChange: (next: unknown) => void;
+}) {
+  const [text, setText] = useState(() =>
+    value === undefined || value === null
+      ? ''
+      : typeof value === 'string'
+        ? value
+        : JSON.stringify(value, null, 2)
+  );
+  const [invalid, setInvalid] = useState(false);
+
+  return (
+    <div className="space-y-1">
+      <Textarea
+        id={id}
+        rows={5}
+        spellCheck={false}
+        className="font-mono text-12"
+        value={text}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setText(raw);
+          if (!raw.trim()) {
+            setInvalid(false);
+            onChange(null);
+            return;
+          }
+          try {
+            const parsed = JSON.parse(raw) as unknown;
+            setInvalid(false);
+            onChange(parsed);
+          } catch {
+            setInvalid(true);
+          }
+        }}
+      />
+      {invalid && (
+        <p className="text-[11px] text-destructive">Invalid JSON syntax (changes not applied until valid).</p>
+      )}
+    </div>
+  );
+}
+
 /**
- * Renders editor inputs for collection-specific schema fields that have no
- * dedicated panel (e.g. star_rating, city on a custom "hotels" collection).
+ * Renders schema-driven editor inputs for collection-specific fields
+ * (boolean, enum, multi_enum, date, datetime, time, color, media, relation, faq, json, scalars).
  */
 export function CustomFieldsPanel({ fields, values, onChange }: CustomFieldsPanelProps) {
   if (fields.length === 0) return null;
@@ -823,6 +1162,10 @@ export function CustomFieldsPanel({ fields, values, onChange }: CustomFieldsPane
         {fields.map((f) => {
           const value = values[f.handle];
           const id = `cf_${f.handle}`;
+          const cfg = f.config ?? {};
+          const enumOptions = normalizeEnumOptions(cfg.options);
+          const isNumericDecimal = typeof cfg.precision === 'number' && cfg.precision > 0;
+
           return (
             <div key={f.handle} className="space-y-1.5">
               <Label htmlFor={id}>
@@ -830,23 +1173,114 @@ export function CustomFieldsPanel({ fields, values, onChange }: CustomFieldsPane
                 {f.required && <span className="text-destructive"> *</span>}
                 <code className="ml-2 text-11 font-mono text-muted-foreground">({f.handle})</code>
               </Label>
+
               {f.type === 'boolean' ? (
+                <div className="flex items-center gap-2.5 pt-0.5">
+                  <Switch
+                    id={id}
+                    checked={value === true || value === '1' || value === 1}
+                    onCheckedChange={(checked) => onChange(f.handle, checked)}
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {value === true || value === '1' || value === 1 ? 'Yes' : 'No'}
+                  </span>
+                </div>
+              ) : f.type === 'enum' && enumOptions.length > 0 ? (
                 <Select
-                  value={value === true || value === '1' ? '1' : '0'}
-                  onValueChange={(v) => onChange(f.handle, v === '1')}
+                  value={value === null || value === undefined ? '' : String(value)}
+                  onValueChange={(v) => onChange(f.handle, v)}
                 >
-                  <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={id}>
+                    <SelectValue placeholder={f.placeholder || 'Select an option'} />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1">Yes</SelectItem>
-                    <SelectItem value="0">No</SelectItem>
+                    {enumOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+              ) : f.type === 'multi_enum' && enumOptions.length > 0 ? (
+                <MultiSelect
+                  aria-label={f.label}
+                  options={enumOptions}
+                  value={Array.isArray(value) ? value.map((v) => String(v)) : []}
+                  onChange={(next) => onChange(f.handle, next)}
+                  placeholder={f.placeholder || 'Select options'}
+                />
+              ) : f.type === 'date' ? (
+                <DatePicker
+                  aria-label={f.label}
+                  value={parseDateValue(value)}
+                  onChange={(d) => onChange(f.handle, d ? formatDateOnly(d) : null)}
+                />
+              ) : f.type === 'datetime' ? (
+                <DateTimePicker
+                  aria-label={f.label}
+                  value={parseDateValue(value)}
+                  onChange={(d) => onChange(f.handle, d ? d.toISOString() : null)}
+                />
+              ) : f.type === 'time' ? (
+                <TimeInput
+                  aria-label={f.label}
+                  value={typeof value === 'string' && value.trim() ? value.trim() : undefined}
+                  onChange={(t) => onChange(f.handle, t ?? null)}
+                />
+              ) : f.type === 'color' ? (
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-8 w-8 shrink-0 rounded-md border border-border"
+                    style={{
+                      backgroundColor:
+                        typeof value === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.trim())
+                          ? value.trim()
+                          : 'transparent',
+                    }}
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id={id}
+                    type="text"
+                    placeholder={f.placeholder || '#2563eb'}
+                    value={typeof value === 'string' ? value : ''}
+                    onChange={(e) => onChange(f.handle, e.target.value)}
+                    className="font-mono"
+                  />
+                </div>
+              ) : f.type === 'media' ? (
+                <MediaFieldControl
+                  value={value}
+                  multiple={Boolean(cfg.multiple)}
+                  label={f.label}
+                  onChange={(next) => onChange(f.handle, next)}
+                />
+              ) : f.type === 'relation' ? (
+                <RelationFieldControl
+                  targetCollection={typeof cfg.target_collection === 'string' ? cfg.target_collection : ''}
+                  multiple={cfg.cardinality !== 'one_to_one' && cfg.cardinality !== 'many_to_one'}
+                  value={value}
+                  label={f.label}
+                  onChange={(next) => onChange(f.handle, next)}
+                />
+              ) : f.type === 'faq' ? (
+                <FaqFieldControl
+                  value={value}
+                  onChange={(next) => onChange(f.handle, next)}
+                />
+              ) : f.type === 'json' || f.type === 'repeater' || f.type === 'group' ? (
+                <JsonStructureControl
+                  id={id}
+                  value={value}
+                  onChange={(next) => onChange(f.handle, next)}
+                />
               ) : f.type === 'textarea' || f.type === 'markdown' || f.type === 'richtext' ? (
                 <Textarea
                   id={id}
                   rows={f.handle.startsWith('html') || f.handle.endsWith('_code') ? 18 : 4}
                   className={f.handle.startsWith('html') || f.handle.endsWith('_code') ? 'font-mono text-12' : undefined}
                   spellCheck={false}
+                  placeholder={f.placeholder || undefined}
                   value={typeof value === 'string' ? value : ''}
                   onChange={(e) => onChange(f.handle, e.target.value)}
                 />
@@ -856,20 +1290,33 @@ export function CustomFieldsPanel({ fields, values, onChange }: CustomFieldsPane
                   type={
                     f.type === 'number'
                       ? 'number'
-                      : f.type === 'date'
-                        ? 'date'
-                        : f.type === 'datetime'
-                          ? 'datetime-local'
-                          : f.type === 'email'
-                            ? 'email'
-                            : f.type === 'url'
-                              ? 'url'
-                              : 'text'
+                      : f.type === 'email'
+                        ? 'email'
+                        : f.type === 'url'
+                          ? 'url'
+                          : f.type === 'phone'
+                            ? 'tel'
+                            : 'text'
                   }
+                  step={f.type === 'number' && isNumericDecimal ? 'any' : undefined}
+                  placeholder={f.placeholder || undefined}
                   value={value === null || value === undefined ? '' : String(value)}
-                  onChange={(e) => onChange(f.handle, f.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)}
+                  onChange={(e) =>
+                    onChange(
+                      f.handle,
+                      f.type === 'number'
+                        ? e.target.value === ''
+                          ? null
+                          : Number(e.target.value)
+                        : e.target.value
+                    )
+                  }
                 />
               )}
+
+              {f.helpText ? (
+                <p className="text-[11px] text-muted-foreground">{f.helpText}</p>
+              ) : null}
             </div>
           );
         })}

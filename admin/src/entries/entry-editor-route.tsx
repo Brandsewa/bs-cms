@@ -902,6 +902,9 @@ export function EntryEditorRoute({
               label: def.label || handle,
               type: def.type,
               required: def.required,
+              config: def.config ?? null,
+              placeholder: def.placeholder ?? null,
+              helpText: def.help_text ?? null,
             }))}
             values={customValues}
             onChange={(handle, value) => setCustomValues((prev) => ({ ...prev, [handle]: value }))}

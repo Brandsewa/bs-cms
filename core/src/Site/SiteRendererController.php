@@ -6,6 +6,8 @@ namespace BsCms\Site;
 
 use BsCms\Content\Cache\RenderedPageCache;
 use BsCms\Database\Connection;
+use BsCms\Schema\CollectionRegistry;
+use BsCms\Schema\IdentifierValidator;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -29,6 +31,7 @@ final class SiteRendererController
         private readonly SiteDataProvider $siteData,
         private readonly \BsCms\Publishing\PreviewTokenService $previewTokens,
         private readonly \BsCms\Content\EntryRepository $entries,
+        private readonly ?CollectionRegistry $collections = null,
     ) {
     }
 
@@ -44,12 +47,25 @@ final class SiteRendererController
         $entryId = (string) ($q['id'] ?? '');
         $token = (string) ($q['token'] ?? '');
 
-        if ($token === '' || $collectionHandle === '' || $entryId === '') {
+        if ($token === '' || $collectionHandle === '' || $entryId === '' || !IdentifierValidator::isValidHandle($collectionHandle)) {
             return $this->noStoreRespond(404, $this->notFoundHtml($request, '/preview'));
         }
 
         $tokenRow = $this->previewTokens->validateToken($token);
         if ($tokenRow === null) {
+            return $this->noStoreRespond(403, PageLayout::render404($this->siteData->get(), '/preview'));
+        }
+
+        $collectionId = $this->resolveCollectionId($collectionHandle);
+        if ($collectionId === null || $collectionId === '') {
+            return $this->noStoreRespond(404, $this->notFoundHtml($request, '/preview'));
+        }
+
+        if (
+            !isset($tokenRow['collection_id'], $tokenRow['entry_id'])
+            || (string) $tokenRow['collection_id'] !== $collectionId
+            || (string) $tokenRow['entry_id'] !== $entryId
+        ) {
             return $this->noStoreRespond(403, PageLayout::render404($this->siteData->get(), '/preview'));
         }
 
@@ -230,7 +246,7 @@ final class SiteRendererController
         }
         $content = $htmlCode !== ''
             ? $htmlCode
-            : (new PuckRenderer())->render($puckData);
+            : (new PuckRenderer($this->buildCollectionLoader()))->render($puckData);
 
         if ($content === '') {
             $heading = (string) ($entry['title'] ?? '');
@@ -425,6 +441,19 @@ HTML;
             }
             $urls[] = ['loc' => $base . '/blog/' . trim((string) $entry['slug'], '/') . '/', 'lastmod' => $entry['updated_at'] ?? null];
         }
+        foreach ($this->listPublicCustomCollections() as $colHandle) {
+            $colEntries = $this->listPublished($colHandle);
+            if ($colEntries === []) {
+                continue;
+            }
+            $urls[] = ['loc' => "{$base}/{$colHandle}/", 'lastmod' => null];
+            foreach ($colEntries as $entry) {
+                if ($this->seoNoindex($entry)) {
+                    continue;
+                }
+                $urls[] = ['loc' => "{$base}/{$colHandle}/" . trim((string) $entry['slug'], '/') . '/', 'lastmod' => $entry['updated_at'] ?? null];
+            }
+        }
 
         $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
         foreach ($urls as $url) {
@@ -477,6 +506,10 @@ HTML;
      */
     private function findPublished(string $collection, string $slug): ?array
     {
+        if (!IdentifierValidator::isValidHandle($collection)) {
+            return null;
+        }
+
         try {
             $prefix = $this->connection->getPrefix();
             $row = $this->connection->execute(
@@ -491,15 +524,49 @@ HTML;
         }
     }
 
-    /** @return list<array<string, mixed>> */
-    private function listPublished(string $collection): array
+    /**
+     * @return callable(string, int, string): list<array<string, mixed>>
+     */
+    private function buildCollectionLoader(): callable
     {
+        return function (string $collection, int $limit, string $sort): array {
+            if (!IdentifierValidator::isValidHandle($collection) || $this->resolveCollectionId($collection) === null) {
+                return [];
+            }
+
+            $rows = $this->listPublished($collection, $limit, $sort);
+            $out = [];
+            foreach ($rows as $row) {
+                $data = $this->entryData($row);
+                $out[] = [...$data, ...$row, 'data' => $data];
+            }
+
+            return $out;
+        };
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function listPublished(string $collection, ?int $limit = null, string $sort = '-published_at'): array
+    {
+        if (!IdentifierValidator::isValidHandle($collection)) {
+            return [];
+        }
+
+        $desc = str_starts_with($sort, '-');
+        $sortCol = ltrim($sort, '+-');
+        $allowedCols = ['published_at', 'created_at', 'updated_at', 'title', 'position'];
+        $orderExpr = in_array($sortCol, $allowedCols, true)
+            ? ($sortCol === 'published_at' ? 'COALESCE(`published_at`, `created_at`)' : "`{$sortCol}`")
+            : 'COALESCE(`published_at`, `created_at`)';
+        $dir = $desc ? 'DESC' : 'ASC';
+        $limitSql = $limit !== null ? ' LIMIT ' . max(1, min(100, $limit)) : '';
+
         try {
             $prefix = $this->connection->getPrefix();
             $rows = $this->connection->execute(
                 "SELECT * FROM `{$prefix}c_{$collection}`
                  WHERE `status` = 'published' AND `deleted_at` IS NULL
-                 ORDER BY COALESCE(`published_at`, `created_at`) DESC"
+                 ORDER BY {$orderExpr} {$dir}{$limitSql}"
             )->fetchAll();
 
             $out = [];
@@ -517,18 +584,72 @@ HTML;
 
     private function collectionExists(string $handle): bool
     {
-        // pages/posts/templates are handled separately; anything else must be a real collection table.
-        if (in_array($handle, ['api', 'admin', 'oauth', 'mcp', 'health', 'media', 'installer', 'install', 'site-assets'], true)) {
+        if (!IdentifierValidator::isValidHandle($handle)) {
             return false;
         }
 
-        try {
-            $prefix = $this->connection->getPrefix();
-            $this->connection->execute("SELECT 1 FROM `{$prefix}c_{$handle}` LIMIT 1");
-
-            return true;
-        } catch (Throwable) {
+        // pages/posts/templates are handled separately; anything else must be a real registered collection.
+        if (in_array($handle, ['api', 'admin', 'oauth', 'mcp', 'health', 'media', 'installer', 'install', 'site_assets', 'site-assets'], true)) {
             return false;
+        }
+
+        return $this->resolveCollectionId($handle) !== null;
+    }
+
+    /** @return list<string> */
+    private function listPublicCustomCollections(): array
+    {
+        try {
+            $collectionsTable = $this->connection->prefixTable('collections');
+            $rows = $this->connection->execute(
+                "SELECT `handle` FROM `{$collectionsTable}`
+                 WHERE `kind` = 'collection' AND `has_public_pages` = 1
+                 AND `handle` NOT IN ('pages', 'posts', 'templates', 'media')
+                 ORDER BY `handle` ASC"
+            )->fetchAll();
+
+            $handles = [];
+            foreach ($rows as $row) {
+                $h = is_array($row) ? (string) ($row['handle'] ?? '') : '';
+                if ($h !== '' && IdentifierValidator::isValidHandle($h)) {
+                    $handles[] = $h;
+                }
+            }
+
+            return $handles;
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    private function resolveCollectionId(string $handle): ?string
+    {
+        if (!IdentifierValidator::isValidHandle($handle)) {
+            return null;
+        }
+
+        if ($this->collections !== null) {
+            try {
+                if (!$this->collections->has($handle)) {
+                    return null;
+                }
+                $col = $this->collections->get($handle);
+                return isset($col['id']) ? (string) $col['id'] : null;
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
+        try {
+            $collectionsTable = $this->connection->prefixTable('collections');
+            $row = $this->connection->execute(
+                "SELECT `id` FROM `{$collectionsTable}` WHERE `handle` = ? LIMIT 1",
+                [$handle]
+            )->fetch();
+
+            return is_array($row) && isset($row['id']) ? (string) $row['id'] : null;
+        } catch (Throwable) {
+            return null;
         }
     }
 
@@ -685,9 +806,15 @@ HTML;
 
     private function renderCached(ServerRequestInterface $request, string $key, callable $producer): ResponseInterface
     {
-        $cached = $this->cache->get($key);
-        if ($cached !== null) {
-            return $this->respond($cached, $key, false);
+        $cacheable = $request->getMethod() === 'GET'
+            && $request->getUri()->getQuery() === ''
+            && !str_contains(strtolower($request->getHeaderLine('Accept')), 'text/markdown');
+
+        if ($cacheable) {
+            $cached = $this->cache->get($key);
+            if ($cached !== null) {
+                return $this->respond($cached, $key, false);
+            }
         }
 
         $result = $producer();
@@ -697,7 +824,7 @@ HTML;
         if (isset($result['redirect'])) {
             return $this->redirect($request, (string) $result['redirect']);
         }
-        if ($status === 200) {
+        if ($cacheable && $status === 200) {
             $this->cache->set($key, $status, $contentType, $body);
         }
 
@@ -714,6 +841,7 @@ HTML;
             'X-Frame-Options' => 'SAMEORIGIN',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
+            'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
             'Cache-Control' => $longCache ? 'public, max-age=300' : ($status === 200 ? 'public, max-age=60' : 'no-store'),
         ];
 

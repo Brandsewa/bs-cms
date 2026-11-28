@@ -87,7 +87,7 @@ final class SchemaPlanner
             "KEY `ix_{$tableName}_del_updated` (`deleted_at`, `updated_at`)",
             "KEY `ix_{$tableName}_del_created` (`deleted_at`, `created_at`)",
             "KEY `ix_{$tableName}_author` (`author_id`)",
-            "FULLTEXT KEY `ft_{$tableName}` (`title`)",
+            "FULLTEXT KEY `ft_{$tableName}` (`title`, `search_text`)",
         ];
 
         // Process custom fields
@@ -114,7 +114,7 @@ final class SchemaPlanner
                 $escapedCol = IdentifierValidator::escapeIdentifier($fHandle);
                 $escapedIdx = IdentifierValidator::escapeIdentifier('ix_' . $tableName . '_' . $fHandle);
 
-                $expr = self::buildGeneratedColumnExpression($fTypeStr, $fHandle);
+                $expr = self::buildGeneratedColumnExpression($fTypeStr, $fHandle, $config);
                 $columnsSql[] = "{$escapedCol} {$colType} GENERATED ALWAYS AS ({$expr}) VIRTUAL";
                 $indexesSql[] = "KEY {$escapedIdx} ({$escapedCol})";
             }
@@ -143,14 +143,34 @@ final class SchemaPlanner
 
     /**
      * Build expression for MySQL virtual generated column based on field type.
+     *
+     * @param array<string, mixed> $config
      */
-    private static function buildGeneratedColumnExpression(string $fieldType, string $handle): string
+    private static function buildGeneratedColumnExpression(string $fieldType, string $handle, array $config = []): string
     {
+        $rawExtract = "JSON_EXTRACT(`data`, '$.{$handle}')";
+        $unquoted = "JSON_UNQUOTE({$rawExtract})";
+        $nullGuard = "{$rawExtract} IS NULL OR {$rawExtract} = CAST('null' AS JSON) OR {$unquoted} = ''";
+
         if ($fieldType === 'boolean') {
-            return "(CASE WHEN JSON_EXTRACT(`data`, '$.{$handle}') = true OR JSON_UNQUOTE(JSON_EXTRACT(`data`, '$.{$handle}')) IN ('1','true') THEN 1 WHEN JSON_EXTRACT(`data`, '$.{$handle}') = false OR JSON_UNQUOTE(JSON_EXTRACT(`data`, '$.{$handle}')) IN ('0','false') THEN 0 ELSE NULL END)";
+            return "(CASE WHEN {$rawExtract} = true OR {$unquoted} IN ('1','true') THEN 1 WHEN {$rawExtract} = false OR {$unquoted} IN ('0','false') THEN 0 ELSE NULL END)";
         }
 
-        return "JSON_UNQUOTE(JSON_EXTRACT(`data`, '$.{$handle}'))";
+        if ($fieldType === 'number') {
+            $precision = isset($config['precision']) && is_int($config['precision']) ? $config['precision'] : 0;
+            $castType = $precision > 0 ? sprintf('DECIMAL(12,%d)', $precision) : 'SIGNED';
+            return "(CASE WHEN {$nullGuard} THEN NULL ELSE CAST({$unquoted} AS {$castType}) END)";
+        }
+
+        if ($fieldType === 'date') {
+            return "(CASE WHEN {$nullGuard} THEN NULL ELSE CAST({$unquoted} AS DATE) END)";
+        }
+
+        if ($fieldType === 'datetime') {
+            return "(CASE WHEN {$nullGuard} THEN NULL ELSE CAST({$unquoted} AS DATETIME(3)) END)";
+        }
+
+        return $unquoted;
     }
 
     /**
@@ -203,7 +223,7 @@ final class SchemaPlanner
                     $colType = $storage->columnType ?? 'VARCHAR(255)';
                     $escapedCol = IdentifierValidator::escapeIdentifier($handleStr);
                     $escapedIdx = IdentifierValidator::escapeIdentifier('ix_' . $tableName . '_' . $handleStr);
-                    $expr = self::buildGeneratedColumnExpression($fTypeStr, $handleStr);
+                    $expr = self::buildGeneratedColumnExpression($fTypeStr, $handleStr, $config);
 
                     $sqlStatements[] = "ALTER TABLE {$escapedFullTable} ADD COLUMN {$escapedCol} {$colType} GENERATED ALWAYS AS ({$expr}) VIRTUAL, ADD KEY {$escapedIdx} ({$escapedCol});";
                 }
@@ -224,7 +244,7 @@ final class SchemaPlanner
                     $colType = $storage->columnType ?? 'VARCHAR(255)';
                     $escapedCol = IdentifierValidator::escapeIdentifier($handleStr);
                     $escapedIdx = IdentifierValidator::escapeIdentifier('ix_' . $tableName . '_' . $handleStr);
-                    $expr = self::buildGeneratedColumnExpression($fTypeStr, $handleStr);
+                    $expr = self::buildGeneratedColumnExpression($fTypeStr, $handleStr, $config);
 
                     $changes[] = [
                         'type' => 'add_index',

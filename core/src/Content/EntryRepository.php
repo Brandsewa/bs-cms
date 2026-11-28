@@ -24,6 +24,9 @@ final class EntryRepository
     public const STATUS_PUBLISHED = 'published';
     public const STATUS_ARCHIVED = 'archived';
 
+    /** @var array<string, list<string>> */
+    private array $fulltextColumnsCache = [];
+
     public function __construct(
         private readonly Connection $connection,
         private readonly CollectionRegistry $collectionRegistry,
@@ -592,11 +595,11 @@ final class EntryRepository
             $bindings[] = $actorId;
         }
 
-        // 3. Search query
-        if ($options->search !== null && $options->search !== '') {
-            $whereClauses[] = "(`title` LIKE ? OR `search_text` LIKE ?)";
-            $bindings[] = '%' . $options->search . '%';
-            $bindings[] = '%' . $options->search . '%';
+        // 3. Search query (FULLTEXT on MySQL/MariaDB with safe LIKE fallback)
+        if ($options->search !== null && trim($options->search) !== '') {
+            [$searchSql, $searchBindings] = $this->buildSearchClause($tableName, trim($options->search));
+            $whereClauses[] = $searchSql;
+            array_push($bindings, ...$searchBindings);
         }
 
         // 4. Dynamic filters
@@ -1523,5 +1526,113 @@ final class EntryRepository
             'archived' => (int) ($row['archived_count'] ?? 0),
             'trash' => (int) ($row['trash_count'] ?? 0),
         ];
+    }
+
+    /**
+     * Build a driver-aware search predicate for entry listings.
+     *
+     * Uses InnoDB/MySQL FULLTEXT boolean mode when backed by a compatible index and
+     * token lengths meet InnoDB defaults (>= 3 chars), falling back to LIKE on SQLite,
+     * short terms, punctuation-only terms, or tables without a composite FULLTEXT index.
+     *
+     * @return array{0: string, 1: list<string>}
+     */
+    public function buildSearchClause(string $tableName, string $search): array
+    {
+        $trimmed = trim($search);
+        $likePattern = '%' . $trimmed . '%';
+        $likeClause = ["(`title` LIKE ? OR `search_text` LIKE ?)", [$likePattern, $likePattern]];
+
+        if ($this->connection->getServerType() === 'sqlite') {
+            return $likeClause;
+        }
+
+        $booleanQuery = $this->formatFulltextBooleanQuery($trimmed);
+        if ($booleanQuery === null) {
+            return $likeClause;
+        }
+
+        $ftCols = $this->getFulltextColumns($tableName);
+        if (in_array('title', $ftCols, true) && in_array('search_text', $ftCols, true)) {
+            return ["MATCH(`title`, `search_text`) AGAINST (? IN BOOLEAN MODE)", [$booleanQuery]];
+        }
+
+        if (in_array('title', $ftCols, true)) {
+            return [
+                "(MATCH(`title`) AGAINST (? IN BOOLEAN MODE) OR `search_text` LIKE ?)",
+                [$booleanQuery, $likePattern],
+            ];
+        }
+
+        return $likeClause;
+    }
+
+    /**
+     * Tokenize a free-text search string into an injection-safe MySQL BOOLEAN MODE query.
+     * Returns null when any token is shorter than InnoDB's default 3-char minimum or empty.
+     */
+    public function formatFulltextBooleanQuery(string $search): ?string
+    {
+        $tokens = preg_split('/[^\p{L}\p{N}_]+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY);
+        if (!is_array($tokens) || $tokens === []) {
+            return null;
+        }
+
+        $clauses = [];
+        foreach ($tokens as $token) {
+            if (mb_strlen($token, 'UTF-8') < 3) {
+                return null;
+            }
+            $clauses[] = '+' . $token . '*';
+        }
+
+        return implode(' ', $clauses);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getFulltextColumns(string $tableName): array
+    {
+        if (isset($this->fulltextColumnsCache[$tableName])) {
+            return $this->fulltextColumnsCache[$tableName];
+        }
+
+        if (preg_match('/^[a-zA-Z0-9_]+$/', $tableName) !== 1) {
+            return $this->fulltextColumnsCache[$tableName] = [];
+        }
+
+        try {
+            $stmt = $this->connection->getPdo()->query(
+                "SHOW INDEX FROM `{$tableName}` WHERE `Index_type` = 'FULLTEXT'"
+            );
+            if ($stmt === false) {
+                return $this->fulltextColumnsCache[$tableName] = [];
+            }
+
+            /** @var array<string, list<string>> $byKey */
+            $byKey = [];
+            while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+                $keyName = (string) ($row['Key_name'] ?? '');
+                $colName = (string) ($row['Column_name'] ?? '');
+                if ($keyName !== '' && $colName !== '') {
+                    $byKey[$keyName][] = $colName;
+                }
+            }
+
+            $fallback = [];
+            foreach ($byKey as $cols) {
+                if (in_array('title', $cols, true) && in_array('search_text', $cols, true)) {
+                    return $this->fulltextColumnsCache[$tableName] = $cols;
+                }
+                if ($fallback === [] && in_array('title', $cols, true)) {
+                    $fallback = $cols;
+                }
+            }
+
+            return $this->fulltextColumnsCache[$tableName] = $fallback;
+        } catch (\Throwable) {
+            return $this->fulltextColumnsCache[$tableName] = [];
+        }
     }
 }

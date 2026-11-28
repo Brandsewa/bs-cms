@@ -52,7 +52,7 @@ export function getBenchmarkFixtures(count = 200): EntryItem[] {
 }
 
 /**
- * Puck page-builder fixture content: Hero + RichText + Faq (+ Callout),
+ * Puck page-builder fixture content: Section + Container + Block + Text,
  * shaped exactly like the `content` field the CMS presents on pages entries.
  */
 export function getPuckDemoContent() {
@@ -60,42 +60,71 @@ export function getPuckDemoContent() {
     root: {},
     content: [
       {
-        type: 'Hero',
+        type: 'Section',
         props: {
-          id: 'hero-puck-demo',
-          heading: 'Pages, Composed Visually',
-          text: 'This page is rendered from Puck page-builder content stored in the CMS and baked to static HTML at build time.',
-          ctaLabel: 'Read the blog',
-          ctaUrl: '/blog/',
-        },
-      },
-      {
-        type: 'RichText',
-        props: {
-          id: 'richtext-puck-demo',
-          html: '<p>Puck content is <strong>sanitized</strong> and server-rendered — no hydration runtime ships with content pages.</p>',
-        },
-      },
-      {
-        type: 'Callout',
-        props: {
-          id: 'callout-puck-demo',
-          variant: 'tip',
-          title: 'Static Publishing',
-          content: 'Blocks render to plain .bs-* markup styled from the site branding variables.',
-        },
-      },
-      {
-        type: 'Faq',
-        props: {
-          id: 'faq-puck-demo',
-          items: [
-            { question: 'Does editing require a rebuild?', answer: 'Yes — pages are baked to static HTML at deploy time.' },
-            { question: 'Which blocks exist?', answer: 'Hero, RichText, Callout, Faq, CtaBanner, FeaturesGrid, ImageBlock and Spacer.' },
-          ],
+          id: 'section-demo',
+          settings: {
+            tag: 'section',
+            backgroundColor: '#f7f5ee',
+            padding: { top: '60', right: '20', bottom: '60', left: '20', unit: 'px' },
+          },
         },
       },
     ],
+    zones: {
+      'section-demo:default': [
+        {
+          type: 'Container',
+          props: {
+            id: 'container-demo',
+            settings: {
+              maxWidth: '1200px',
+              gap: '24',
+              gapUnit: 'px',
+            },
+          },
+        },
+      ],
+      'container-demo:default': [
+        {
+          type: 'Block',
+          props: {
+            id: 'block-demo',
+            settings: {
+              width: '100%',
+            },
+          },
+        },
+      ],
+      'block-demo:default': [
+        {
+          type: 'Text',
+          props: {
+            id: 'text-heading-demo',
+            settings: {
+              text: 'Pages, Composed Visually',
+              tag: 'h1',
+              fontSize: '42px',
+              fontWeight: '700',
+              color: '#1e3d2b',
+              margin: { top: '0', right: '0', bottom: '16', left: '0', unit: 'px' },
+            },
+          },
+        },
+        {
+          type: 'Text',
+          props: {
+            id: 'text-body-demo',
+            settings: {
+              text: 'This page is rendered from Bricks-inspired Section, Container, Block, and Text layout elements.',
+              tag: 'p',
+              fontSize: '18px',
+              color: '#4a5a4e',
+            },
+          },
+        },
+      ],
+    },
   };
 }
 
@@ -116,23 +145,32 @@ export function getFixturePages(): EntryItem[] {
         root: {},
         content: [
           {
-            type: 'Hero',
+            type: 'Section',
             props: {
-              id: 'hero-home-fixture',
-              heading: 'Publishing Engineered for Speed',
-              text: 'Fixture home page: Puck content beats the hardcoded hero, html_code would beat both.',
-              ctaLabel: 'Read the blog',
-              ctaUrl: '/blog/',
-            },
-          },
-          {
-            type: 'RichText',
-            props: {
-              id: 'richtext-home-fixture',
-              html: '<p>Recent articles live in the <a href="/blog/">blog archive</a>.</p>',
+              id: 'sec-home-fixture',
+              settings: {
+                tag: 'section',
+                backgroundColor: '#f7f5ee',
+              },
             },
           },
         ],
+        zones: {
+          'sec-home-fixture:default': [
+            {
+              type: 'Text',
+              props: {
+                id: 'txt-home-fixture',
+                settings: {
+                  text: 'Publishing Engineered for Speed',
+                  tag: 'h1',
+                  fontSize: '36px',
+                  fontWeight: '700',
+                },
+              },
+            },
+          ],
+        },
       },
     },
     {
@@ -234,12 +272,22 @@ export interface BrandingTokens {
   [key: string]: unknown;
 }
 
+export interface PublicCollectionMeta {
+  handle: string;
+  label_singular: string;
+  label_plural: string;
+  description?: string;
+  route_pattern?: string | null;
+  list_route_pattern?: string | null;
+}
+
 export interface SiteMetaWithNav {
   name: string;
   description: string;
   tagline: string;
   navigation: Array<{ label: string; url: string; target?: string | null }>;
   branding?: BrandingTokens | null;
+  collections?: PublicCollectionMeta[];
 }
 
 let cachedSiteData: SiteMetaWithNav | null = null;
@@ -264,6 +312,7 @@ export async function getSiteMetadata(): Promise<SiteMetaWithNav> {
               { label: 'Home', url: '/' },
               { label: 'Blog', url: '/blog/' },
             ],
+        collections: Array.isArray(site.collections) ? site.collections : [],
         branding: (() => {
           const raw = (site as unknown as { branding?: BrandingTokens }).branding;
           if (!raw) return null;
@@ -312,6 +361,18 @@ export async function getSiteMetadata(): Promise<SiteMetaWithNav> {
     ],
   };
   return cachedSiteData;
+}
+
+/**
+ * Discovers public custom collections from CMS metadata (`GET /api/v1/public/site`)
+ * so Astro generates archive & detail routes dynamically for any listing/custom type.
+ */
+export async function getPublicCollections(): Promise<PublicCollectionMeta[]> {
+  if (USE_FIXTURES) {
+    return [];
+  }
+  const meta = await getSiteMetadata();
+  return Array.isArray(meta.collections) ? meta.collections : [];
 }
 
 

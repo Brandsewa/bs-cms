@@ -93,6 +93,14 @@ export class CmsBuildClient {
     canonical_url?: string;
     environment?: string;
     navigation: Array<{ label: string; url: string; target?: string | null }>;
+    collections?: Array<{
+      handle: string;
+      label_singular: string;
+      label_plural: string;
+      description?: string;
+      route_pattern?: string | null;
+      list_route_pattern?: string | null;
+    }>;
   }> {
     const url = `${this.baseUrl}/api/v1/public/site`;
     return await this.fetchWithRetry(url);
@@ -196,9 +204,27 @@ export class CmsBuildClient {
   /* ----------------------------------------------------------------------- */
 
   private getCacheFilePath(collection: string, id: string): string | null {
-    if (!this.cacheDir) return null;
-    const colDir = path.join(this.cacheDir, collection);
-    return path.join(colDir, `${id}.json`);
+    if (!this.cacheDir || !collection || !id) return null;
+    if (
+      collection.includes('/') ||
+      collection.includes('\\') ||
+      collection.includes('..') ||
+      collection.includes('\0') ||
+      id.includes('/') ||
+      id.includes('\\') ||
+      id.includes('..') ||
+      id.includes('\0')
+    ) {
+      return null;
+    }
+
+    const baseDir = path.resolve(this.cacheDir);
+    const resolved = path.resolve(baseDir, collection, `${id}.json`);
+    const prefix = baseDir.endsWith(path.sep) ? baseDir : baseDir + path.sep;
+    if (!resolved.startsWith(prefix)) {
+      return null;
+    }
+    return resolved;
   }
 
   private readCachedEntry(

@@ -1,26 +1,32 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { loadCollectionEntries, getCanonicalUrl } from '../../lib/bs';
+import { loadCollectionEntries, getPublicCollections, getCanonicalUrl } from '../../lib/bs';
 import { loadTemplates, renderTemplate } from '../../lib/templates';
 
 /**
- * Archive page for custom collections (e.g. /hotels/). Rendered through the
- * CMS-authored `<collection>-archive` template when one exists; otherwise a
- * simple default listing. Collections without published entries 404.
+ * Archive page for custom collections discovered from CMS metadata. Rendered through
+ * the CMS-authored `<collection>-archive` template when one exists; otherwise a
+ * default responsive listing card grid. Collections without published entries 404.
  */
 export async function getStaticPaths() {
-  const ARCHIVES: Array<{ handle: string; label: string; description: string }> = [
-    { handle: 'hotels', label: 'Hotels', description: 'Browse our curated hotel listings.' },
-  ];
+  const publicCols = await getPublicCollections();
   const paths: Array<{
     params: { collection: string };
     props: { handle: string; label: string; description: string; entries: any[] };
   }> = [];
-  for (const col of ARCHIVES) {
+  for (const col of publicCols) {
     try {
       const entries = await loadCollectionEntries(col.handle);
       if (entries.length > 0) {
-        paths.push({ params: { collection: col.handle }, props: { ...col, entries } });
+        paths.push({
+          params: { collection: col.handle },
+          props: {
+            handle: col.handle,
+            label: col.label_plural || col.handle,
+            description: col.description || `Browse ${col.label_plural || col.handle}.`,
+            entries,
+          },
+        });
       }
     } catch {
       // Collection unavailable — skip.
@@ -39,12 +45,30 @@ const { handle, label, description, entries } = Astro.props as {
 const templates = await loadTemplates();
 const archiveTpl = templates[`${handle}-archive`];
 
+const SKIP_CARD_FIELDS = new Set([
+  'id', 'slug', 'title', 'status', 'locale', 'parent_id', 'position',
+  'author_id', 'published_at', 'scheduled_at', 'created_at', 'updated_at',
+  'body', 'blocks', 'content', 'html_code', 'seo', 'summary', 'excerpt', 'data',
+]);
+
 const items = entries.map((entry) => {
   const data = (entry.data || {}) as Record<string, unknown>;
+  const merged = { ...data, ...entry } as Record<string, unknown>;
+  const highlights = Object.entries(merged)
+    .filter(([k, v]) => !SKIP_CARD_FIELDS.has(k) && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') && v !== '')
+    .slice(0, 3)
+    .map(([k, v]) => ({
+      label: k.replace(/_/g, ' '),
+      value: v === true ? 'Yes' : v === false ? 'No' : String(v),
+    }));
   return {
-    ...data,
-    ...entry,
+    ...merged,
+    title: merged.title,
+    slug: merged.slug,
+    summary: merged.summary,
+    excerpt: merged.excerpt,
     url: `/${handle}/${entry.slug}/`,
+    highlights,
   };
 });
 ---
@@ -57,9 +81,46 @@ const items = entries.map((entry) => {
   {archiveTpl ? (
     <Fragment set:html={renderTemplate(archiveTpl, { label, description, items })} />
   ) : (
-    <header style="margin-bottom: 2rem;">
-      <h1>{label}</h1>
-      <p style="color: var(--color-text-secondary); font-size: 1.1rem;">{description}</p>
-    </header>
+    <section
+      class="bs-collection-loop bs-collection-loop--cols-3"
+      data-bs-collection={handle}
+      data-bs-limit="24"
+      data-bs-sort="-published_at"
+      data-bs-search="1"
+    >
+      <header style="margin-bottom: 1.5rem;">
+        <h1>{label}</h1>
+        {description && (
+          <p style="color: var(--color-text-secondary); font-size: 1.1rem;">{description}</p>
+        )}
+      </header>
+
+      <div class="bs-collection-loop__controls" data-bs-loop-controls=""></div>
+      <div class="posts-grid" data-bs-loop-grid="">
+        {items.map((item) => (
+          <article class="post-card">
+            <h2 class="post-card-title">
+              <a href={item.url}>{String(item.title || item.slug || 'Untitled')}</a>
+            </h2>
+            {item.highlights.length > 0 && (
+              <div class="post-card-meta">
+                {item.highlights.map((h, i) => (
+                  <span>
+                    {i > 0 ? ' • ' : ''}
+                    <strong>{h.label}:</strong> {h.value}
+                  </span>
+                ))}
+              </div>
+            )}
+            {(item.summary || item.excerpt) && (
+              <p class="post-card-excerpt">{String(item.summary || item.excerpt)}</p>
+            )}
+            <a href={item.url} class="post-card-link">
+              View details &rarr;
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
   )}
 </BaseLayout>
