@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Eye, Loader2, XCircle } from 'lucide-react';
+import { ArrowLeft, Eye, Loader2, Monitor, Smartphone, Tablet, XCircle } from 'lucide-react';
 import { apiClient } from '../lib/api';
 import { Button, ConfirmationModal, PageContainer } from '@bs/ui';
 import { problemToast, successToast } from '@bs/ui';
@@ -52,6 +52,7 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
   const [conflict, setConflict] = useState<string | null>(null);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
 
   const initialSnapshotRef = useRef<string | null>(null);
   const contentRef = useRef<PuckData | null>(null);
@@ -266,30 +267,71 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
     if (!entry) return () => <></>;
     const Header = () => (
       <div
-        className="relative flex h-12 items-center justify-between gap-3 border-b border-border bg-card px-3"
+        className="relative flex h-11 items-center justify-between gap-3 border-b border-[#252e40] bg-[#121722] px-3 text-[#e6edf3]"
         data-testid="designer-header"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={handleExit} data-testid="designer-exit">
-            <ArrowLeft className="mr-1 h-4 w-4" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs text-[#9aa5b5] hover:bg-[#1a2130] hover:text-[#e6edf3]"
+            onClick={handleExit}
+            data-testid="designer-exit"
+          >
+            <ArrowLeft className="mr-1 h-3.5 w-3.5" />
             Exit
           </Button>
-          <div className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-          <span className="truncate text-sm font-semibold text-foreground">{entry.title}</span>
+          <div className="mx-1 h-4 w-px bg-[#252e40]" aria-hidden="true" />
+          <span className="truncate text-xs font-semibold text-[#e6edf3]">{entry.title}</span>
           <span
             className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${
               entry.status === 'published'
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                ? 'bg-emerald-500/15 text-emerald-400'
+                : 'bg-amber-500/15 text-amber-400'
             }`}
           >
             {statusLabel(entry.status)}
           </span>
           {isDirty && (
-            <span className="inline-flex shrink-0 items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+            <span className="inline-flex shrink-0 items-center rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-medium text-blue-400">
               Unsaved changes
             </span>
           )}
+        </div>
+
+        <div
+          className="flex shrink-0 items-center gap-0.5 rounded-md border border-[#252e40] bg-[#0b0f17] p-0.5"
+          role="group"
+          aria-label="Preview viewport"
+          data-testid="designer-viewport-switcher"
+        >
+          {(
+            [
+              { id: 'desktop', label: 'Desktop', Icon: Monitor },
+              { id: 'tablet', label: 'Tablet (768px)', Icon: Tablet },
+              { id: 'mobile', label: 'Mobile (375px)', Icon: Smartphone },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const active = viewport === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-label={label}
+                aria-pressed={active}
+                title={label}
+                data-testid={`viewport-${id}`}
+                onClick={() => setViewport(id)}
+                className={`inline-flex h-6 w-7 items-center justify-center rounded transition-colors ${
+                  active
+                    ? 'bg-[#1a2130] text-[#60a5fa] shadow-sm'
+                    : 'text-[#8b949e] hover:text-[#e6edf3]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </button>
+            );
+          })}
         </div>
 
         {conflict && (
@@ -305,16 +347,35 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
           </div>
         )}
 
-        <div className="flex shrink-0 items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handlePreview} data-testid="designer-preview">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 border-[#252e40] bg-[#1a2130] px-2.5 text-xs text-[#e6edf3] hover:bg-[#252e40]"
+            onClick={handlePreview}
+            data-testid="designer-preview"
+          >
             <Eye className="mr-1 h-3.5 w-3.5" />
             Preview
           </Button>
-          <Button variant="outline" size="sm" onClick={() => handleSave('draft')} disabled={saving !== null} data-testid="designer-save-draft">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 border-[#252e40] bg-[#1a2130] px-2.5 text-xs text-[#e6edf3] hover:bg-[#252e40]"
+            onClick={() => handleSave('draft')}
+            disabled={saving !== null}
+            data-testid="designer-save-draft"
+          >
             {saving === 'draft' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
             Save as Draft
           </Button>
-          <Button size="sm" onClick={() => handleSave('publish')} disabled={saving !== null} data-testid="designer-publish">
+          <Button
+            size="sm"
+            className="h-7 bg-blue-600 px-3 text-xs text-white hover:bg-blue-500"
+            onClick={() => handleSave('publish')}
+            disabled={saving !== null}
+            data-testid="designer-publish"
+          >
             {saving === 'publish' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
             {entry.status === 'published' ? 'Update & Keep Published' : 'Publish'}
           </Button>
@@ -323,7 +384,7 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
     );
     Header.displayName = 'DesignerHeader';
     return Header;
-  }, [entry, isDirty, conflict, saving, handleExit, handlePreview, handleSave, reloadAfterConflict]);
+  }, [entry, isDirty, conflict, saving, viewport, handleExit, handlePreview, handleSave, reloadAfterConflict]);
 
   // Load / error states
   if (loading && !entry) {
@@ -355,6 +416,7 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
         onChange={handleChange}
         header={header}
         height="100vh"
+        viewport={viewport}
       />
       <ConfirmationModal
         open={exitConfirmOpen}

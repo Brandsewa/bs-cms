@@ -119,7 +119,7 @@ export const EntryEditorSkeleton: FC<EntryEditorSkeletonProps> = ({
   return (
     <PageContainer
       width="full"
-      className="space-y-6"
+      className="space-y-4"
       role="status"
       aria-label={`Loading ${collectionHandle} editor`}
       data-testid="entry-editor-skeleton"
@@ -144,11 +144,11 @@ export const EntryEditorSkeleton: FC<EntryEditorSkeletonProps> = ({
       </div>
 
       {/* Main 12-Column Form Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left / Center Column (8 cols): Main Content Fields */}
-        <div className="space-y-6 lg:col-span-8">
+        <div className="space-y-4 lg:col-span-8">
           <Card className="border-border bg-card shadow-xs">
-            <CardContent className="p-6 space-y-5">
+            <CardContent className="p-4 space-y-4">
               {/* Main Title / Name Field */}
               <div className="space-y-2">
                 <Skeleton className="h-3 w-24 rounded bg-surface-200" />

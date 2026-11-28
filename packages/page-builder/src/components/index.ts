@@ -3,12 +3,29 @@ export { Container, type ContainerProps } from './container.js';
 export { Block, type BlockProps } from './block.js';
 export { Text, type TextProps, type TextSettings } from './text.js';
 export {
+  Heading,
+  type HeadingProps,
+  type HeadingSettings,
+  defaultHeadingSettings,
+} from './heading.js';
+export {
+  RichText,
+  type RichTextProps,
+  defaultRichTextSettings,
+} from './rich-text.js';
+export {
   ImageBlock,
   type ImageBlockProps,
   defaultImageField,
 } from './image-block.js';
 export { ContactForm, type ContactFormProps } from './contact-form.js';
 export { CollectionLoop, type CollectionLoopProps } from './collection-loop.js';
+export { CustomHtml, type CustomHtmlProps } from './custom-html.js';
+export {
+  DynamicField,
+  type DynamicFieldProps,
+  type DynamicFieldSource,
+} from './dynamic-field.js';
 export {
   Icon,
   type IconProps,
@@ -34,6 +51,11 @@ export {
   type IconPickerModalProps,
 } from './bricks-controls/icon-picker-modal.js';
 export {
+  BrxSelect,
+  type BrxSelectOption,
+  type BrxSelectProps,
+} from './bricks-controls/brx-select.js';
+export {
   type LayoutSettings,
   type LayoutHtmlTag,
   type SpacingValue,
@@ -52,11 +74,15 @@ export const componentTypes = [
   'Section',
   'Container',
   'Block',
+  'Heading',
   'Text',
+  'RichText',
   'Icon',
   'ImageBlock',
   'ContactForm',
   'CollectionLoop',
+  'CustomHtml',
+  'DynamicField',
 ] as const;
 
 export type ComponentType = (typeof componentTypes)[number];

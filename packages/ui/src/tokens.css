@@ -12,17 +12,17 @@
   --primary-sat: 83%;
   --primary-light: 53%;
 
-  /* Semantic Theme - Light */
-  --background: hsl(0, 0%, 100%);
-  --section-bg: hsl(215, 16%, 96.5%);
-  --foreground: hsl(222.2, 84%, 4.9%);
-  --foreground-light: hsl(0, 0%, 25%);
-  --foreground-lighter: hsl(0, 0%, 38%);
-  --foreground-muted: hsl(0, 0%, 42%);
+  /* Semantic Theme - Light (Antigravity Cool Slate) */
+  --background: hsl(210, 40%, 98%);
+  --section-bg: hsl(210, 36%, 95.5%);
+  --foreground: hsl(222.2, 47.4%, 11.2%);
+  --foreground-light: hsl(215, 25%, 27%);
+  --foreground-lighter: hsl(215, 16%, 42%);
+  --foreground-muted: hsl(215, 16%, 47%);
 
-  --surface-100: hsl(210, 20%, 98%);
-  --surface-200: hsl(210, 20%, 95%);
-  --surface-300: hsl(210, 20%, 90%);
+  --surface-100: hsl(210, 40%, 98%);
+  --surface-200: hsl(210, 36%, 94%);
+  --surface-300: hsl(214, 32%, 89%);
 
   --card: hsl(0, 0%, 100%);
   --card-foreground: hsl(222.2, 84%, 4.9%);
@@ -130,40 +130,37 @@
 
 .dark {
   /*
-   * Supabase-aligned neutral near-black dark palette.
-   * App background hsl(0,0%,9%) = rgb(23,23,23) â€” NOT old shadcn navy #020817.
-   * Surface layers step up ~3 % lightness each. All WCAG AA in real-browser axe.
-   * Sampled-pixel proof committed to NOTES.md:
-   *   body rgb(23,23,23) | sidebar rgb(23,23,23) | card rgb(30,30,30) | border rgb(38,38,38)
+   * Antigravity-aligned deep cool obsidian/slate dark palette.
+   * Matches the Page Builder dark theme (#0b0f17 canvas, #111622 card, #1e2636 border).
    */
-  --background: hsl(0, 0%, 9%);       /* #171717  rgb(23,23,23)  */
-  --section-bg: hsl(0, 0%, 7.5%);    /* #131313  rgb(19,19,19)  */
-  --foreground: hsl(0, 0%, 93%);
-  --foreground-light: hsl(0, 0%, 82%);
-  --foreground-lighter: hsl(0, 0%, 70%);
-  --foreground-muted: hsl(0, 0%, 64%);
+  --background: #0b0f17;
+  --section-bg: #080b12;
+  --foreground: #e6edf3;
+  --foreground-light: #cbd5e1;
+  --foreground-lighter: #94a3b8;
+  --foreground-muted: #7d899c;
 
-  --surface-100: hsl(0, 0%, 13.5%);  /* #222222  rgb(34,34,34) */
-  --surface-200: hsl(0, 0%, 17%);    /* #2b2b2b  rgb(43,43,43) */
-  --surface-300: hsl(0, 0%, 21%);    /* #353535  rgb(53,53,53) */
+  --surface-100: #111622;
+  --surface-200: #1a2130;
+  --surface-300: #232c3f;
 
-  --card: hsl(0, 0%, 13.5%);         /* #222222  same as surface-100 */
-  --card-foreground: hsl(0, 0%, 93%);
+  --card: #111622;
+  --card-foreground: #e6edf3;
 
-  --popover: hsl(0, 0%, 13.5%);
-  --popover-foreground: hsl(0, 0%, 93%);
+  --popover: #131926;
+  --popover-foreground: #e6edf3;
 
-  --primary: hsl(217, 91%, 64%);
-  --primary-foreground: hsl(0, 0%, 9%);
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
 
-  --secondary: hsl(0, 0%, 15%);
-  --secondary-foreground: hsl(0, 0%, 93%);
+  --secondary: #1a2130;
+  --secondary-foreground: #e6edf3;
 
-  --muted: hsl(0, 0%, 15%);
-  --muted-foreground: hsl(0, 0%, 64%);
+  --muted: #151b28;
+  --muted-foreground: #8b949e;
 
-  --accent: hsl(0, 0%, 15%);
-  --accent-foreground: hsl(0, 0%, 93%);
+  --accent: #1a2130;
+  --accent-foreground: #e6edf3;
 
   --destructive: hsl(0, 74%, 42%);
   --destructive-foreground: hsl(0, 0%, 98%);
@@ -184,14 +181,14 @@
   --ai: hsl(262, 83%, 66%);
   --ai-foreground: hsl(262, 60%, 12%);
 
-  --overlay: hsla(0, 0%, 0%, 0.65);
+  --overlay: hsla(220, 40%, 4%, 0.72);
 
-  --border: hsl(0, 0%, 20%);
-  --border-muted: hsl(0, 0%, 15%);
-  --border-strong: hsl(0, 0%, 28%);
+  --border: #1e2636;
+  --border-muted: #161d2b;
+  --border-strong: #2d384d;
 
-  --input: hsl(0, 0%, 20%);
-  --ring: hsl(217, 91%, 60%);
+  --input: #1e2636;
+  --ring: #3b82f6;
 
   --shadow-xs: 0 1px 2px 0 hsla(0, 0%, 0%, 0.3);
   --shadow-sm: 0 1px 3px 0 hsla(0, 0%, 0%, 0.4), 0 1px 2px -1px hsla(0, 0%, 0%, 0.4);

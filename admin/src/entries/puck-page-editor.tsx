@@ -27,12 +27,14 @@ export interface PuckPageEditorProps {
   header?: () => ReactElement;
   /** Puck canvas height (designer passes 100%). */
   height?: string;
+  /** Responsive preview viewport mode. */
+  viewport?: 'desktop' | 'tablet' | 'mobile';
 }
 
-export function PuckPageEditor({ value, onChange, disabled = false, header, height }: PuckPageEditorProps) {
+export function PuckPageEditor({ value, onChange, disabled = false, header, height, viewport = 'desktop' }: PuckPageEditorProps) {
   return (
     <Suspense fallback={<PuckEditorSkeleton />}>
-      <PuckPageEditorImpl value={value} onChange={onChange} disabled={disabled} header={header} height={height} />
+      <PuckPageEditorImpl value={value} onChange={onChange} disabled={disabled} header={header} height={height} viewport={viewport} />
     </Suspense>
   );
 }

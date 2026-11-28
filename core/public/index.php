@@ -142,15 +142,22 @@ if (
         $uriPath
     );
     if ($staticCacheFile !== null && is_file($staticCacheFile)) {
+        $cachedBody = (string) file_get_contents($staticCacheFile);
+        $scriptSrc = "'self'";
+        if (str_contains($cachedBody, '<script data-bs-custom="1">')) {
+            $nonce = bin2hex(random_bytes(16));
+            $cachedBody = str_replace('<script data-bs-custom="1">', '<script nonce="' . $nonce . '">', $cachedBody);
+            $scriptSrc = "'self' 'nonce-{$nonce}'";
+        }
         http_response_code(200);
         header('Content-Type: text/html; charset=UTF-8');
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: SAMEORIGIN');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-        header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+        header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src {$scriptSrc}; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
         header('Cache-Control: public, max-age=60');
-        readfile($staticCacheFile);
+        echo $cachedBody;
         exit;
     }
 }

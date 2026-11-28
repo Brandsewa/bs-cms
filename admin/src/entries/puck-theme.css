@@ -1,54 +1,594 @@
 /*
- * Token bridge: Puck's editor chrome (sidebars, fields, canvas chrome) reads
- * its own `--puck-*` custom properties. Map them onto the admin's semantic
- * tokens so the visual editor follows the CMS theme in light AND dark mode
- * (admin tokens flip under the `.dark` class, so a single mapping covers
- * both). Scoped to the editor host; Puck's component canvas keeps the
- * @bs/page-builder site styles on purpose — it previews the public page.
+ * Antigravity-inspired Dark Theme & Compact Chrome for the BS CMS Puck Designer.
  *
- * Pragmatic on purpose: Puck's remaining defaults (accent hues, shadows) are
- * left alone rather than re-themed wholesale.
+ * Scoped to `.bs-puck-editor`:
+ * - Deep obsidian/slate surfaces (#0b0f17 canvas backdrop, #121722 chrome, #1a2130 cards/inputs)
+ * - Compact left rail (Blocks/Outline icons + labels), denser widget cards, tighter outline rows
+ * - Dark `.brx-*` inspector controls inside the right sidebar
+ * - Responsive viewport frame widths (`data-viewport="desktop" | "tablet" | "mobile"`)
+ * - Inner `[class*="_PuckPreview_"]` stays crisp white (#ffffff) so public site styles preview accurately.
  */
 .bs-puck-editor {
   /* Surfaces */
-  --puck-color-surface: var(--card);
-  --puck-color-surface-muted: var(--surface-100);
-  --puck-color-surface-subtle: var(--background);
-  --puck-color-surface-inverse: var(--foreground);
-  --puck-color-overlay-backdrop: rgb(0 0 0 / 0.45);
+  --puck-color-surface: #121722;
+  --puck-color-surface-muted: #1a2130;
+  --puck-color-surface-subtle: #0b0f17;
+  --puck-color-surface-inverse: #e6edf3;
+  --puck-color-overlay-backdrop: rgb(0 0 0 / 0.65);
 
   /* Text */
-  --puck-color-text: var(--foreground);
-  --puck-color-text-secondary: var(--muted-foreground);
-  --puck-color-text-muted: var(--muted-foreground);
-  --puck-color-text-subtle: var(--muted-foreground);
-  --puck-color-text-inverse: var(--background);
-  --puck-color-text-disabled: var(--foreground-muted);
+  --puck-color-text: #e6edf3;
+  --puck-color-text-secondary: #9aa5b5;
+  --puck-color-text-muted: #8b949e;
+  --puck-color-text-subtle: #8b949e;
+  --puck-color-text-inverse: #0b0f17;
+  --puck-color-text-disabled: #556070;
 
   /* Lines */
-  --puck-color-border: var(--border);
-  --puck-color-border-muted: var(--border-muted);
-  --puck-color-border-hover: var(--border-strong);
+  --puck-color-border: #252e40;
+  --puck-color-border-muted: #1d2433;
+  --puck-color-border-hover: #3b475e;
 
-  /* Interactive chrome (buttons, toggles, active states) */
-  --puck-color-interactive: var(--primary);
-  --puck-color-interactive-hover: var(--primary);
-  --puck-color-interactive-active: var(--primary);
-  --puck-color-interactive-inverse: var(--primary-foreground);
-  --puck-color-focus-ring: var(--ring);
+  /* Interactive chrome */
+  --puck-color-interactive: #3b82f6;
+  --puck-color-interactive-hover: #60a5fa;
+  --puck-color-interactive-active: #2563eb;
+  --puck-color-interactive-inverse: #ffffff;
+  --puck-color-focus-ring: #60a5fa;
 
   /* Selection highlight on the canvas */
-  --puck-color-selection-bg: color-mix(in srgb, var(--primary) 12%, transparent);
-  --puck-color-selection-border: var(--primary);
-  --puck-color-highlight: var(--primary);
+  --puck-color-selection-bg: rgb(59 130 246 / 0.14);
+  --puck-color-selection-border: #3b82f6;
+  --puck-color-highlight: #60a5fa;
 
-  /* Typography + radii follow the admin */
+  /* Outline tree dark tokens */
+  --puck-outline-color-bg-hover: #1a2130;
+  --puck-outline-color-bg-selected: rgb(59 130 246 / 0.16);
+  --puck-outline-color-border-hover: #2d3748;
+  --puck-outline-color-border-selected: #3b82f6;
+  --puck-outline-color-text: #e6edf3;
+  --puck-outline-color-icon: #8b949e;
+
+  /* Typography + radii */
   --puck-font-family: var(--font-sans);
   --puck-font-family-monospaced: var(--font-mono);
-  --puck-radius-xs: var(--radius-sm);
-  --puck-radius-s: var(--radius-sm);
-  --puck-radius-m: var(--radius-md);
-  --puck-radius-l: var(--radius-lg);
+  --puck-radius-xs: 4px;
+  --puck-radius-s: 6px;
+  --puck-radius-m: 8px;
+  --puck-radius-l: 10px;
+
+  color-scheme: dark;
+  background-color: #0b0f17;
+  color: #e6edf3;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Top Horizontal Tabs for Left Sidebar (Blocks | Outline)            */
+/* ------------------------------------------------------------------ */
+@media (min-width: 638px) {
+  .bs-puck-editor [class*="_PuckLayout-inner_"] {
+    --puck-pluginbar-width: 0px;
+    grid-template-areas:
+      "header header header"
+      "sidenav editor right"
+      "left editor right" !important;
+    grid-template-columns: var(--puck-sidebar-left-width) var(--puck-frame-width) 0 !important;
+    grid-template-rows: min-content min-content 1fr !important;
+  }
+
+  .bs-puck-editor [class*="_PuckLayout--rightSideBarVisible_"] [class*="_PuckLayout-inner_"] {
+    grid-template-columns: 0 var(--puck-frame-width) var(--puck-sidebar-right-width) !important;
+  }
+
+  .bs-puck-editor [class*="_PuckLayout--leftSideBarVisible_"][class*="_PuckLayout--rightSideBarVisible_"] [class*="_PuckLayout-inner_"] {
+    grid-template-columns: var(--puck-sidebar-left-width) var(--puck-frame-width) var(--puck-sidebar-right-width) !important;
+  }
+
+  .bs-puck-editor [class*="_PuckLayout-nav_"] {
+    border-right: 1px solid #252e40 !important;
+    border-bottom: 1px solid #252e40;
+    background-color: #121722;
+  }
+}
+
+.bs-puck-editor [class*="_PuckLayout-nav_"] ul {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 4px 6px !important;
+  gap: 4px !important;
+  list-style: none !important;
+}
+
+.bs-puck-editor [class*="_PuckLayout-nav_"] li {
+  flex: 1 1 0 !important;
+  display: flex !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+@media (min-width: 638px) {
+  .bs-puck-editor [class*="_PuckLayout-nav_"] li:nth-of-type(3) {
+    display: none !important;
+  }
+}
+
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > div,
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > div > button,
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > div > a,
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > button,
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > a {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  padding: 5px 6px !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  font-weight: 500 !important;
+  border-radius: 6px !important;
+  color: #8b949e;
+  border: none !important;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > div > *,
+.bs-puck-editor [class*="_PuckLayout-nav_"] li button > * {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+}
+
+.bs-puck-editor [class*="_PuckLayout-nav_"] li svg {
+  width: 12px !important;
+  height: 12px !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > div[aria-selected="true"],
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > button[aria-selected="true"],
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > div:hover,
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > button:hover {
+  color: #e6edf3;
+  background-color: #1a2130;
+}
+
+/* ------------------------------------------------------------------ */
+/* Compact Widget Cards & Component Drawer                            */
+/* ------------------------------------------------------------------ */
+.bs-puck-editor [class*="_ComponentList_"],
+.bs-puck-editor [class*="_Drawer_"] {
+  gap: 4px;
+}
+
+.bs-puck-editor [class*="_DrawerItem_"] {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.bs-puck-editor [class*="_DrawerItem-draggable_"] {
+  background-color: #1a2130;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e6edf3;
+  transition: background-color 120ms ease;
+}
+
+.bs-puck-editor [class*="_DrawerItem-draggable_"]:hover {
+  background-color: #222b3d !important;
+  color: #60a5fa !important;
+}
+
+.bs-puck-editor [class*="_DrawerItem_"] svg {
+  width: 13px;
+  height: 13px;
+  color: #8b949e;
+}
+
+/* Category & Sidebar Section Headers */
+.bs-puck-editor [class*="_SidebarSection_"] h2,
+.bs-puck-editor [class*="_SidebarSection_"] button {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* Compact Outline Tree */
+.bs-puck-editor [class*="_OutlinePlugin_"] li,
+.bs-puck-editor [class*="_OutlineWrapper_"] a,
+.bs-puck-editor [class*="_OutlineWrapper_"] button {
+  font-size: 12px;
+  min-height: 26px;
+}
+
+.bs-puck-editor [class*="_Layer-inner_"]:hover {
+  background: #1a2130 !important;
+  border-color: #2d3748 !important;
+  color: #e6edf3 !important;
+}
+
+.bs-puck-editor [class*="_Layer--isSelected_"] > [class*="_Layer-inner_"] {
+  background: rgb(59 130 246 / 0.16) !important;
+  border-color: #3b82f6 !important;
+  color: #e6edf3 !important;
+}
+
+.bs-puck-editor [class*="_OutlinePlugin_"] svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Right Fields & Breadcrumb Bar */
+.bs-puck-editor [class*="_PuckFields_"] {
+  font-size: 12px;
+}
+
+.bs-puck-editor [class*="_PuckFields-rows_"] > * {
+  border-top: none !important;
+  padding: 6px 12px !important;
+  margin: 0 !important;
+}
+
+.bs-puck-editor [class*="_PuckFields-rows_"] > *:first-child {
+  padding-top: 10px !important;
+}
+
+.bs-puck-editor [class*="_PuckFields-rows_"] > *:last-child {
+  padding-bottom: 10px !important;
+}
+
+.bs-puck-editor [class*="_PuckFields_"] [class*="_Input_"],
+.bs-puck-editor [class*="_PuckFields_"] [class*="_InputWrapper_"] {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.bs-puck-editor [class*="_PuckFields_"] label,
+.bs-puck-editor [class*="_Input-label_"] {
+  font-size: 11px !important;
+  color: #9aa5b5;
+  margin: 0 0 4px 0 !important;
+  padding: 0 !important;
+}
+
+.bs-puck-editor [class*="_PuckFields_"] input:not([type="checkbox"]):not([type="radio"]),
+.bs-puck-editor [class*="_PuckFields_"] select {
+  background-color: #1a2130 !important;
+  border-color: #252e40 !important;
+  color: #e6edf3 !important;
+  font-size: 12px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
+}
+
+.bs-puck-editor [class*="_PuckFields_"] textarea {
+  background-color: #1a2130 !important;
+  border-color: #252e40 !important;
+  color: #e6edf3 !important;
+  font-size: 12px !important;
+  min-height: 64px !important;
+  padding: 6px 8px !important;
+  border-radius: 6px !important;
+}
+
+.bs-puck-editor [class*="_PuckFields_"] [class*="_RadioGroupItems_"] {
+  background-color: #0b0f17 !important;
+  border: 1px solid #252e40 !important;
+  border-radius: 6px !important;
+  padding: 2px !important;
+}
+
+.bs-puck-editor [class*="_PuckFields_"] [class*="_Radio_"] {
+  background: transparent !important;
+  color: #8b949e !important;
+  font-size: 11px !important;
+  padding: 4px 8px !important;
+  min-height: 24px !important;
+  border-radius: 4px !important;
+}
+
+.bs-puck-editor [class*="_PuckFields_"] [class*="_Radio_"]:has(input:checked),
+.bs-puck-editor [class*="_PuckFields_"] [class*="_Radio--selected_"] {
+  background-color: #1a2130 !important;
+  color: #60a5fa !important;
+}
+
+.bs-puck-editor [class*="_PuckFields_"] input:focus,
+.bs-puck-editor [class*="_PuckFields_"] select:focus,
+.bs-puck-editor [class*="_PuckFields_"] textarea:focus {
+  border-color: #3b82f6 !important;
+  outline: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dark Theme for Bricks (.brx-*) Inspector Controls                  */
+/* ------------------------------------------------------------------ */
+.bs-puck-editor .brx-inspector {
+  background-color: transparent;
+  color: #e6edf3;
+  font-size: 12px;
+  gap: 0 !important;
+}
+
+.bs-puck-editor .brx-inspector > *:not(.brx-accordion-item) {
+  margin-bottom: 10px;
+}
+
+.bs-puck-editor .brx-tabs {
+  background-color: #0b0f17;
+  border: 1px solid #252e40;
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.bs-puck-editor .brx-tab {
+  color: #8b949e;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px !important;
+  min-height: 26px !important;
+  border-radius: 4px;
+}
+
+.bs-puck-editor .brx-tab.is-active {
+  background-color: #1a2130;
+  color: #e6edf3;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.bs-puck-editor .brx-tab-content {
+  gap: 0 !important;
+}
+
+.bs-puck-editor .brx-tab-content > *:not(.brx-accordion-item):not(:last-child) {
+  margin-bottom: 10px;
+}
+
+.bs-puck-editor .brx-group,
+.bs-puck-editor .brx-accordion-item {
+  border: none !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  margin: 0 !important;
+}
+
+.bs-puck-editor .brx-group-hdr,
+.bs-puck-editor .brx-accordion-header {
+  background-color: transparent !important;
+  border-top: 1px solid rgb(255 255 255 / 0.08) !important;
+  border-bottom: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  color: #e6edf3 !important;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 8px 0 !important;
+}
+
+.bs-puck-editor .brx-accordion-header:hover {
+  background-color: transparent !important;
+  color: #ffffff !important;
+}
+
+.bs-puck-editor .brx-accordion-header.open {
+  border-bottom: none !important;
+}
+
+.bs-puck-editor .brx-accordion-body {
+  padding: 4px 0 14px 0 !important;
+  background-color: transparent !important;
+  gap: 10px;
+}
+
+.bs-puck-editor .brx-group-icon,
+.bs-puck-editor .brx-chevron {
+  color: #8b949e !important;
+}
+
+.bs-puck-editor .brx-label {
+  color: #8b949e;
+  font-size: 10px;
+}
+
+.bs-puck-editor .brx-input,
+.bs-puck-editor .brx-select {
+  background-color: #0f141f;
+  border: 1px solid #252e40;
+  color: #e6edf3;
+  font-size: 12px;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 3px 8px !important;
+  border-radius: 5px;
+}
+
+.bs-puck-editor .brx-input:focus,
+.bs-puck-editor .brx-select:focus,
+.bs-puck-editor .brx-select-trigger[aria-expanded="true"] {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgb(59 130 246 / 0.18);
+}
+
+.bs-puck-editor input[type="color"],
+.bs-puck-editor .brx-color-swatch {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  border-radius: 9999px !important;
+  padding: 2px !important;
+  border: 1.5px solid #364156 !important;
+  background-color: #131926 !important;
+  cursor: pointer !important;
+  flex-shrink: 0;
+}
+
+.bs-puck-editor .brx-select-trigger {
+  width: 100%;
+  background-color: #1a2130;
+  border: 1px solid #252e40;
+  color: #e6edf3;
+  font-size: 12px;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 4px 10px !important;
+  border-radius: 6px;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.bs-puck-editor .brx-select-trigger:hover:not(:disabled) {
+  border-color: #364156;
+  background-color: #1f2738;
+}
+
+.bs-puck-editor .brx-select-trigger__chevron {
+  color: #8b949e;
+  opacity: 0.9;
+  transition: transform 150ms ease, color 150ms ease;
+}
+
+.bs-puck-editor .brx-select-trigger[aria-expanded="true"] .brx-select-trigger__chevron {
+  transform: rotate(180deg);
+  color: #60a5fa;
+}
+
+.bs-puck-editor .brx-select-menu {
+  top: calc(100% + 4px);
+  z-index: 60;
+  padding: 4px;
+  background-color: #131926;
+  border: 1px solid #2a3447;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
+  animation: bsSelectFadeIn 120ms ease-out;
+}
+
+@keyframes bsSelectFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bs-puck-editor .brx-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  border-radius: 5px;
+  color: #cbd5e1;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.bs-puck-editor .brx-select-option:hover {
+  background-color: #1e2738;
+  color: #f8fafc;
+}
+
+.bs-puck-editor .brx-select-option.active {
+  background-color: rgb(59 130 246 / 0.16);
+  color: #60a5fa;
+  font-weight: 500;
+}
+
+.bs-puck-editor .brx-select-option__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bs-puck-editor .brx-select-option__check {
+  flex-shrink: 0;
+  color: #60a5fa;
+}
+
+.bs-puck-editor .brx-link-btn,
+.bs-puck-editor .brx-btn {
+  background-color: #1a2130;
+  border-color: #252e40;
+  color: #e6edf3;
+  font-size: 11px;
+  padding: 3px 8px !important;
+  min-height: 24px !important;
+}
+
+.bs-puck-editor .brx-link-btn:hover,
+.bs-puck-editor .brx-btn:hover {
+  background-color: #252e40;
+}
+
+/* ------------------------------------------------------------------ */
+/* Canvas Backdrop & Responsive Viewport Frame                        */
+/* ------------------------------------------------------------------ */
+.bs-puck-editor [class*="_PuckCanvas_"] {
+  width: 100%;
+  max-width: 100%;
+  background-color: #0b0f17;
+  transition: max-width 150ms ease;
+  margin-inline: auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bs-puck-editor [class*="_PuckPreview_"] {
+  background-color: #ffffff;
+  color: #0f172a;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bs-puck-editor [class*="_PuckCanvas_"]::-webkit-scrollbar,
+.bs-puck-editor [class*="_PuckPreview_"]::-webkit-scrollbar,
+.bs-puck-editor [class*="_PuckLayout_"] *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.bs-puck-editor [class*="_PuckLayout_"] * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bs-puck-editor[data-viewport="tablet"] [class*="_PuckCanvas_"] {
+  max-width: 768px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
+}
+
+.bs-puck-editor[data-viewport="mobile"] [class*="_PuckCanvas_"] {
+  max-width: 375px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
 }
 
 /* Read-only preview (no save permission): static render of the page. */

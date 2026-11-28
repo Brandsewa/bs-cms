@@ -285,8 +285,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
       {/* Main column */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Top bar - slim Studio style header */}
-        <header className="sticky top-0 z-10 flex h-11 items-center justify-between border-b border-border bg-background px-3 sm:px-6">
+        {/* Top bar - slim Antigravity style header */}
+        <header className="sticky top-0 z-10 flex h-10 items-center justify-between border-b border-border bg-background/90 backdrop-blur-sm px-3 sm:px-5">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {/* Mobile menu trigger (<768px) with accessible 44px touch target */}
             <Button

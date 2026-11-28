@@ -155,9 +155,9 @@ describe('sanitizePuckData', () => {
     expect(html).toContain('<a href="#">click</a>');
   });
 
-  it('covers all eight page-builder element types and strips unsafe ImageBlock urls', () => {
+  it('covers all twelve page-builder element types and strips unsafe ImageBlock urls', () => {
     expect([...componentTypes].sort()).toEqual(
-      ['Section', 'Container', 'Block', 'Text', 'Icon', 'ImageBlock', 'ContactForm', 'CollectionLoop'].sort(),
+      ['Section', 'Container', 'Block', 'Heading', 'Text', 'RichText', 'Icon', 'ImageBlock', 'ContactForm', 'CollectionLoop', 'CustomHtml', 'DynamicField'].sort(),
     );
 
     const out = sanitizePuckData({

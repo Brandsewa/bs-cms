@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Puck, Render } from '@puckeditor/core';
-import type { Field } from '@puckeditor/core';
-import { createPuckConfig, sanitizePuckData } from '@bs/page-builder';
+import { FieldLabel, Puck, Render } from '@puckeditor/core';
+import type { Field, FieldProps, SelectField } from '@puckeditor/core';
+import { BrxSelect, createPuckConfig, sanitizePuckData } from '@bs/page-builder';
 import type { PuckData } from '@bs/page-builder';
 // Canvas styles for the page components + Puck's own editor chrome.
 // `no-external.css` avoids the remote @font @import of puck.css (CSP: style-src).
@@ -104,6 +104,45 @@ const imageField: Field<string> = {
   render: MediaImageField,
 };
 
+/**
+ * Replaces Puck's native `<select>` field with the custom dark-themed
+ * `BrxSelect` dropdown so every element's select controls share one modern UI.
+ */
+function PuckModernSelectField({
+  field,
+  value,
+  onChange,
+  readOnly,
+  name,
+}: FieldProps<SelectField, any> & { name: string }) {
+  const options = useMemo(
+    () =>
+      (field.options ?? []).map((opt) => ({
+        label: opt.label,
+        value: String(opt.value),
+        rawValue: opt.value,
+      })),
+    [field.options],
+  );
+
+  const currentStr = value === undefined || value === null ? '' : String(value);
+
+  return (
+    <FieldLabel el="div" label={field.label || name} readOnly={readOnly}>
+      <BrxSelect
+        value={currentStr}
+        options={options}
+        disabled={readOnly}
+        ariaLabel={field.label || name}
+        onChange={(nextStr) => {
+          const match = options.find((o) => o.value === nextStr);
+          onChange(match ? match.rawValue : nextStr);
+        }}
+      />
+    </FieldLabel>
+  );
+}
+
 export interface PuckPageEditorImplProps {
   /** Raw `content` value from the entries API (normalized internally). */
   value: unknown;
@@ -119,6 +158,8 @@ export interface PuckPageEditorImplProps {
   header?: () => ReactElement;
   /** Puck canvas height. Defaults to a workable embedded card height. */
   height?: string;
+  /** Responsive preview viewport mode. */
+  viewport?: 'desktop' | 'tablet' | 'mobile';
 }
 
 /**
@@ -132,6 +173,7 @@ export function PuckPageEditorImpl({
   disabled = false,
   header,
   height = 'max(72vh, 540px)',
+  viewport = 'desktop',
 }: PuckPageEditorImplProps) {
   // Stable config: the eight page-builder components with the media-picker
   // image field. `sanitizePuckData` never throws and guarantees the Puck
@@ -158,7 +200,11 @@ export function PuckPageEditorImpl({
   }
 
   return (
-    <div className="bs-puck-editor rounded-md border border-border" data-testid="puck-page-editor">
+    <div
+      className="bs-puck-editor rounded-md border border-[#252e40]"
+      data-testid="puck-page-editor"
+      data-viewport={viewport}
+    >
       <Puck
         config={config}
         data={data}
@@ -170,7 +216,12 @@ export function PuckPageEditorImpl({
         height={height}
         // Embedded mode hides Puck's header (the CMS chrome owns saving);
         // the full-screen designer passes its own toolbar.
-        overrides={{ header: header ?? (() => <></>) }}
+        overrides={{
+          header: header ?? (() => <></>),
+          fieldTypes: {
+            select: PuckModernSelectField,
+          },
+        }}
       />
     </div>
   );

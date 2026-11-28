@@ -278,7 +278,9 @@ final class SiteRendererController
 
         if ($tpl !== null) {
             $ctx = [...$data, ...$entry, 'url' => "{$path}/"];
-            $content = $this->renderTemplate($tpl, $ctx);
+            $content = is_array($tpl)
+                ? (new PuckRenderer($this->buildCollectionLoader()))->render($tpl, $ctx)
+                : $this->renderTemplate($tpl, $ctx);
         } else {
             $bodyData = $data['body'] ?? $entry['body'] ?? null;
             if (is_string($bodyData)) {
@@ -335,7 +337,9 @@ HTML;
 
         if ($tpl !== null) {
             $ctx = [...$data, ...$entry, 'url' => "{$path}/"];
-            $content = $this->renderTemplate($tpl, $ctx);
+            $content = is_array($tpl)
+                ? (new PuckRenderer($this->buildCollectionLoader()))->render($tpl, $ctx)
+                : $this->renderTemplate($tpl, $ctx);
         } else {
             $e = fn ($v) => TiptapRenderer::escapeHtml((string) ($v ?? ''));
             $fieldsHtml = '';
@@ -377,7 +381,9 @@ HTML;
                 'url' => $path . $entry['slug'] . '/',
                 'date' => $this->formatDate((string) ($entry['published_at'] ?? '')),
             ], $entries);
-            $content = $this->renderTemplate($tpl, ['label' => $label, 'items' => $items]);
+            $content = is_array($tpl)
+                ? (new PuckRenderer($this->buildCollectionLoader()))->render($tpl, ['title' => $label, 'items' => $items])
+                : $this->renderTemplate($tpl, ['label' => $label, 'items' => $items]);
         } else {
             $e = fn ($v) => TiptapRenderer::escapeHtml((string) ($v ?? ''));
             $cards = '';
@@ -695,6 +701,11 @@ HTML;
      */
     private function seoNoindex(array $entry): bool
     {
+        $site = $this->loadSiteSettings();
+        if (!($site['allow_indexing'] ?? false)) {
+            return true;
+        }
+
         $seo = is_array($entry['seo'] ?? null)
             ? $entry['seo']
             : (is_string($entry['seo'] ?? null) ? (json_decode($entry['seo'], true) ?: []) : []);
@@ -727,6 +738,25 @@ HTML;
                 if (!is_array($data)) {
                     continue;
                 }
+                $isActive = $data['is_active'] ?? true;
+                if ($isActive === false || $isActive === 0 || $isActive === '0') {
+                    continue;
+                }
+
+                $puckContent = $data['content'] ?? null;
+                $tplType = trim((string) ($data['template_type'] ?? ''));
+                $targetCol = trim((string) ($data['target_collection'] ?? ''));
+                if (is_array($puckContent) && isset($puckContent['content']) && is_array($puckContent['content'])) {
+                    if ($targetCol !== '' && $tplType !== '') {
+                        $map["{$targetCol}-{$tplType}"] = $puckContent;
+                    }
+                    $slugKey = trim((string) ($row['slug'] ?? ''));
+                    if ($slugKey !== '') {
+                        $map[$slugKey] = $puckContent;
+                    }
+                    continue;
+                }
+
                 $handle = trim((string) ($data['tpl_handle'] ?? $row['slug'] ?? ''));
                 $html = $data['html_code'] ?? null;
                 if ($handle !== '' && is_string($html) && trim($html) !== '') {
@@ -835,17 +865,24 @@ HTML;
     private function respond(array $payload, string $key, bool $longCache): ResponseInterface
     {
         $status = $payload['status'];
+        $body = $payload['body'];
+        $scriptSrc = "'self'";
+        if (str_contains($body, '<script data-bs-custom="1">')) {
+            $nonce = bin2hex(random_bytes(16));
+            $body = str_replace('<script data-bs-custom="1">', '<script nonce="' . $nonce . '">', $body);
+            $scriptSrc = "'self' 'nonce-{$nonce}'";
+        }
         $headers = [
             'Content-Type' => (string) ($payload['content_type'] ?? 'text/html; charset=UTF-8'),
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
-            'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+            'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src {$scriptSrc}; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
             'Cache-Control' => $longCache ? 'public, max-age=300' : ($status === 200 ? 'public, max-age=60' : 'no-store'),
         ];
 
-        return new Response($status, $headers, $payload['body']);
+        return new Response($status, $headers, $body);
     }
 
     private function redirect(ServerRequestInterface $request, string $target): ResponseInterface

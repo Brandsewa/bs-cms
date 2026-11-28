@@ -3,11 +3,15 @@ import {
   Section,
   Container,
   Block,
+  Heading,
   Text,
+  RichText,
   Icon,
   ImageBlock,
   ContactForm,
   CollectionLoop,
+  CustomHtml,
+  DynamicField,
 } from './components/index.js';
 import type { CreatePuckConfigOptions } from './types.js';
 
@@ -35,12 +39,12 @@ export function createPuckConfig(options: CreatePuckConfigOptions = {}): Config 
       },
       basic: {
         title: 'Basic',
-        components: ['Text', 'Icon', 'ImageBlock'],
+        components: ['Heading', 'Text', 'RichText', 'Icon', 'ImageBlock'],
         defaultExpanded: true,
       },
       interactive: {
         title: 'Interactive',
-        components: ['ContactForm', 'CollectionLoop'],
+        components: ['ContactForm', 'CollectionLoop', 'CustomHtml', 'DynamicField'],
         defaultExpanded: true,
       },
     },
@@ -48,11 +52,15 @@ export function createPuckConfig(options: CreatePuckConfigOptions = {}): Config 
       Section,
       Container,
       Block,
+      Heading,
       Text,
+      RichText,
       Icon,
       ImageBlock: imageComponent,
       ContactForm,
       CollectionLoop,
+      CustomHtml,
+      DynamicField,
     },
   };
 }

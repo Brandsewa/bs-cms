@@ -17,6 +17,7 @@ import {
   RadioGroup,
   RadioGroupItem,
   Spinner,
+  Switch,
   Textarea,
 } from '@bs/ui';
 import { apiClient } from '../lib/api';
@@ -38,6 +39,7 @@ export function GeneralSettingsView() {
   const [tagline, setTagline] = useState('');
   const [canonicalUrl, setCanonicalUrl] = useState('');
   const [environment, setEnvironment] = useState<'production' | 'staging'>('production');
+  const [allowIndexing, setAllowIndexing] = useState(false);
 
   // Step-up & confirmation state
   const [stepUpOpen, setStepUpOpen] = useState(false);
@@ -63,6 +65,7 @@ export function GeneralSettingsView() {
       setCanonicalUrl((data.canonical_base_url as string) || '');
       const env = data.environment === 'staging' ? 'staging' : 'production';
       setEnvironment(env);
+      setAllowIndexing(Boolean(data.allow_indexing));
     } catch {
       setError('A network error occurred while loading settings.');
     } finally {
@@ -85,6 +88,7 @@ export function GeneralSettingsView() {
       tagline: tagline.trim(),
       canonical_base_url: canonicalUrl.trim(),
       environment,
+      allow_indexing: allowIndexing,
     };
 
     if (overrideConfirmToken) {
@@ -280,6 +284,25 @@ export function GeneralSettingsView() {
                 </label>
               </div>
             </RadioGroup>
+          </FormItemLayout>
+
+          <FormItemLayout
+            layout="horizontal"
+            id="general-allow-indexing"
+            label="Search Engine Indexing"
+            helpText="Keep disabled while under development to block search engine crawlers (sends noindex, nofollow)."
+          >
+            <div className="flex items-center gap-3">
+              <Switch
+                id="general-allow-indexing"
+                checked={allowIndexing}
+                onCheckedChange={setAllowIndexing}
+                aria-label="Allow search engine indexing"
+              />
+              <span className="text-13 text-foreground-light">
+                {allowIndexing ? 'Indexing enabled (public)' : 'Non-indexable (noindex, nofollow)'}
+              </span>
+            </div>
           </FormItemLayout>
         </CardContent>
 

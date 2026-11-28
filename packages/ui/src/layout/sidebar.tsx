@@ -148,10 +148,10 @@ export function AppSidebar({
       </>
     );
     const itemClassName = cn(
-      'group flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-13 text-foreground-light transition-colors cursor-pointer',
-      'hover:bg-surface-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-      isActive && 'bg-surface-200 text-foreground font-medium',
-      collapsed && 'h-9 w-9 justify-center px-0 mx-auto'
+      'group flex items-center gap-2 rounded-md px-2 py-1 text-[12.5px] text-foreground-light transition-colors cursor-pointer',
+      'hover:bg-surface-200/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      isActive && 'bg-surface-200 text-foreground font-medium shadow-xs',
+      collapsed && 'h-8 w-8 justify-center px-0 mx-auto'
     );
     const linkNode =
       renderLink !== undefined ? (
@@ -203,7 +203,7 @@ export function AppSidebar({
             </button>
           </div>
           {expanded ? (
-            <ul className="ml-5 mt-0.5 space-y-0.5 border-l border-border pl-2">
+            <ul className="ml-4 mt-0.5 space-y-0.5 border-l border-border pl-2">
               {item.children.map(renderItem)}
             </ul>
           ) : null}
@@ -217,18 +217,18 @@ export function AppSidebar({
     <nav
       aria-label={t('sidebar.groups')}
       className={cn(
-        'flex h-full flex-col gap-3 overflow-y-auto border-r border-border bg-background py-3 transition-[width] duration-[var(--duration-base)]',
-        collapsed ? 'w-14 px-2' : 'w-56 px-3',
+        'flex h-full flex-col gap-2.5 overflow-y-auto border-r border-border bg-section py-2.5 transition-[width] duration-[var(--duration-base)]',
+        collapsed ? 'w-12 px-1.5' : 'w-52 px-2.5',
         className
       )}
     >
       {header ? (
         header
       ) : (
-        <div className={cn('flex items-center gap-2.5 px-1 py-1', collapsed && 'justify-center px-0')}>
+        <div className={cn('flex items-center gap-2 px-1 py-0.5', collapsed && 'justify-center px-0')}>
           <span
             className={cn(
-              'flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground shadow-xs'
+              'flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground shadow-xs'
             )}
             aria-hidden="true"
           >
@@ -236,17 +236,17 @@ export function AppSidebar({
           </span>
           {!collapsed ? (
             <div className="flex flex-col min-w-0">
-              <span className="text-13 font-semibold leading-tight text-foreground truncate">BS CMS</span>
-              <span className="text-[11px] text-foreground-muted leading-tight truncate">Studio</span>
+              <span className="text-[12.5px] font-semibold leading-tight text-foreground truncate">BS CMS</span>
+              <span className="text-[10px] text-foreground-muted leading-tight truncate">Studio</span>
             </div>
           ) : null}
         </div>
       )}
 
       {visibleGroups.map((group) => (
-        <div key={group.id} className="space-y-1">
+        <div key={group.id} className="space-y-0.5">
           {group.label && !collapsed ? (
-            <p className="px-2.5 text-[11px] font-medium tracking-wider uppercase text-foreground-muted">
+            <p className="px-2 text-[10px] font-semibold tracking-wider uppercase text-foreground-muted/80">
               {group.label}
             </p>
           ) : null}

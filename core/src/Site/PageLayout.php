@@ -59,9 +59,13 @@ final class PageLayout
         $esc = fn ($v) => TiptapRenderer::escapeHtml((string) ($v ?? ''));
         $faviconTag = $favicon !== '' ? "\n    <link rel=\"icon\" href=\"{$esc($favicon)}\" />" : '';
         $robotsEntry = is_array($entry['seo_robots'] ?? null) ? $entry['seo_robots'] : null;
-        $robots = ($robotsEntry['noindex'] ?? false) ? 'noindex' : 'index';
-        $robots .= (is_array($robotsEntry) && ($robotsEntry['nofollow'] ?? false)) ? ', nofollow' : ', follow';
-        $robots .= ', max-image-preview:large';
+        if (!($site['allow_indexing'] ?? false)) {
+            $robots = 'noindex, nofollow';
+        } else {
+            $robots = ($robotsEntry['noindex'] ?? false) ? 'noindex' : 'index';
+            $robots .= (is_array($robotsEntry) && ($robotsEntry['nofollow'] ?? false)) ? ', nofollow' : ', follow';
+            $robots .= ', max-image-preview:large';
+        }
 
         $brandHtml = self::renderBrand($siteName, $logo, $logoAlt);
         $navHtml = self::renderNav($site);

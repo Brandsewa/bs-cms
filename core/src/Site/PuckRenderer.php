@@ -16,6 +16,9 @@ final class PuckRenderer
     /** @var null|callable(string, int, string): list<array<string, mixed>> */
     private $collectionLoader;
 
+    /** @var null|array<string, mixed> */
+    private ?array $contextEntry = null;
+
     /**
      * @param null|callable(string, int, string): list<array<string, mixed>> $collectionLoader
      */
@@ -24,15 +27,24 @@ final class PuckRenderer
         $this->collectionLoader = $collectionLoader;
     }
 
-    /** @param mixed $data PuckData {content:[{type,props}],zones?:array} */
-    public function render($data): string
+    /**
+     * @param mixed $data PuckData {content:[{type,props}],zones?:array}
+     * @param null|array<string, mixed> $contextEntry Optional entry context for DynamicField binding
+     */
+    public function render($data, ?array $contextEntry = null): string
     {
         if (!is_array($data) || !isset($data['content']) || !is_array($data['content'])) {
             return '';
         }
 
-        $zones = isset($data['zones']) && is_array($data['zones']) ? $data['zones'] : [];
-        return $this->renderBlocks($data['content'], $zones);
+        $prev = $this->contextEntry;
+        $this->contextEntry = $contextEntry;
+        try {
+            $zones = isset($data['zones']) && is_array($data['zones']) ? $data['zones'] : [];
+            return $this->renderBlocks($data['content'], $zones);
+        } finally {
+            $this->contextEntry = $prev;
+        }
     }
 
     /**
@@ -99,12 +111,16 @@ final class PuckRenderer
 
                 return "<{$tag}{$id} class=\"bs-{$kind}{$customClass}\"{$styleAttr}>{$childrenHtml}</{$tag}>";
 
+            case 'Heading':
+            case 'RichText':
             case 'Text':
                 $s = is_array($props['settings'] ?? null) ? $props['settings'] : $props;
-                $rawContent = (string) ($s['text'] ?? 'Here goes your text ...');
-                $tag = (string) ($s['tag'] ?? 'p');
+                $defaultText = $type === 'Heading' ? 'I am a heading' : 'Here goes your text ...';
+                $rawContent = (string) ($s['text'] ?? $defaultText);
+                $defaultTag = $type === 'Heading' ? 'h2' : ($type === 'RichText' ? 'div' : 'p');
+                $tag = (string) ($s['tag'] ?? $defaultTag);
                 if (!in_array($tag, ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'span', 'figcaption', 'blockquote'], true)) {
-                    $tag = 'p';
+                    $tag = $defaultTag;
                 }
 
                 $wordsLimit = isset($s['wordsLimit']) && is_numeric($s['wordsLimit']) ? (int) $s['wordsLimit'] : 0;
@@ -120,7 +136,7 @@ final class PuckRenderer
                 $styleAttr = !empty($styles) ? ' style="' . implode(';', $styles) . '"' : '';
                 $customClass = !empty($s['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $s['customClass']) : '';
 
-                $isHtml = (bool) preg_match('/<[a-z][\s\S]*>/i', $rawContent);
+                $isHtml = $type === 'RichText' || (bool) preg_match('/<[a-z][\s\S]*>/i', $rawContent);
                 $escapedContent = $isHtml ? $this->sanitizeHtml($rawContent) : TiptapRenderer::escapeHtml($rawContent);
 
                 if (!empty($s['link'])) {
@@ -132,7 +148,12 @@ final class PuckRenderer
                     $inner = $escapedContent;
                 }
 
-                return "<{$tag}{$id} class=\"bs-text{$customClass}\"{$styleAttr}>{$inner}</{$tag}>";
+                $baseClass = $type === 'Heading' ? 'bs-heading' : ($type === 'RichText' ? 'bs-rich-text' : 'bs-text');
+                $sep = ($type === 'Heading' && !empty($s['separator']) && $s['separator'] !== 'none')
+                    ? ' bs-heading--sep-' . TiptapRenderer::escapeHtml((string) $s['separator'])
+                    : '';
+
+                return "<{$tag}{$id} class=\"{$baseClass}{$sep}{$customClass}\"{$styleAttr}>{$inner}</{$tag}>";
 
             case 'Icon':
                 $s = is_array($props['settings'] ?? null) ? $props['settings'] : $props;
@@ -223,20 +244,86 @@ final class PuckRenderer
                 return "<div{$id} class=\"bs-icon-wrapper{$customClass}\"{$wrapperStyleAttr}>{$inner}</div>";
 
             case 'ImageBlock':
+                $s = is_array($props['settings'] ?? null) ? $props['settings'] : [];
                 $rawSrc = (string) ($props['src'] ?? '');
                 $safeSrc = ($rawSrc !== '' && TiptapRenderer::isSafeUrl($rawSrc))
                     ? TiptapRenderer::escapeHtml($rawSrc)
                     : '';
-                $alt = TiptapRenderer::escapeHtml((string) ($props['alt'] ?? ''));
-                $captionRaw = (string) ($props['caption'] ?? '');
-                $img = $safeSrc !== ''
-                    ? "\n    <img class=\"bs-image__img\" src=\"{$safeSrc}\" alt=\"{$alt}\" loading=\"lazy\" />"
+                $alt = TiptapRenderer::escapeHtml((string) ($s['alt'] ?? $props['alt'] ?? ''));
+                $captionType = (string) ($s['captionType'] ?? '');
+                $captionRaw = $captionType === 'none' ? '' : (string) ($s['caption'] ?? $props['caption'] ?? '');
+                $tag = (($s['tag'] ?? 'figure') === 'div') ? 'div' : 'figure';
+                $loading = (($s['loading'] ?? 'lazy') === 'eager') ? 'eager' : 'lazy';
+                $titleAttr = (!empty($s['showTitle']) && !empty($s['titleAttr']))
+                    ? ' title="' . TiptapRenderer::escapeHtml((string) $s['titleAttr']) . '"'
                     : '';
+
+                $wrapperStyles = [];
+                if (!empty($s['stretch'])) {
+                    $wrapperStyles[] = 'width:100%';
+                }
+                foreach (['margin', 'padding'] as $spKey) {
+                    $sp = is_array($s[$spKey] ?? null) ? $s[$spKey] : [];
+                    $spUnit = (string) ($sp['unit'] ?? 'px');
+                    foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                        if (isset($sp[$side]) && $sp[$side] !== '') {
+                            $wrapperStyles[] = "{$spKey}-{$side}:" . $this->formatUnitValue((string) $sp[$side], $spUnit);
+                        }
+                    }
+                }
+                $wrapperStyleAttr = !empty($wrapperStyles) ? ' style="' . implode(';', $wrapperStyles) . '"' : '';
+
+                $imgStyles = [];
+                $mapProps = [
+                    'aspectRatio' => 'aspect-ratio',
+                    'objectFit' => 'object-fit',
+                    'objectPosition' => 'object-position',
+                    'width' => 'width',
+                    'maxWidth' => 'max-width',
+                    'height' => 'height',
+                    'borderRadius' => 'border-radius',
+                    'opacity' => 'opacity',
+                    'cssFilter' => 'filter',
+                ];
+                foreach ($mapProps as $pk => $cssProp) {
+                    $val = $s[$pk] ?? $props[$pk] ?? '';
+                    if ($pk === 'width' && !empty($s['stretch'])) {
+                        $val = '100%';
+                    }
+                    if ($val !== '') {
+                        $imgStyles[] = $cssProp . ':' . htmlspecialchars((string) $val, ENT_QUOTES);
+                    }
+                }
+                if (!empty($s['boxShadow']) && $s['boxShadow'] !== 'none') {
+                    $imgStyles[] = 'box-shadow:' . htmlspecialchars((string) $s['boxShadow'], ENT_QUOTES);
+                }
+                $imgStyleAttr = !empty($imgStyles) ? ' style="' . implode(';', $imgStyles) . '"' : '';
+
+                $img = $safeSrc !== ''
+                    ? "\n    <img class=\"bs-image__img\" src=\"{$safeSrc}\" alt=\"{$alt}\"{$titleAttr} loading=\"{$loading}\"{$imgStyleAttr} />"
+                    : '';
+
+                $linkType = (string) ($s['linkType'] ?? '');
+                $resolvedLink = '';
+                if ($linkType === 'media') {
+                    $resolvedLink = $safeSrc;
+                } elseif ($linkType === 'url' && !empty($s['linkUrl']) && TiptapRenderer::isSafeUrl((string) $s['linkUrl'])) {
+                    $resolvedLink = TiptapRenderer::escapeHtml((string) $s['linkUrl']);
+                } elseif ($linkType === '' && !empty($props['link']) && TiptapRenderer::isSafeUrl((string) $props['link'])) {
+                    $resolvedLink = TiptapRenderer::escapeHtml((string) $props['link']);
+                }
+
+                if ($img !== '' && $resolvedLink !== '') {
+                    $targetAttr = (($s['linkTarget'] ?? '') === '_blank') ? ' target="_blank" rel="noopener noreferrer"' : '';
+                    $img = "\n    <a href=\"{$resolvedLink}\"{$targetAttr}>{$img}\n    </a>";
+                }
                 $caption = $captionRaw !== ''
                     ? "\n    <figcaption class=\"bs-image__caption\">" . TiptapRenderer::escapeHtml($captionRaw) . '</figcaption>'
                     : '';
+                $customClassRaw = (string) ($s['customClass'] ?? $props['customClass'] ?? '');
+                $imgClass = $customClassRaw !== '' ? ' ' . TiptapRenderer::escapeHtml($customClassRaw) : '';
 
-                return "<figure{$id} class=\"bs-image\">{$img}{$caption}\n  </figure>";
+                return "<{$tag}{$id} class=\"bs-image{$imgClass}\"{$wrapperStyleAttr}>{$img}{$caption}\n  </{$tag}>";
 
             case 'ContactForm':
                 $handle = ($props['formHandle'] ?? '') !== '' ? (string) $props['formHandle'] : 'contact-us';
@@ -309,6 +396,17 @@ final class PuckRenderer
                 }
 
                 return "<section{$id} class=\"bs-collection-loop bs-collection-loop--cols-{$cols}\" data-bs-collection=\"{$esc($collection)}\" data-bs-limit=\"{$limit}\" data-bs-sort=\"{$esc($sort)}\" data-bs-filters=\"{$esc($filters)}\" data-bs-fields=\"{$esc($displayFields)}\" data-bs-search=\"{$enableSearch}\" data-bs-empty=\"{$esc($emptyText)}\">\n  <div class=\"bs-collection-loop__inner\">{$headingHtml}\n    <div class=\"bs-collection-loop__controls\" data-bs-loop-controls=\"\"></div>\n    <div class=\"bs-collection-loop__grid\" data-bs-loop-grid=\"\">{$cardsHtml}\n    </div>\n  </div>\n</section>";
+
+            case 'CustomHtml':
+                $html = (string) ($props['html'] ?? '');
+                $css = trim((string) ($props['css'] ?? ''));
+                $js = trim((string) ($props['js'] ?? ''));
+                $styleTag = $css !== '' ? "<style>\n{$css}\n</style>\n" : '';
+                $scriptTag = $js !== '' ? "\n<script data-bs-custom=\"1\">\n{$js}\n</script>" : '';
+                return "<div{$id} class=\"bs-custom-html\">\n{$styleTag}{$html}{$scriptTag}\n</div>";
+
+            case 'DynamicField':
+                return $this->renderDynamicField($id, $props);
 
             default:
                 // Unknown block type — dropped, matching sanitizePuckData.
@@ -648,5 +746,55 @@ final class PuckRenderer
             libxml_clear_errors();
             libxml_use_internal_errors($prevUseErrors);
         }
+    }
+
+    /**
+     * Render a DynamicField block bound to $this->contextEntry (or fallback text).
+     *
+     * @param array<string, mixed> $props
+     */
+    private function renderDynamicField(string $idAttr, array $props): string
+    {
+        $source = (string) ($props['source'] ?? 'entry.title');
+        $fieldKey = trim((string) ($props['fieldKey'] ?? ''));
+        $tag = (string) ($props['tag'] ?? 'div');
+        $validTags = ['h1', 'h2', 'h3', 'p', 'div', 'span'];
+        if (!in_array($tag, $validTags, true)) {
+            $tag = 'div';
+        }
+        $fallback = (string) ($props['fallback'] ?? '');
+
+        $entry = $this->contextEntry;
+        if ($entry === null) {
+            $text = $fallback !== '' ? $fallback : '{{' . $source . '}}';
+            return "<{$tag}{$idAttr} class=\"bs-dynamic-field\">" . TiptapRenderer::escapeHtml($text) . "</{$tag}>";
+        }
+
+        $data = is_array($entry['data'] ?? null) ? $entry['data'] : [];
+        if ($source === 'entry.body') {
+            $bodyVal = $entry['body'] ?? ($data['body'] ?? null);
+            $bodyHtml = is_array($bodyVal) ? (new TiptapRenderer())->render($bodyVal) : (is_string($bodyVal) ? TiptapRenderer::escapeHtml($bodyVal) : '');
+            if ($bodyHtml === '' && $fallback !== '') {
+                $bodyHtml = '<p>' . TiptapRenderer::escapeHtml($fallback) . '</p>';
+            }
+            return "<div{$idAttr} class=\"bs-dynamic-field bs-dynamic-field--body\">{$bodyHtml}</div>";
+        }
+
+        $val = match ($source) {
+            'entry.title' => (string) ($entry['title'] ?? ''),
+            'entry.summary' => (string) ($entry['summary'] ?? $data['summary'] ?? $entry['excerpt'] ?? $data['excerpt'] ?? ''),
+            'entry.published_at' => !empty($entry['published_at']) ? date('M j, Y', strtotime((string) $entry['published_at'])) : '',
+            'entry.reading_time' => isset($entry['reading_time']) ? ((string) $entry['reading_time'] . ' min read') : '',
+            'entry.author' => (string) ($entry['author_name'] ?? $data['author_name'] ?? ''),
+            'entry.categories' => is_array($entry['categories'] ?? null) ? implode(', ', array_map('strval', $entry['categories'])) : '',
+            'custom' => $fieldKey !== '' ? (string) ($entry[$fieldKey] ?? $data[$fieldKey] ?? '') : '',
+            default => '',
+        };
+
+        if ($val === '') {
+            $val = $fallback;
+        }
+
+        return "<{$tag}{$idAttr} class=\"bs-dynamic-field\">" . TiptapRenderer::escapeHtml($val) . "</{$tag}>";
     }
 }

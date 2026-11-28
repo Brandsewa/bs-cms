@@ -709,7 +709,7 @@ export function EntryEditorRoute({
               </div>
 
               {/* Pages: editable page URL + builder hand-off (no preview) */}
-              {collectionHandle === 'pages' ? (
+              {(collectionHandle === 'pages' || collectionHandle === 'templates') ? (
                 <div className="space-y-1.5 pt-2">
                   <Label htmlFor="page-url-input" className="text-xs font-semibold uppercase tracking-wider text-foreground-lighter">
                     Page URL

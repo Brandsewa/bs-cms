@@ -30,7 +30,7 @@ export const TablePageSkeleton: FC<TablePageSkeletonProps> = ({
   return (
     <PageContainer
       width="full"
-      className="space-y-6"
+      className="space-y-4"
       role="status"
       aria-label={`Loading ${title || 'content'} table`}
       data-testid="table-page-skeleton"
@@ -68,7 +68,7 @@ export const TablePageSkeleton: FC<TablePageSkeletonProps> = ({
       {/* Table Card Skeleton */}
       <Card className="border-border bg-card shadow-xs overflow-hidden">
         {/* Filter / Search Bar Skeleton */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 border-b border-border bg-surface-100/50">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 border-b border-border bg-surface-100/50">
           <div className="flex items-center gap-2">
             <Skeleton className="h-7 w-16 rounded bg-surface-200" />
             <Skeleton className="h-7 w-20 rounded bg-surface-200" />
@@ -97,7 +97,7 @@ export const TablePageSkeleton: FC<TablePageSkeletonProps> = ({
 
           {/* Body Rows */}
           {Array.from({ length: rows }).map((_, r) => (
-            <div key={r} className="flex items-center gap-4 px-4 py-3.5 bg-card">
+            <div key={r} className="flex items-center gap-4 px-3.5 py-2.5 bg-card">
               <Skeleton className="h-4 w-4 rounded-sm bg-surface-200 shrink-0" />
               {Array.from({ length: columns }).map((_, c) => (
                 <Skeleton

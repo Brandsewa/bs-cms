@@ -442,6 +442,9 @@ final class Console
         file_put_contents($storageDir . '/config.php', $content);
         @chmod($storageDir . '/config.php', 0600);
 
+        // Reload configuration into the running Application so schemaSeed() uses the new DB
+        $this->app->getConfig()->loadFile($storageDir . '/config.php');
+
         // 3. Run migrations
         $conn = new Connection($configData['database']);
         $migrator = new Migrator($conn);

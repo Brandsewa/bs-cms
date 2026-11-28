@@ -1,0 +1,78 @@
+{
+    "handle": "templates",
+    "kind": "collection",
+    "label_singular": "Template",
+    "label_plural": "Templates",
+    "description": "Reusable Puck layout templates for archives, single entries, and custom views",
+    "icon": "layout-template",
+    "is_system": true,
+    "has_public_pages": false,
+    "route_pattern": null,
+    "list_route_pattern": null,
+    "features": {
+        "drafts": true,
+        "versions": true,
+        "scheduling": false,
+        "seo": false,
+        "hierarchy": false,
+        "soft_delete": true,
+        "manual_order": false
+    },
+    "title_field": "title",
+    "slug_source": "title",
+    "default_sort": "title",
+    "fields": {
+        "template_type": {
+            "handle": "template_type",
+            "label": "Template Type",
+            "type": "enum",
+            "required": true,
+            "default_value": "archive",
+            "is_filterable": true,
+            "show_in_list": true,
+            "config": {
+                "options": [
+                    "archive",
+                    "single",
+                    "home",
+                    "custom"
+                ]
+            }
+        },
+        "target_collection": {
+            "handle": "target_collection",
+            "label": "Target Collection Handle",
+            "type": "text",
+            "required": false,
+            "is_filterable": true,
+            "show_in_list": true,
+            "config": {
+                "max_length": 64
+            }
+        },
+        "is_active": {
+            "handle": "is_active",
+            "label": "Active Template",
+            "type": "boolean",
+            "required": false,
+            "default_value": true,
+            "is_filterable": true,
+            "show_in_list": true
+        },
+        "summary": {
+            "handle": "summary",
+            "label": "Template Notes",
+            "type": "textarea",
+            "required": false,
+            "config": {
+                "max_length": 500
+            }
+        },
+        "content": {
+            "handle": "content",
+            "label": "Template Layout",
+            "type": "puck",
+            "required": false
+        }
+    }
+}

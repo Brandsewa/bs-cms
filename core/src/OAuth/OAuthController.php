@@ -511,6 +511,7 @@ class OAuthController extends BaseController
         $roleInfo = $this->getAvailableRolesForUser($userId, $userRoles);
         $availableRoles = $roleInfo['available_roles'];
         $defaultRoleId = $roleInfo['default_role_id'];
+        $scopes = $this->parseRequestedScopes((string) ($params['scope'] ?? ''));
 
         // 2. Handle POST authorization consent submission
         if ($isPost) {
@@ -542,6 +543,7 @@ class OAuthController extends BaseController
                 return new Response(302, [
                     'Location' => $location,
                     'Cache-Control' => 'no-store',
+                    'Content-Security-Policy' => $this->buildAuthorizeCsp($redirectUri),
                 ]);
             }
 
@@ -572,6 +574,7 @@ class OAuthController extends BaseController
             }
         } else {
             // Render HTML consent screen
+            $cspNonce = bin2hex(random_bytes(16));
             $html = $this->renderConsentScreen([
                 'client_id' => $clientId,
                 'client_name' => $client['name'],
@@ -584,11 +587,14 @@ class OAuthController extends BaseController
                 'available_roles' => $availableRoles,
                 'default_role_id' => $defaultRoleId,
                 'resource' => $resource,
+                'scopes' => $scopes,
+                'csp_nonce' => $cspNonce,
             ]);
 
             return new Response(200, [
                 'Content-Type' => 'text/html; charset=utf-8',
                 'Cache-Control' => 'no-store',
+                'Content-Security-Policy' => $this->buildAuthorizeCsp($redirectUri, $cspNonce),
             ], $html);
         }
 
@@ -601,8 +607,6 @@ class OAuthController extends BaseController
         $authCodesTable = $this->connection->prefixTable('oauth_authorization_codes');
         $nowUtc = gmdate('Y-m-d H:i:s.v');
         $expiresUtc = gmdate('Y-m-d H:i:s.v', time() + 300); // 5 min expiry
-
-        $scopes = ['mcp:read', 'mcp:write'];
 
         // Create active grant in database
         $clientDbId = $client['id'];
@@ -660,6 +664,7 @@ class OAuthController extends BaseController
         return new Response(302, [
             'Location' => $location,
             'Cache-Control' => 'no-store',
+            'Content-Security-Policy' => $this->buildAuthorizeCsp($redirectUri),
         ]);
     }
 
@@ -799,12 +804,17 @@ class OAuthController extends BaseController
             $updGrant = $this->connection->getPdo()->prepare("UPDATE `{$grantsTable}` SET `last_used_at` = :now WHERE `id` = :id");
             $updGrant->execute(['now' => $nowUtc, 'id' => $grantId]);
 
+            $decodedScopes = json_decode((string) ($authCode['scopes'] ?? ''), true);
+            $scopeStr = is_array($decodedScopes) && !empty($decodedScopes)
+                ? implode(' ', array_map('strval', $decodedScopes))
+                : 'mcp:read mcp:write';
+
             return $this->json([
                 'access_token' => $plainAccessToken,
                 'token_type' => 'Bearer',
                 'expires_in' => 3600,
                 'refresh_token' => $plainRefreshToken,
-                'scope' => 'mcp:read mcp:write',
+                'scope' => $scopeStr,
             ], 200, [
                 'Access-Control-Allow-Origin' => '*',
                 'Cache-Control' => 'no-store',
@@ -1371,6 +1381,21 @@ class OAuthController extends BaseController
         $safeUserId = htmlspecialchars($viewData['user_id'], ENT_QUOTES, 'UTF-8');
         $safeCsrf = htmlspecialchars($viewData['csrf_token'], ENT_QUOTES, 'UTF-8');
         $safeResource = htmlspecialchars((string) ($viewData['resource'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $safeNonce = htmlspecialchars((string) ($viewData['csp_nonce'] ?? ''), ENT_QUOTES, 'UTF-8');
+
+        $scopeDescriptions = [
+            'mcp:read' => 'mcp:read (Read schema, taxonomies, posts)',
+            'mcp:write' => 'mcp:write (Draft and edit content)',
+            'mcp:full' => 'mcp:full (Full MCP tool access within role)',
+        ];
+        /** @var list<string> $requestedScopes */
+        $requestedScopes = is_array($viewData['scopes'] ?? null) ? $viewData['scopes'] : ['mcp:read', 'mcp:write'];
+        $safeScopeValue = htmlspecialchars(implode(' ', $requestedScopes), ENT_QUOTES, 'UTF-8');
+        $scopesHtml = '';
+        foreach ($requestedScopes as $s) {
+            $label = htmlspecialchars($scopeDescriptions[$s] ?? $s, ENT_QUOTES, 'UTF-8');
+            $scopesHtml .= "<span class=\"scope-item\">{$label}</span>\n            ";
+        }
 
         $roleOptionsHtml = '';
         foreach ($viewData['available_roles'] as $r) {
@@ -1437,8 +1462,7 @@ class OAuthController extends BaseController
 
         <div class="scopes-box">
             <span style="color: var(--bs-muted); font-weight: 500;">Requested Scopes:</span><br>
-            <span class="scope-item">mcp:read (Read schema, taxonomies, posts)</span>
-            <span class="scope-item">mcp:write (Draft and edit content)</span>
+            {$scopesHtml}
         </div>
 
         <form method="POST" action="/oauth/authorize">
@@ -1449,6 +1473,7 @@ class OAuthController extends BaseController
             <input type="hidden" name="code_challenge_method" value="S256">
             <input type="hidden" name="state" value="{$safeState}">
             <input type="hidden" name="response_type" value="code">
+            <input type="hidden" name="scope" value="{$safeScopeValue}">
             {$resourceInput}
             <label for="role_id">Act with Role Permissions (Delegated Role):</label>
             <select name="role_id" id="role_id">
@@ -1456,7 +1481,7 @@ class OAuthController extends BaseController
             </select>
 
             <label for="ai_mode">Operational Permission Mode:</label>
-            <select name="ai_mode" id="ai_mode" onchange="toggleFullWarning(this.value)">
+            <select name="ai_mode" id="ai_mode">
                 <option value="draft_only" selected>Draft Only (Safest — Cannot publish or delete)</option>
                 <option value="approval_required">Approval Required (Changes require human approval)</option>
                 <option value="full">Full Operations (Publish and edit within role)</option>
@@ -1481,7 +1506,7 @@ class OAuthController extends BaseController
         </form>
     </div>
 
-    <script>
+    <script nonce="{$safeNonce}">
         function toggleFullWarning(val) {
             var box = document.getElementById('full_warning_box');
             var chk = document.getElementById('confirm_full_mode');
@@ -1494,10 +1519,58 @@ class OAuthController extends BaseController
                 chk.checked = false;
             }
         }
+        var aiModeEl = document.getElementById('ai_mode');
+        if (aiModeEl) {
+            aiModeEl.addEventListener('change', function () {
+                toggleFullWarning(this.value);
+            });
+            toggleFullWarning(aiModeEl.value);
+        }
     </script>
 </body>
 </html>
 HTML;
+    }
+
+    /**
+     * Parse requested OAuth scopes, defaulting to ['mcp:read', 'mcp:write'] when omitted.
+     *
+     * @return list<string>
+     */
+    private function parseRequestedScopes(string $rawScope): array
+    {
+        $supported = ['mcp:read', 'mcp:write', 'mcp:full'];
+        $parts = preg_split('/\s+/', trim($rawScope)) ?: [];
+        $filtered = array_values(array_unique(array_filter(
+            $parts,
+            static fn (string $s): bool => in_array($s, $supported, true)
+        )));
+
+        return !empty($filtered) ? $filtered : ['mcp:read', 'mcp:write'];
+    }
+
+    /**
+     * Build a CSP header for /oauth/authorize that permits the validated redirect_uri origin
+     * in form-action (so 302 redirects after POST /oauth/authorize are not blocked by browsers)
+     * and optionally a per-request script nonce on the consent page.
+     */
+    private function buildAuthorizeCsp(string $redirectUri, ?string $scriptNonce = null): string
+    {
+        $formAction = "'self'";
+        $parsed = parse_url($redirectUri);
+        if (is_array($parsed) && !empty($parsed['scheme']) && !empty($parsed['host'])) {
+            $origin = $parsed['scheme'] . '://' . $parsed['host'];
+            if (!empty($parsed['port'])) {
+                $origin .= ':' . (int) $parsed['port'];
+            }
+            $formAction = "'self' " . $origin;
+        }
+
+        $scriptSrc = ($scriptNonce !== null && $scriptNonce !== '')
+            ? "'nonce-{$scriptNonce}'"
+            : "'self'";
+
+        return "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src {$scriptSrc}; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action {$formAction}; frame-ancestors 'none'";
     }
 
     private function resolveBaseUrl(ServerRequestInterface $request): string
