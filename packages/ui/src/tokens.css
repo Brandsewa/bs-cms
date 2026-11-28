@@ -141,7 +141,7 @@
   --foreground: hsl(0, 0%, 93%);
   --foreground-light: hsl(0, 0%, 82%);
   --foreground-lighter: hsl(0, 0%, 70%);
-  --foreground-muted: hsl(0, 0%, 58%);
+  --foreground-muted: hsl(0, 0%, 64%);
 
   --surface-100: hsl(0, 0%, 13.5%);  /* #222222  rgb(34,34,34) */
   --surface-200: hsl(0, 0%, 17%);    /* #2b2b2b  rgb(43,43,43) */
@@ -153,14 +153,14 @@
   --popover: hsl(0, 0%, 13.5%);
   --popover-foreground: hsl(0, 0%, 93%);
 
-  --primary: hsl(217, 91%, 60%);
+  --primary: hsl(217, 91%, 64%);
   --primary-foreground: hsl(0, 0%, 9%);
 
   --secondary: hsl(0, 0%, 15%);
   --secondary-foreground: hsl(0, 0%, 93%);
 
   --muted: hsl(0, 0%, 15%);
-  --muted-foreground: hsl(0, 0%, 58%);
+  --muted-foreground: hsl(0, 0%, 64%);
 
   --accent: hsl(0, 0%, 15%);
   --accent-foreground: hsl(0, 0%, 93%);

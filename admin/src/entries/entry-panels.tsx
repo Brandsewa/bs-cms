@@ -1211,13 +1211,11 @@ export function CustomFieldsPanel({ fields, values, onChange }: CustomFieldsPane
                 />
               ) : f.type === 'date' ? (
                 <DatePicker
-                  aria-label={f.label}
                   value={parseDateValue(value)}
                   onChange={(d) => onChange(f.handle, d ? formatDateOnly(d) : null)}
                 />
               ) : f.type === 'datetime' ? (
                 <DateTimePicker
-                  aria-label={f.label}
                   value={parseDateValue(value)}
                   onChange={(d) => onChange(f.handle, d ? d.toISOString() : null)}
                 />

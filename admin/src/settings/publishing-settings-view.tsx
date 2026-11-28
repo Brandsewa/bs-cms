@@ -150,6 +150,17 @@ export const PublishingSettingsView: FC = () => {
     }
   };
 
+  const loadDeployments = async () => {
+    try {
+      const depRes = await apiClient.request<Deployment[]>('GET', '/deployments');
+      if (depRes.ok && Array.isArray(depRes.data)) {
+        setDeployments(depRes.data);
+      }
+    } catch {
+      // Non-fatal deployments refresh
+    }
+  };
+
   const handleDeployNow = async () => {
     setDeploying(true);
     try {
@@ -158,7 +169,7 @@ export const PublishingSettingsView: FC = () => {
       });
       if (res.ok) {
         successToast('Deployment triggered successfully.');
-        loadData();
+        await loadDeployments();
       } else {
         problemToast(res.problem, { fallbackMessage: 'Failed to trigger deployment' });
       }

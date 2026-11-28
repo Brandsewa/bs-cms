@@ -348,14 +348,38 @@ final class PluginManagerAndFormsTest extends TestCase
 
         // 4. Hook priority ordering via custom registered plugin
         $customPlugin = new class () implements PluginInterface {
-            public function getHandle(): string { return 'custom-hooks'; }
-            public function getName(): string { return 'Custom Hooks'; }
-            public function getVersion(): string { return '1.0.0'; }
-            public function getDescription(): string { return 'Test hooks'; }
-            public function getAuthor(): string { return 'Test'; }
-            public function getCategory(): string { return 'Test'; }
-            public function getIcon(): string { return 'puzzle'; }
-            public function getDefaultConfig(): array { return ['suffix' => '!']; }
+            public function getHandle(): string
+            {
+                return 'custom-hooks';
+            }
+            public function getName(): string
+            {
+                return 'Custom Hooks';
+            }
+            public function getVersion(): string
+            {
+                return '1.0.0';
+            }
+            public function getDescription(): string
+            {
+                return 'Test hooks';
+            }
+            public function getAuthor(): string
+            {
+                return 'Test';
+            }
+            public function getCategory(): string
+            {
+                return 'Test';
+            }
+            public function getIcon(): string
+            {
+                return 'puzzle';
+            }
+            public function getDefaultConfig(): array
+            {
+                return ['suffix' => '!'];
+            }
             public function boot(PluginContext $context): void
             {
                 $suffix = (string) $context->getConfig('suffix', '');

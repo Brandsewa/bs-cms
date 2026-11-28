@@ -138,7 +138,9 @@ final class PuckRenderer
                 $s = is_array($props['settings'] ?? null) ? $props['settings'] : $props;
                 $iconName = strtolower((string) ($s['icon'] ?? 'star'));
                 $size = isset($s['size']) ? (int) preg_replace('/[^0-9]/', '', (string) $s['size']) : 32;
-                if ($size <= 0) { $size = 32; }
+                if ($size <= 0) {
+                    $size = 32;
+                }
                 $color = !empty($s['color']) ? htmlspecialchars((string) $s['color'], ENT_QUOTES) : 'currentColor';
                 $strokeWidth = isset($s['strokeWidth']) ? (float) $s['strokeWidth'] : 2.0;
 
@@ -154,25 +156,53 @@ final class PuckRenderer
 
                 $m = is_array($s['margin'] ?? null) ? $s['margin'] : [];
                 $mUnit = (string) ($m['unit'] ?? 'px');
-                if (isset($m['top']) && $m['top'] !== '') { $wrapperStyles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit); }
-                if (isset($m['right']) && $m['right'] !== '') { $wrapperStyles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit); }
-                if (isset($m['bottom']) && $m['bottom'] !== '') { $wrapperStyles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit); }
-                if (isset($m['left']) && $m['left'] !== '') { $wrapperStyles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit); }
+                if (isset($m['top']) && $m['top'] !== '') {
+                    $wrapperStyles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit);
+                }
+                if (isset($m['right']) && $m['right'] !== '') {
+                    $wrapperStyles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit);
+                }
+                if (isset($m['bottom']) && $m['bottom'] !== '') {
+                    $wrapperStyles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit);
+                }
+                if (isset($m['left']) && $m['left'] !== '') {
+                    $wrapperStyles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit);
+                }
 
                 $badgeStyles = ['display:inline-flex', 'align-items:center', 'justify-content:center', 'box-sizing:border-box', 'line-height:0'];
                 $p = is_array($s['padding'] ?? null) ? $s['padding'] : [];
                 $pUnit = (string) ($p['unit'] ?? 'px');
-                if (isset($p['top']) && $p['top'] !== '') { $badgeStyles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit); }
-                if (isset($p['right']) && $p['right'] !== '') { $badgeStyles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit); }
-                if (isset($p['bottom']) && $p['bottom'] !== '') { $badgeStyles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit); }
-                if (isset($p['left']) && $p['left'] !== '') { $badgeStyles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit); }
+                if (isset($p['top']) && $p['top'] !== '') {
+                    $badgeStyles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit);
+                }
+                if (isset($p['right']) && $p['right'] !== '') {
+                    $badgeStyles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit);
+                }
+                if (isset($p['bottom']) && $p['bottom'] !== '') {
+                    $badgeStyles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit);
+                }
+                if (isset($p['left']) && $p['left'] !== '') {
+                    $badgeStyles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit);
+                }
 
-                if (!empty($s['backgroundColor'])) { $badgeStyles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES); }
-                if (!empty($s['borderRadius'])) { $badgeStyles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES); }
-                if (!empty($s['borderWidth'])) { $badgeStyles[] = 'border-width:' . htmlspecialchars((string) $s['borderWidth'], ENT_QUOTES); }
-                if (!empty($s['borderStyle']) && $s['borderStyle'] !== 'none') { $badgeStyles[] = 'border-style:' . htmlspecialchars((string) $s['borderStyle'], ENT_QUOTES); }
-                if (!empty($s['borderColor'])) { $badgeStyles[] = 'border-color:' . htmlspecialchars((string) $s['borderColor'], ENT_QUOTES); }
-                if (!empty($s['boxShadow']) && $s['boxShadow'] !== 'none') { $badgeStyles[] = 'box-shadow:' . htmlspecialchars((string) $s['boxShadow'], ENT_QUOTES); }
+                if (!empty($s['backgroundColor'])) {
+                    $badgeStyles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES);
+                }
+                if (!empty($s['borderRadius'])) {
+                    $badgeStyles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES);
+                }
+                if (!empty($s['borderWidth'])) {
+                    $badgeStyles[] = 'border-width:' . htmlspecialchars((string) $s['borderWidth'], ENT_QUOTES);
+                }
+                if (!empty($s['borderStyle']) && $s['borderStyle'] !== 'none') {
+                    $badgeStyles[] = 'border-style:' . htmlspecialchars((string) $s['borderStyle'], ENT_QUOTES);
+                }
+                if (!empty($s['borderColor'])) {
+                    $badgeStyles[] = 'border-color:' . htmlspecialchars((string) $s['borderColor'], ENT_QUOTES);
+                }
+                if (!empty($s['boxShadow']) && $s['boxShadow'] !== 'none') {
+                    $badgeStyles[] = 'box-shadow:' . htmlspecialchars((string) $s['boxShadow'], ENT_QUOTES);
+                }
 
                 $wrapperStyleAttr = ' style="' . implode(';', $wrapperStyles) . '"';
                 $badgeStyleAttr = ' style="' . implode(';', $badgeStyles) . '"';
@@ -331,10 +361,18 @@ final class PuckRenderer
         // Margin
         $m = is_array($s['margin'] ?? null) ? $s['margin'] : [];
         $mUnit = (string) ($m['unit'] ?? 'px');
-        if (isset($m['top']) && $m['top'] !== '') { $styles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit); }
-        if (isset($m['right']) && $m['right'] !== '') { $styles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit); }
-        if (isset($m['bottom']) && $m['bottom'] !== '') { $styles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit); }
-        if (isset($m['left']) && $m['left'] !== '') { $styles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit); }
+        if (isset($m['top']) && $m['top'] !== '') {
+            $styles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit);
+        }
+        if (isset($m['right']) && $m['right'] !== '') {
+            $styles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit);
+        }
+        if (isset($m['bottom']) && $m['bottom'] !== '') {
+            $styles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit);
+        }
+        if (isset($m['left']) && $m['left'] !== '') {
+            $styles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit);
+        }
 
         if ($kind === 'container' && empty($m['left']) && empty($m['right'])) {
             $styles[] = 'margin-left:auto';
@@ -344,10 +382,18 @@ final class PuckRenderer
         // Padding
         $p = is_array($s['padding'] ?? null) ? $s['padding'] : [];
         $pUnit = (string) ($p['unit'] ?? 'px');
-        if (isset($p['top']) && $p['top'] !== '') { $styles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit); }
-        if (isset($p['right']) && $p['right'] !== '') { $styles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit); }
-        if (isset($p['bottom']) && $p['bottom'] !== '') { $styles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit); }
-        if (isset($p['left']) && $p['left'] !== '') { $styles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit); }
+        if (isset($p['top']) && $p['top'] !== '') {
+            $styles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit);
+        }
+        if (isset($p['right']) && $p['right'] !== '') {
+            $styles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit);
+        }
+        if (isset($p['bottom']) && $p['bottom'] !== '') {
+            $styles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit);
+        }
+        if (isset($p['left']) && $p['left'] !== '') {
+            $styles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit);
+        }
 
         // Sizing
         if (!empty($s['width'])) {
@@ -362,13 +408,23 @@ final class PuckRenderer
             $styles[] = 'max-width:1200px';
         }
 
-        if (!empty($s['minWidth'])) { $styles[] = 'min-width:' . htmlspecialchars((string) $s['minWidth'], ENT_QUOTES); }
-        if (!empty($s['height'])) { $styles[] = 'height:' . htmlspecialchars((string) $s['height'], ENT_QUOTES); }
-        if (!empty($s['minHeight'])) { $styles[] = 'min-height:' . htmlspecialchars((string) $s['minHeight'], ENT_QUOTES); }
-        if (!empty($s['overflow'])) { $styles[] = 'overflow:' . htmlspecialchars((string) $s['overflow'], ENT_QUOTES); }
+        if (!empty($s['minWidth'])) {
+            $styles[] = 'min-width:' . htmlspecialchars((string) $s['minWidth'], ENT_QUOTES);
+        }
+        if (!empty($s['height'])) {
+            $styles[] = 'height:' . htmlspecialchars((string) $s['height'], ENT_QUOTES);
+        }
+        if (!empty($s['minHeight'])) {
+            $styles[] = 'min-height:' . htmlspecialchars((string) $s['minHeight'], ENT_QUOTES);
+        }
+        if (!empty($s['overflow'])) {
+            $styles[] = 'overflow:' . htmlspecialchars((string) $s['overflow'], ENT_QUOTES);
+        }
 
         // Background
-        if (!empty($s['backgroundColor'])) { $styles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES); }
+        if (!empty($s['backgroundColor'])) {
+            $styles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES);
+        }
         if (!empty($s['backgroundImage'])) {
             $bg = trim((string) $s['backgroundImage']);
             if (str_starts_with($bg, 'http') || str_starts_with($bg, '/') || str_starts_with($bg, './')) {
@@ -377,20 +433,40 @@ final class PuckRenderer
                 $styles[] = 'background-image:' . htmlspecialchars($bg, ENT_QUOTES);
             }
         }
-        if (!empty($s['backgroundSize'])) { $styles[] = 'background-size:' . htmlspecialchars((string) $s['backgroundSize'], ENT_QUOTES); }
-        if (!empty($s['backgroundPosition'])) { $styles[] = 'background-position:' . htmlspecialchars((string) $s['backgroundPosition'], ENT_QUOTES); }
-        if (!empty($s['backgroundRepeat'])) { $styles[] = 'background-repeat:' . htmlspecialchars((string) $s['backgroundRepeat'], ENT_QUOTES); }
+        if (!empty($s['backgroundSize'])) {
+            $styles[] = 'background-size:' . htmlspecialchars((string) $s['backgroundSize'], ENT_QUOTES);
+        }
+        if (!empty($s['backgroundPosition'])) {
+            $styles[] = 'background-position:' . htmlspecialchars((string) $s['backgroundPosition'], ENT_QUOTES);
+        }
+        if (!empty($s['backgroundRepeat'])) {
+            $styles[] = 'background-repeat:' . htmlspecialchars((string) $s['backgroundRepeat'], ENT_QUOTES);
+        }
 
         // Border & Shadow
-        if (!empty($s['borderWidth'])) { $styles[] = 'border-width:' . htmlspecialchars((string) $s['borderWidth'], ENT_QUOTES); }
-        if (!empty($s['borderStyle']) && $s['borderStyle'] !== 'none') { $styles[] = 'border-style:' . htmlspecialchars((string) $s['borderStyle'], ENT_QUOTES); }
-        if (!empty($s['borderColor'])) { $styles[] = 'border-color:' . htmlspecialchars((string) $s['borderColor'], ENT_QUOTES); }
-        if (!empty($s['borderRadius'])) { $styles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES); }
-        if (!empty($s['boxShadow']) && $s['boxShadow'] !== 'none') { $styles[] = 'box-shadow:' . htmlspecialchars((string) $s['boxShadow'], ENT_QUOTES); }
+        if (!empty($s['borderWidth'])) {
+            $styles[] = 'border-width:' . htmlspecialchars((string) $s['borderWidth'], ENT_QUOTES);
+        }
+        if (!empty($s['borderStyle']) && $s['borderStyle'] !== 'none') {
+            $styles[] = 'border-style:' . htmlspecialchars((string) $s['borderStyle'], ENT_QUOTES);
+        }
+        if (!empty($s['borderColor'])) {
+            $styles[] = 'border-color:' . htmlspecialchars((string) $s['borderColor'], ENT_QUOTES);
+        }
+        if (!empty($s['borderRadius'])) {
+            $styles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES);
+        }
+        if (!empty($s['boxShadow']) && $s['boxShadow'] !== 'none') {
+            $styles[] = 'box-shadow:' . htmlspecialchars((string) $s['boxShadow'], ENT_QUOTES);
+        }
 
         // Typography
-        if (!empty($s['color'])) { $styles[] = 'color:' . htmlspecialchars((string) $s['color'], ENT_QUOTES); }
-        if (!empty($s['textAlign'])) { $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES); }
+        if (!empty($s['color'])) {
+            $styles[] = 'color:' . htmlspecialchars((string) $s['color'], ENT_QUOTES);
+        }
+        if (!empty($s['textAlign'])) {
+            $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES);
+        }
 
         return $styles;
     }
@@ -404,27 +480,61 @@ final class PuckRenderer
         $styles = [];
         $m = is_array($s['margin'] ?? null) ? $s['margin'] : [];
         $mUnit = (string) ($m['unit'] ?? 'px');
-        if (isset($m['top']) && $m['top'] !== '') { $styles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit); }
-        if (isset($m['right']) && $m['right'] !== '') { $styles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit); }
-        if (isset($m['bottom']) && $m['bottom'] !== '') { $styles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit); }
-        if (isset($m['left']) && $m['left'] !== '') { $styles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit); }
+        if (isset($m['top']) && $m['top'] !== '') {
+            $styles[] = 'margin-top:' . $this->formatUnitValue((string) $m['top'], $mUnit);
+        }
+        if (isset($m['right']) && $m['right'] !== '') {
+            $styles[] = 'margin-right:' . $this->formatUnitValue((string) $m['right'], $mUnit);
+        }
+        if (isset($m['bottom']) && $m['bottom'] !== '') {
+            $styles[] = 'margin-bottom:' . $this->formatUnitValue((string) $m['bottom'], $mUnit);
+        }
+        if (isset($m['left']) && $m['left'] !== '') {
+            $styles[] = 'margin-left:' . $this->formatUnitValue((string) $m['left'], $mUnit);
+        }
 
         $p = is_array($s['padding'] ?? null) ? $s['padding'] : [];
         $pUnit = (string) ($p['unit'] ?? 'px');
-        if (isset($p['top']) && $p['top'] !== '') { $styles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit); }
-        if (isset($p['right']) && $p['right'] !== '') { $styles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit); }
-        if (isset($p['bottom']) && $p['bottom'] !== '') { $styles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit); }
-        if (isset($p['left']) && $p['left'] !== '') { $styles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit); }
+        if (isset($p['top']) && $p['top'] !== '') {
+            $styles[] = 'padding-top:' . $this->formatUnitValue((string) $p['top'], $pUnit);
+        }
+        if (isset($p['right']) && $p['right'] !== '') {
+            $styles[] = 'padding-right:' . $this->formatUnitValue((string) $p['right'], $pUnit);
+        }
+        if (isset($p['bottom']) && $p['bottom'] !== '') {
+            $styles[] = 'padding-bottom:' . $this->formatUnitValue((string) $p['bottom'], $pUnit);
+        }
+        if (isset($p['left']) && $p['left'] !== '') {
+            $styles[] = 'padding-left:' . $this->formatUnitValue((string) $p['left'], $pUnit);
+        }
 
-        if (!empty($s['color'])) { $styles[] = 'color:' . htmlspecialchars((string) $s['color'], ENT_QUOTES); }
-        if (!empty($s['fontFamily'])) { $styles[] = 'font-family:' . htmlspecialchars((string) $s['fontFamily'], ENT_QUOTES); }
-        if (!empty($s['fontSize'])) { $styles[] = 'font-size:' . htmlspecialchars((string) $s['fontSize'], ENT_QUOTES); }
-        if (!empty($s['fontWeight'])) { $styles[] = 'font-weight:' . htmlspecialchars((string) $s['fontWeight'], ENT_QUOTES); }
-        if (!empty($s['lineHeight'])) { $styles[] = 'line-height:' . htmlspecialchars((string) $s['lineHeight'], ENT_QUOTES); }
-        if (!empty($s['letterSpacing'])) { $styles[] = 'letter-spacing:' . htmlspecialchars((string) $s['letterSpacing'], ENT_QUOTES); }
-        if (!empty($s['textAlign'])) { $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES); }
-        if (!empty($s['backgroundColor'])) { $styles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES); }
-        if (!empty($s['borderRadius'])) { $styles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES); }
+        if (!empty($s['color'])) {
+            $styles[] = 'color:' . htmlspecialchars((string) $s['color'], ENT_QUOTES);
+        }
+        if (!empty($s['fontFamily'])) {
+            $styles[] = 'font-family:' . htmlspecialchars((string) $s['fontFamily'], ENT_QUOTES);
+        }
+        if (!empty($s['fontSize'])) {
+            $styles[] = 'font-size:' . htmlspecialchars((string) $s['fontSize'], ENT_QUOTES);
+        }
+        if (!empty($s['fontWeight'])) {
+            $styles[] = 'font-weight:' . htmlspecialchars((string) $s['fontWeight'], ENT_QUOTES);
+        }
+        if (!empty($s['lineHeight'])) {
+            $styles[] = 'line-height:' . htmlspecialchars((string) $s['lineHeight'], ENT_QUOTES);
+        }
+        if (!empty($s['letterSpacing'])) {
+            $styles[] = 'letter-spacing:' . htmlspecialchars((string) $s['letterSpacing'], ENT_QUOTES);
+        }
+        if (!empty($s['textAlign'])) {
+            $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES);
+        }
+        if (!empty($s['backgroundColor'])) {
+            $styles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES);
+        }
+        if (!empty($s['borderRadius'])) {
+            $styles[] = 'border-radius:' . htmlspecialchars((string) $s['borderRadius'], ENT_QUOTES);
+        }
 
         return $styles;
     }

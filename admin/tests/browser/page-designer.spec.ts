@@ -21,8 +21,11 @@ const PAGE_ENTRY = {
     root: {},
     content: [
       {
-        type: 'Hero',
-        props: { id: 'Hero-1', heading: 'Designer Hero Heading', text: 'Designer hero subtext' },
+        type: 'Text',
+        props: {
+          id: 'Text-1',
+          settings: { text: 'Designer Hero Heading', tag: 'h1' },
+        },
       },
     ],
   },
@@ -137,7 +140,7 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
 
     // Saved content renders on the canvas; no dirty badge yet.
     const editor = page.locator('[data-testid="puck-page-editor"]');
-    await expect(editor.locator('.bs-hero__heading')).toHaveText('Designer Hero Heading');
+    await expect(editor.locator('.bs-text').first()).toHaveText('Designer Hero Heading');
     await expect(header.getByText('Unsaved changes')).toHaveCount(0);
 
     // Preview opens a window synchronously and navigates it to the static
@@ -152,11 +155,11 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
     await page.goto(`${ADMIN_URL}/design/pages/${PAGE_ID}`);
     const header = page.getByTestId('designer-header');
     const editor = page.locator('[data-testid="puck-page-editor"]');
-    await expect(editor.locator('.bs-hero__heading')).toBeVisible();
+    await expect(editor.locator('.bs-text').first()).toBeVisible();
 
-    // Drag "Rich text" from the drawer onto the root dropzone (dnd-kit needs
+    // Drag "Text" from the drawer onto the root dropzone (dnd-kit needs
     // real pointer movement — click-to-add is not supported on drawer items).
-    const item = page.getByText('Rich text', { exact: true }).first();
+    const item = page.getByText('Text', { exact: true }).first();
     const itemBox = await item.boundingBox();
     const dropBox = await editor.locator('[data-testid="dropzone:root:default-zone"]').boundingBox();
     expect(itemBox).toBeTruthy();
@@ -166,7 +169,7 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
     await page.mouse.move(dropBox!.x + dropBox!.width / 2, dropBox!.y + 30, { steps: 12 });
     await page.mouse.move(dropBox!.x + dropBox!.width / 2, dropBox!.y + Math.min(80, dropBox!.height / 2), { steps: 6 });
     await page.mouse.up();
-    await expect(editor.locator('.bs-richtext')).toHaveCount(1);
+    await expect(editor.locator('.bs-text')).toHaveCount(2);
     await expect(header.getByText('Unsaved changes')).toBeVisible();
 
     // Save as Draft: content goes as-is, status drops back to draft.
@@ -174,8 +177,7 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
     await expect.poll(() => capturedPayload).toBeTruthy();
     expect(capturedPayload.status).toBe('draft');
     const types = capturedPayload.content.content.map((c: any) => c.type);
-    expect(types).toContain('Hero');
-    expect(types).toContain('RichText');
+    expect(types.filter((t: string) => t === 'Text')).toHaveLength(2);
     await expect(header.getByText('Unsaved changes')).toHaveCount(0);
   });
 
@@ -208,7 +210,7 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
     await page.goto(`${ADMIN_URL}/design/pages/${PAGE_ID}`);
     const header = page.getByTestId('designer-header');
     const editor = page.locator('[data-testid="puck-page-editor"]');
-    await expect(editor.locator('.bs-hero__heading')).toBeVisible();
+    await expect(editor.locator('.bs-text').first()).toBeVisible();
 
     captureStatus = 409;
     await header.getByTestId('designer-save-draft').click();
@@ -218,17 +220,17 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
     captureStatus = 200;
     await conflict.getByRole('button', { name: /discard & reload/i }).click();
     await expect(page.getByTestId('designer-conflict')).toHaveCount(0);
-    await expect(editor.locator('.bs-hero__heading')).toHaveText('Designer Hero Heading');
+    await expect(editor.locator('.bs-text').first()).toHaveText('Designer Hero Heading');
   });
 
   test('Exit with unsaved changes asks, then returns without saving', async ({ page }) => {
     await page.goto(`${ADMIN_URL}/design/pages/${PAGE_ID}`);
     const header = page.getByTestId('designer-header');
     const editor = page.locator('[data-testid="puck-page-editor"]');
-    await expect(editor.locator('.bs-hero__heading')).toBeVisible();
+    await expect(editor.locator('.bs-text').first()).toBeVisible();
 
     // Make the session dirty via a drag-add.
-    const item = page.getByText('Spacer', { exact: true }).first();
+    const item = page.getByText('Icon', { exact: true }).first();
     const itemBox = await item.boundingBox();
     const dropBox = await editor.locator('[data-testid="dropzone:root:default-zone"]').boundingBox();
     await page.mouse.move(itemBox!.x + itemBox!.width / 2, itemBox!.y + itemBox!.height / 2);

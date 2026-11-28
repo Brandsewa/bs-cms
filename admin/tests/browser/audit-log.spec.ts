@@ -183,6 +183,8 @@ test.describe('Audit Log Admin Screen', () => {
     await page.evaluate(() => {
       document.documentElement.classList.add('dark');
     });
+    // Allow CSS color transitions to settle before axe samples computed colors
+    await page.waitForTimeout(200);
 
     // Dark mode accessibility
     axeResults = await new AxeBuilder({ page })
