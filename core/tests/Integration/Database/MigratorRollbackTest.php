@@ -159,6 +159,8 @@ final class MigratorRollbackTest extends TestCase
 
         $rolledBack = $migrator->rollback();
         $this->assertSame([
+            'core:202611280014_expand_fulltext_search_indexes',
+            'core:202611040013_add_performance_indexes',
             'core:202610310012_replace_pages_blocks_with_puck_content',
             'core:202610310011_create_plugins_and_forms_tables',
             'core:202610220010_update_pages_blocks_field_type_to_blocks',
@@ -189,6 +191,8 @@ final class MigratorRollbackTest extends TestCase
             'core:202610220010_update_pages_blocks_field_type_to_blocks',
             'core:202610310011_create_plugins_and_forms_tables',
             'core:202610310012_replace_pages_blocks_with_puck_content',
+            'core:202611040013_add_performance_indexes',
+            'core:202611280014_expand_fulltext_search_indexes',
         ], $again);
         $this->assertSame($expected, $this->tables());
     }
@@ -200,6 +204,8 @@ final class MigratorRollbackTest extends TestCase
 
         $preview = $migrator->rollback(1, true);
         $this->assertSame([
+            '[DRY-RUN] rollback core:202611280014_expand_fulltext_search_indexes',
+            '[DRY-RUN] rollback core:202611040013_add_performance_indexes',
             '[DRY-RUN] rollback core:202610310012_replace_pages_blocks_with_puck_content',
             '[DRY-RUN] rollback core:202610310011_create_plugins_and_forms_tables',
             '[DRY-RUN] rollback core:202610220010_update_pages_blocks_field_type_to_blocks',
@@ -214,7 +220,7 @@ final class MigratorRollbackTest extends TestCase
             '[DRY-RUN] rollback core:202610170001_create_core_tables',
         ], $preview);
         $this->assertContains('rb_settings', $this->tables());
-        $this->assertCount(12, $migrator->getAppliedMigrations());
+        $this->assertCount(14, $migrator->getAppliedMigrations());
     }
 
     public function testRollbackWithNothingAppliedReturnsEmptyList(): void
@@ -250,6 +256,8 @@ final class MigratorRollbackTest extends TestCase
         $this->assertSame([
             'plugin:test1:202610180002_create_beta_items',
             'plugin:test1:202610180001_create_alpha_items',
+            'core:202611280014_expand_fulltext_search_indexes',
+            'core:202611040013_add_performance_indexes',
             'core:202610310012_replace_pages_blocks_with_puck_content',
             'core:202610310011_create_plugins_and_forms_tables',
             'core:202610220010_update_pages_blocks_field_type_to_blocks',
@@ -282,7 +290,7 @@ final class MigratorRollbackTest extends TestCase
         }
 
         $this->assertContains('rb_settings', $this->tables());
-        $this->assertCount(12, $migrator->getAppliedMigrations());
+        $this->assertCount(14, $migrator->getAppliedMigrations());
     }
 
 

@@ -304,15 +304,17 @@ final class ContentRestApiIntegrationTest extends TestCase
         $res200 = $this->collectionsController->update($confirmReq, ['handle' => 'categories']);
         $this->assertSame(200, $res200->getStatusCode());
 
-        // 4. Delete collection requires confirmation
-        $delReq = $this->makeRequest('DELETE', '/api/v1/collections/categories', $this->ownerActor);
+        // 4. Delete collection requires confirmation (and active step-up session)
+        $stepUpSession = ['mfa_passed_at' => gmdate('Y-m-d H:i:s')];
+        $delReq = $this->makeRequest('DELETE', '/api/v1/collections/categories', $this->ownerActor)
+            ->withAttribute('session', $stepUpSession);
         $del409 = $this->collectionsController->delete($delReq, ['handle' => 'categories']);
         $this->assertSame(409, $del409->getStatusCode());
         $delToken = json_decode((string) $del409->getBody(), true)['confirm_token'];
 
         $delConfirmReq = $this->makeRequest('DELETE', '/api/v1/collections/categories', $this->ownerActor, [
             'confirm_token' => $delToken,
-        ]);
+        ])->withAttribute('session', $stepUpSession);
         $del200 = $this->collectionsController->delete($delConfirmReq, ['handle' => 'categories']);
         $this->assertSame(200, $del200->getStatusCode(), (string) $del200->getBody());
         $this->assertFalse($this->collectionRegistry->has('categories'));
@@ -489,8 +491,9 @@ final class ContentRestApiIntegrationTest extends TestCase
         $changes = json_decode((string) $changesRes->getBody(), true);
         $this->assertNotEmpty($changes);
 
-        // 3. Apply change
-        $applyReq = $this->makeRequest('POST', "/api/v1/schema/apply/{$changeId}", $this->ownerActor);
+        // 3. Apply change (requires step-up session)
+        $applyReq = $this->makeRequest('POST', "/api/v1/schema/apply/{$changeId}", $this->ownerActor)
+            ->withAttribute('session', ['mfa_passed_at' => gmdate('Y-m-d H:i:s')]);
         $applyRes = $this->collectionsController->applyChange($applyReq, ['change_id' => $changeId]);
         $this->assertSame(200, $applyRes->getStatusCode());
         $applyData = json_decode((string) $applyRes->getBody(), true);

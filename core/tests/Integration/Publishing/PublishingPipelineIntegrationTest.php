@@ -426,6 +426,7 @@ final class PublishingPipelineIntegrationTest extends TestCase
         // Set target to manual so no external network call is attempted
         $this->publishingSettings->update([
             'target_type' => 'manual',
+            'enabled' => true,
             'debounce_window' => 10,
         ], $this->ownerActor->id);
 

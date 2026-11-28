@@ -1033,18 +1033,32 @@ if (!str_contains($resSortNonSortable['body'], 'is not sortable')) {
 }
 passTest("14d. Sort on non-sortable field validated with 422 problem details listing sortable fields");
 
-// Clean up created collection
-$resDelCol = httpRequest('DELETE', "{$baseUrl}/api/v1/collections/campaigns", [
+// Clean up created collection (API token blocked by step-up -> 403; interactive step-up session -> 409 -> 200)
+$resDelColToken = httpRequest('DELETE', "{$baseUrl}/api/v1/collections/campaigns", [
     'Authorization' => "Bearer {$adminToken}",
 ]);
+if ($resDelColToken['status'] !== 403) {
+    failTest("DELETE collection via API token expected 403 (step-up required), got {$resDelColToken['status']}");
+}
+$colDelSess = (new \BsCms\Auth\SessionManager($connection))->create($userId, null, null, false);
+$colDelHeaders = [
+    'Cookie' => "{$cookieName}={$colDelSess['token']}",
+    'X-CSRF-Token' => $colDelSess['csrf_token'],
+    'Origin' => $originHeader,
+    'Content-Type' => 'application/json',
+];
+$resColStepUp = httpRequest('POST', "{$baseUrl}/api/v1/auth/step-up", $colDelHeaders, [
+    'password' => $testPass,
+]);
+if ($resColStepUp['status'] !== 200) {
+    failTest("Step-up before DELETE collection expected 200, got {$resColStepUp['status']}: {$resColStepUp['body']}");
+}
+$resDelCol = httpRequest('DELETE', "{$baseUrl}/api/v1/collections/campaigns", $colDelHeaders);
 if ($resDelCol['status'] !== 409) {
     failTest("DELETE collection without confirm token expected 409, got {$resDelCol['status']}");
 }
 $confirmToken = (string) ($resDelCol['json']['confirm_token'] ?? '');
-$resDelColConfirmed = httpRequest('DELETE', "{$baseUrl}/api/v1/collections/campaigns", [
-    'Authorization' => "Bearer {$adminToken}",
-    'Content-Type' => 'application/json',
-], [
+$resDelColConfirmed = httpRequest('DELETE', "{$baseUrl}/api/v1/collections/campaigns", $colDelHeaders, [
     'confirm_token' => $confirmToken,
 ]);
 if ($resDelColConfirmed['status'] !== 200) {

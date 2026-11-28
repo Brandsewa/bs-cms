@@ -41,6 +41,7 @@ final class McpHttpIntegrationTest extends TestCase
     private PDO $adminPdo;
     private string $dbName = '';
     private PasswordHasher $hasher;
+    private ApiTokenService $apiTokenService;
 
     protected function setUp(): void
     {
@@ -125,7 +126,8 @@ final class McpHttpIntegrationTest extends TestCase
         }
 
         $oauthController = new OAuthController($this->connection, $this->hasher, $auditLogger, $authorizer, $config);
-        $mcpController = new McpController($this->connection, $oauthController, null);
+        $this->apiTokenService = new ApiTokenService($this->connection, $auditLogger);
+        $mcpController = new McpController($this->connection, $oauthController, $this->apiTokenService);
 
         $routes = new RouteCollection();
         $routes->get('/mcp', [$mcpController, 'handleGet']);
@@ -426,8 +428,14 @@ final class McpHttpIntegrationTest extends TestCase
 
     public function testProtocolVersionNegotiationAndSessionTracking(): void
     {
+        $issued = $this->apiTokenService->create(
+            userId: 'usr_admin',
+            name: 'Version Negotiation Token',
+            roleId: SystemRoles::ROLE_OWNER,
+            scopes: ['mcp:read', 'mcp:write'],
+        );
         $headers = [
-            'Authorization' => 'Bearer bs_tok_test_version_negotiation',
+            'Authorization' => 'Bearer ' . $issued['token'],
             'Content-Type' => 'application/json',
         ];
 
