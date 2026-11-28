@@ -769,6 +769,13 @@ class EntriesController extends BaseController
         $userId = $actor->onBehalfOf ?? $actor->id;
         $snapshot = (array) ($targetVersion['snapshot'] ?? []);
 
+        if (($snapshot['status'] ?? null) === 'published' || ($existing['status'] ?? null) === 'published') {
+            $publishError = $this->requirePermission($this->authorizer, $request, 'publish', new Subject('collection', $handle), $existing);
+            if ($publishError !== null) {
+                return $publishError;
+            }
+        }
+
         try {
             $restored = $this->repository->update(
                 $handle,
@@ -897,6 +904,16 @@ class EntriesController extends BaseController
         $collection = $this->registry->get($handle);
         $collectionId = (string) $collection['id'];
 
+        $existing = $this->repository->find($handle, $id, true);
+        if ($existing === null) {
+            return $this->problem(404, 'Not Found', "Entry '{$id}' not found.");
+        }
+
+        $permError = $this->requirePermission($this->authorizer, $request, 'read', new Subject('collection', $handle), $existing);
+        if ($permError !== null) {
+            return $permError;
+        }
+
         $fromVersion = $this->versionManager->getVersion($collectionId, $id, $from);
         $toVersion = $this->versionManager->getVersion($collectionId, $id, $to);
 
@@ -904,10 +921,13 @@ class EntriesController extends BaseController
             return $this->problem(404, 'Not Found', 'Specified versions for comparison were not found.');
         }
 
-        $diff = [];
-        $fromData = is_array($fromVersion['snapshot']) ? $fromVersion['snapshot'] : [];
-        $toData = is_array($toVersion['snapshot']) ? $toVersion['snapshot'] : [];
+        $actor = $this->getActor($request);
+        $rawFrom = is_array($fromVersion['snapshot']) ? $fromVersion['snapshot'] : [];
+        $rawTo = is_array($toVersion['snapshot']) ? $toVersion['snapshot'] : [];
+        $fromData = EntryPresenter::forAuthenticated($rawFrom, $collection, $actor, $this->authorizer);
+        $toData = EntryPresenter::forAuthenticated($rawTo, $collection, $actor, $this->authorizer);
 
+        $diff = [];
         $allKeys = array_unique(array_merge(array_keys($fromData), array_keys($toData)));
         foreach ($allKeys as $key) {
             $valFrom = $fromData[$key] ?? null;

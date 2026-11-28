@@ -58,7 +58,7 @@ final class Authorizer
         // 3. AI Mode & OAuth security restrictions:
         if ($actor->aiMode === Actor::AI_MODE_DRAFT_ONLY) {
             $destructiveActions = ['publish', 'unpublish', 'delete', 'export', 'manage', 'schedule'];
-            $sensitiveSubjects = ['users', 'roles', 'settings', 'schema', 'system', 'redirect', 'deploy', 'crawler_policy', 'environment', 'term', 'terms', 'taxonomy', 'taxonomies'];
+            $sensitiveSubjects = ['users', 'roles', 'settings', 'schema', 'system', 'redirect', 'deploy', 'crawler_policy', 'environment', 'term', 'terms', 'taxonomy', 'taxonomies', 'ai', 'audit'];
 
             if (in_array($action, $destructiveActions, true)) {
                 return Decision::deny("Action '{$action}' is forbidden in AI draft_only mode.");
@@ -69,9 +69,9 @@ final class Authorizer
             }
         }
 
-        // Security invariant: AI actors and OAuth tokens can NEVER modify settings (including tool allowlist), roles, or users
+        // Security invariant: AI actors and OAuth tokens can NEVER modify settings (including tool allowlist), roles, users, ai grants, or audit logs
         if ($actor->isAi() || $actor->type === Actor::TYPE_OAUTH || $actor->aiMode !== null) {
-            if (in_array($subject->type, ['settings', 'roles', 'users'], true) && $action !== 'read') {
+            if (in_array($subject->type, ['settings', 'roles', 'users', 'ai', 'audit'], true) && $action !== 'read') {
                 return Decision::deny("AI actors and OAuth tokens are forbidden from modifying '{$subject->type}'.");
             }
         }

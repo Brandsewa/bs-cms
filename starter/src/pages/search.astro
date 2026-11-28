@@ -74,19 +74,38 @@ import { getCanonicalUrl } from '../lib/bs';
         }
 
         status.textContent = `Found ${res.results.length} results:`;
-        results.innerHTML = dataList.map((item, idx) => {
-          const url = res.results[idx].url;
-          return `
-            <li style="border-bottom: 1px solid var(--color-border-muted, #eee); padding-bottom: 1rem;">
-              <a href="${url}" style="font-size: 1.15rem; font-weight: 600; text-decoration: none; color: var(--color-primary, #2563eb);">
-                ${item.meta?.title || 'Untitled'}
-              </a>
-              <p style="margin: 0.35rem 0 0 0; color: var(--color-text-secondary, #555); font-size: 0.95rem; line-height: 1.4;">
-                ${item.excerpt || ''}
-              </p>
-            </li>
-          `;
-        }).join('');
+        results.textContent = '';
+        for (let idx = 0; idx < dataList.length; idx++) {
+          const item = dataList[idx];
+          const rawUrl = String(res.results[idx]?.url || '/');
+          let safeHref = '/';
+          try {
+            const parsed = new URL(rawUrl, window.location.origin);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              safeHref = parsed.origin === window.location.origin ? (parsed.pathname + parsed.search + parsed.hash) : parsed.href;
+            }
+          } catch {
+            safeHref = '/';
+          }
+
+          const li = document.createElement('li');
+          li.style.cssText = 'border-bottom: 1px solid var(--color-border-muted, #eee); padding-bottom: 1rem;';
+
+          const a = document.createElement('a');
+          a.href = safeHref;
+          a.style.cssText = 'font-size: 1.15rem; font-weight: 600; text-decoration: none; color: var(--color-primary, #2563eb);';
+          a.textContent = item.meta?.title || 'Untitled';
+
+          const p = document.createElement('p');
+          p.style.cssText = 'margin: 0.35rem 0 0 0; color: var(--color-text-secondary, #555); font-size: 0.95rem; line-height: 1.4;';
+          // Pagefind wraps matched query tokens in <mark>; strip tags cleanly or preserve only plain text
+          const excerptDoc = new DOMParser().parseFromString(String(item.excerpt || ''), 'text/html');
+          p.textContent = excerptDoc.body.textContent || '';
+
+          li.appendChild(a);
+          li.appendChild(p);
+          results.appendChild(li);
+        }
       });
     }
   </script>

@@ -111,11 +111,20 @@ class EmailSettingsController extends BaseController
             return $permError;
         }
 
+        $stepUpError = $this->requireStepUp($request);
+        if ($stepUpError !== null) {
+            return $stepUpError;
+        }
+
         $body = $this->getBody($request);
         $config = !empty($body) ? $body : $this->loadEmailConfig();
 
-        $transport = new SmtpTransport($config, 5);
-        $connected = $transport->testConnection();
+        try {
+            $transport = new SmtpTransport($config, 5);
+            $connected = $transport->testConnection();
+        } catch (\Throwable $e) {
+            return $this->problem(422, 'Unprocessable Content', $e->getMessage());
+        }
 
         return $this->json([
             'connected' => $connected,

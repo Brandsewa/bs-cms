@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace BsCms\CrawlerPolicy;
 
-use RuntimeException;
+use BsCms\Security\HttpClient;
+use Throwable;
 
 final class CanaryChecker
 {
+    public function __construct(
+        private readonly ?HttpClient $httpClient = null
+    ) {
+    }
+
     /**
      * Compare live robots.txt and verify crawlability with simulated user agents.
      *
@@ -22,28 +28,37 @@ final class CanaryChecker
      */
     public function check(string $siteBaseUrl, string $expectedRobotsTxt): array
     {
-        $siteBaseUrl = rtrim($siteBaseUrl, '/');
+        $siteBaseUrl = rtrim(trim($siteBaseUrl), '/');
+        $parsed = parse_url($siteBaseUrl);
+        $scheme = is_array($parsed) ? strtolower((string) ($parsed['scheme'] ?? '')) : '';
+        if (!in_array($scheme, ['http', 'https'], true) || empty($parsed['host'])) {
+            return [
+                'status' => 'warning',
+                'live_robots_fetched' => false,
+                'differs' => false,
+                'checks' => [[
+                    'name' => 'tech.robots.invalid_url',
+                    'status' => 'warn',
+                    'message' => 'Invalid site_url: must be a public http:// or https:// URL.',
+                ]],
+            ];
+        }
+
         $robotsUrl = "{$siteBaseUrl}/robots.txt";
 
         $checks = [];
         $liveRobots = null;
         $fetched = false;
 
-        $ctx = stream_context_create([
-            'http' => [
-                'timeout' => 5,
-                'ignore_errors' => true,
-                'user_agent' => 'BS-CMS-Canary/1.0',
-            ],
-        ]);
-
-        $raw = @file_get_contents($robotsUrl, false, $ctx);
-        if ($raw !== false) {
-            $statusLine = $http_response_header[0] ?? '';
-            if (str_contains($statusLine, '200')) {
-                $liveRobots = $raw;
+        try {
+            $client = $this->httpClient ?? new HttpClient(5, 512 * 1024, 2);
+            $resp = $client->get($robotsUrl, ['User-Agent' => 'BS-CMS-Canary/1.0']);
+            if ($resp['status'] === 200) {
+                $liveRobots = $resp['body'];
                 $fetched = true;
             }
+        } catch (Throwable) {
+            $fetched = false;
         }
 
         if (!$fetched) {

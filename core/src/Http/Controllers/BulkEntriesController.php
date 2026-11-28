@@ -68,11 +68,10 @@ class BulkEntriesController extends BaseController
 
         $actor = $this->getActor($request);
 
-        // Required action permission mapping
+        // Required action permission mapping ('set_author' requires 'publish' / elevated editorial authority)
         $requiredAction = match ($operation) {
-            'publish', 'unpublish' => 'publish',
+            'publish', 'unpublish', 'set_author' => 'publish',
             'trash', 'purge' => 'delete',
-            'set_author' => 'update',
             'duplicate' => 'create',
         };
 
@@ -150,7 +149,15 @@ class BulkEntriesController extends BaseController
                         $this->repository->delete($handle, $id, true);
                         break;
                     case 'set_author':
-                        $newAuthor = (string) ($params['author_id'] ?? $userId);
+                        $newAuthor = trim((string) ($params['author_id'] ?? $userId));
+                        $usersTable = $this->connection->prefixTable('users');
+                        $targetUser = $this->connection->execute(
+                            "SELECT `id` FROM `{$usersTable}` WHERE `id` = ? AND `status` = 'active' AND `deleted_at` IS NULL LIMIT 1",
+                            [$newAuthor]
+                        )->fetch();
+                        if (!$targetUser) {
+                            throw new \InvalidArgumentException("Target author '{$newAuthor}' not found or inactive.");
+                        }
                         $this->connection->execute("UPDATE `{$tableName}` SET `author_id` = ?, `updated_at` = ? WHERE `id` = ?", [$newAuthor, $now, $id]);
                         break;
                     case 'duplicate':

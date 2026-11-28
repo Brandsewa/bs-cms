@@ -362,8 +362,19 @@ class TaxonomiesController extends BaseController
             return $this->problem(404, 'Not Found', "Taxonomy '{$handle}' not found.");
         }
 
+        $term = $this->terms->findById($termId);
+        if ($term === null || (string) $term['taxonomy_id'] !== (string) $taxonomy['id']) {
+            return $this->problem(404, 'Not Found', "Term '{$termId}' not found in taxonomy '{$handle}'.");
+        }
+
         $body = (array) $request->getParsedBody();
         $newParentId = !empty($body['parent_id']) ? (string) $body['parent_id'] : null;
+        if ($newParentId !== null) {
+            $parentTerm = $this->terms->findById($newParentId);
+            if ($parentTerm === null || (string) $parentTerm['taxonomy_id'] !== (string) $taxonomy['id']) {
+                return $this->problem(422, 'Unprocessable Entity', "Parent term '{$newParentId}' does not belong to taxonomy '{$handle}'.");
+            }
+        }
         $newPosition = isset($body['position']) ? (int) $body['position'] : null;
 
         try {
@@ -395,11 +406,21 @@ class TaxonomiesController extends BaseController
             return $this->problem(404, 'Not Found', "Taxonomy '{$handle}' not found.");
         }
 
+        $sourceTerm = $this->terms->findById($termId);
+        if ($sourceTerm === null || (string) $sourceTerm['taxonomy_id'] !== (string) $taxonomy['id']) {
+            return $this->problem(404, 'Not Found', "Term '{$termId}' not found in taxonomy '{$handle}'.");
+        }
+
         $body = (array) $request->getParsedBody();
         $targetTermId = (string) ($body['target_term_id'] ?? '');
 
         if ($targetTermId === '') {
             return $this->problem(422, 'Unprocessable Entity', "Target term ID is required for merge.");
+        }
+
+        $targetTerm = $this->terms->findById($targetTermId);
+        if ($targetTerm === null || (string) $targetTerm['taxonomy_id'] !== (string) $taxonomy['id']) {
+            return $this->problem(422, 'Unprocessable Entity', "Target term '{$targetTermId}' does not belong to taxonomy '{$handle}'.");
         }
 
         try {
@@ -498,8 +519,19 @@ class TaxonomiesController extends BaseController
             return $this->problem(404, 'Not Found', "Taxonomy '{$handle}' not found.");
         }
 
+        $term = $this->terms->findById($termId);
+        if ($term === null || (string) $term['taxonomy_id'] !== (string) $taxonomy['id']) {
+            return $this->problem(404, 'Not Found', "Term '{$termId}' not found in taxonomy '{$handle}'.");
+        }
+
         $params = $request->getQueryParams();
         $reassignTo = isset($params['reassign_to']) && $params['reassign_to'] !== '' ? (string) $params['reassign_to'] : null;
+        if ($reassignTo !== null) {
+            $reassignTerm = $this->terms->findById($reassignTo);
+            if ($reassignTerm === null || (string) $reassignTerm['taxonomy_id'] !== (string) $taxonomy['id']) {
+                return $this->problem(422, 'Unprocessable Entity', "Reassign target '{$reassignTo}' does not belong to taxonomy '{$handle}'.");
+            }
+        }
 
         try {
             $this->terms->delete($termId, $reassignTo);

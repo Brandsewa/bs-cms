@@ -75,6 +75,10 @@ class UsersController extends BaseController
             return $this->problem(422, 'Unprocessable Content', 'Email and role_id are required.');
         }
 
+        if ($this->containsOwnerRole([$roleId]) && !$this->isOwnerActor($actor)) {
+            return $this->problem(403, 'Forbidden', 'Only an Owner can invite users with the Owner role.');
+        }
+
         try {
             $token = $this->invitationService->invite($email, $roleId, $actor->id);
             return $this->json(['status' => 'invited', 'token' => $token], 201);
@@ -121,6 +125,9 @@ class UsersController extends BaseController
         }
 
         if (isset($body['status']) && is_string($body['status'])) {
+            if ($this->isOwnerUser($user) && !$this->isOwnerActor($actor)) {
+                return $this->problem(403, 'Forbidden', 'Only an Owner can change an Owner account status.');
+            }
             if ($body['status'] !== 'active' && $this->isOwnerUser($user) && $this->users->countActiveOwners() <= 1) {
                 return $this->problem(400, 'Bad Request', 'The last active owner cannot be suspended or deactivated.');
             }
@@ -131,6 +138,10 @@ class UsersController extends BaseController
             /** @var array<int, string> $roleIds */
             $roleIds = $body['roles'];
             $ownerRole = $this->roles->findByHandle('owner');
+
+            if (($this->containsOwnerRole($roleIds) || $this->isOwnerUser($user)) && !$this->isOwnerActor($actor)) {
+                return $this->problem(403, 'Forbidden', 'Only an Owner can assign or modify the Owner role.');
+            }
 
             // If removing owner role from last owner
             if ($ownerRole !== null && $this->isOwnerUser($user) && !in_array($ownerRole['id'], $roleIds, true)) {
@@ -313,7 +324,11 @@ class UsersController extends BaseController
                 $this->sessions->revokeAllForUser($userId);
                 ++$affected;
             } elseif ($action === 'change_role' && isset($body['role_id'])) {
+                $actor = $this->getActor($request);
                 $roleId = (string) $body['role_id'];
+                if (($this->containsOwnerRole([$roleId]) || $this->isOwnerUser($user)) && !$this->isOwnerActor($actor)) {
+                    continue;
+                }
                 $ownerRole = $this->roles->findByHandle('owner');
                 if ($ownerRole !== null && $this->isOwnerUser($user) && $roleId !== $ownerRole['id'] && $this->users->countActiveOwners() <= 1) {
                     continue;
@@ -363,5 +378,26 @@ class UsersController extends BaseController
             }
         }
         return false;
+    }
+
+    private function isOwnerActor(\BsCms\Auth\Actor $actor): bool
+    {
+        if ($actor->isSystem() || in_array(\BsCms\Auth\SystemRoles::ROLE_OWNER, $actor->roleIds, true)) {
+            return true;
+        }
+        $ownerRole = $this->roles->findByHandle('owner');
+        return $ownerRole !== null && in_array((string) $ownerRole['id'], $actor->roleIds, true);
+    }
+
+    /**
+     * @param array<int, string> $roleIds
+     */
+    private function containsOwnerRole(array $roleIds): bool
+    {
+        if (in_array(\BsCms\Auth\SystemRoles::ROLE_OWNER, $roleIds, true) || in_array('owner', $roleIds, true)) {
+            return true;
+        }
+        $ownerRole = $this->roles->findByHandle('owner');
+        return $ownerRole !== null && in_array((string) $ownerRole['id'], $roleIds, true);
     }
 }

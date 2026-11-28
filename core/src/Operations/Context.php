@@ -21,7 +21,8 @@ final class Context
         public readonly ?DateTimeImmutable $clock = null,
         public readonly bool $dryRun = false,
         public readonly ?string $confirmToken = null,
-        public readonly ?Connection $connection = null
+        public readonly ?Connection $connection = null,
+        public readonly bool $stepUpVerified = false
     ) {
     }
 
@@ -35,7 +36,8 @@ final class Context
             clock: $this->clock,
             dryRun: $this->dryRun,
             confirmToken: $confirmToken,
-            connection: $this->connection
+            connection: $this->connection,
+            stepUpVerified: $this->stepUpVerified
         );
     }
 }

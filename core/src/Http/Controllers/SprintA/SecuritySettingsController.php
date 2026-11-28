@@ -74,6 +74,11 @@ class SecuritySettingsController extends BaseController
             return $permError;
         }
 
+        $stepUpError = $this->requireStepUp($request);
+        if ($stepUpError !== null) {
+            return $stepUpError;
+        }
+
         $body = $this->getBody($request);
         $saved = $this->settings->get(self::SETTING_KEY, []);
         $current = array_merge(self::DEFAULTS, is_array($saved) ? $saved : []);

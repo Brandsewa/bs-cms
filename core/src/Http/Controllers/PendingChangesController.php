@@ -10,6 +10,7 @@ use BsCms\Authz\Subject;
 use BsCms\PendingChanges\Exceptions\ConflictException;
 use BsCms\PendingChanges\Exceptions\NotFoundException;
 use BsCms\PendingChanges\PendingChangesService;
+use BsCms\Security\RateLimiter;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
@@ -18,7 +19,8 @@ final class PendingChangesController extends BaseController
 {
     public function __construct(
         private readonly PendingChangesService $service,
-        private readonly Authorizer $authorizer
+        private readonly Authorizer $authorizer,
+        private readonly ?RateLimiter $rateLimiter = null
     ) {
     }
 
@@ -217,6 +219,11 @@ final class PendingChangesController extends BaseController
     private function resolveClientIp(ServerRequestInterface $request): string
     {
         $serverParams = $request->getServerParams();
-        return (string) ($serverParams['HTTP_X_FORWARDED_FOR'] ?? $serverParams['REMOTE_ADDR'] ?? '127.0.0.1');
+        if ($this->rateLimiter !== null) {
+            return $this->rateLimiter->resolveClientIp($serverParams, [
+                'x-forwarded-for' => $request->getHeaderLine('X-Forwarded-For'),
+            ]);
+        }
+        return (string) ($serverParams['REMOTE_ADDR'] ?? '127.0.0.1');
     }
 }

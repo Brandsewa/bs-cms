@@ -72,7 +72,21 @@ final class MoveTermOperation implements Operation
             throw new ValidationException("Term '{$id}' not found.");
         }
 
+        if ($ctx->actor !== null) {
+            $taxHandle = $this->terms->findTaxonomyHandleById((string) ($term['taxonomy_id'] ?? '')) ?? '*';
+            $decision = $this->authorizer->can($ctx->actor, 'update', new Subject('term', $taxHandle), $term);
+            if (!$decision->allowed) {
+                throw new ForbiddenException("Insufficient permissions to move term in '{$taxHandle}': {$decision->reason}");
+            }
+        }
+
         $parentId = isset($input['parent_id']) && is_string($input['parent_id']) ? $input['parent_id'] : null;
+        if ($parentId !== null) {
+            $parentTerm = $this->terms->findById($parentId);
+            if ($parentTerm === null || (string) $parentTerm['taxonomy_id'] !== (string) ($term['taxonomy_id'] ?? '')) {
+                throw new ValidationException("Parent term '{$parentId}' does not belong to the same taxonomy.");
+            }
+        }
         $moved = $this->terms->move($id, $parentId);
 
         return Result::ok([

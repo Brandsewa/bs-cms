@@ -22,26 +22,37 @@ final class SelfUpdaterService
      */
     public function verifyRelease(string $zipPath, string $sha256Sums, string $signature, string $publicKey): bool
     {
-        if (!is_file($zipPath)) {
+        if (!is_file($zipPath) || $sha256Sums === '') {
             return false;
         }
 
-        // 1. Verify Ed25519 signature over SHA256SUMS
-        if (strlen($publicKey) === 32 && strlen($signature) === 64) {
-            $valid = sodium_crypto_sign_verify_detached($signature, $sha256Sums, $publicKey);
-            if (!$valid) {
-                return false;
-            }
+        // 1. Fail closed unless Ed25519 key (32 bytes) and signature (64 bytes) are valid
+        if (strlen($publicKey) !== 32 || strlen($signature) !== 64) {
+            return false;
         }
 
-        // 2. Verify zip file matches hash in SHA256SUMS
+        if (!sodium_crypto_sign_verify_detached($signature, $sha256Sums, $publicKey)) {
+            return false;
+        }
+
+        // 2. Verify zip file hash matches the exact filename entry in SHA256SUMS
         $actualHash = hash_file('sha256', $zipPath);
         if ($actualHash === false) {
             return false;
         }
 
         $filename = basename($zipPath);
-        return str_contains($sha256Sums, $actualHash);
+        foreach (preg_split('/\r\n|\r|\n/', trim($sha256Sums)) ?: [] as $line) {
+            if (preg_match('/^([a-f0-9]{64})\s+\*?(.+)$/i', trim($line), $matches)) {
+                $lineHash = strtolower($matches[1]);
+                $lineFile = basename(trim($matches[2]));
+                if (hash_equals($lineHash, strtolower($actualHash)) && $lineFile === $filename) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

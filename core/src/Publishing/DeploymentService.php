@@ -484,12 +484,7 @@ final class DeploymentService
         return is_array($row) ? $row : null;
     }
 
-    /**
-     * List recent deployments.
-     *
-     * @return list<array<string, mixed>>
-     */
-        public function pruneUnconfiguredDeployments(): int
+    public function pruneUnconfiguredDeployments(): int
     {
         $table = $this->connection->prefixTable('deployments');
         $stmt = $this->connection->getPdo()->prepare(
@@ -499,6 +494,11 @@ final class DeploymentService
         return $stmt->rowCount();
     }
 
+    /**
+     * List recent deployments.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function listDeployments(int $limit = 20): array
     {
         $table = $this->connection->prefixTable('deployments');

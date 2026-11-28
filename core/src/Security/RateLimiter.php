@@ -261,8 +261,48 @@ final class RateLimiter
         self::$memoryStore = [];
     }
 
-    private function isTrustedProxy(string $ip): bool
+    public function isTrustedProxy(string $ip): bool
     {
-        return in_array($ip, $this->trustedProxies, true);
+        if (in_array($ip, $this->trustedProxies, true)) {
+            return true;
+        }
+
+        $ipBin = @inet_pton($ip);
+        if ($ipBin === false) {
+            return false;
+        }
+
+        foreach ($this->trustedProxies as $entry) {
+            if (!str_contains($entry, '/')) {
+                continue;
+            }
+            [$subnet, $bitsStr] = explode('/', $entry, 2);
+            if (!ctype_digit($bitsStr)) {
+                continue;
+            }
+            $subnetBin = @inet_pton($subnet);
+            if ($subnetBin === false || strlen($subnetBin) !== strlen($ipBin)) {
+                continue;
+            }
+            $maxBits = strlen($ipBin) * 8;
+            $bits = (int) $bitsStr;
+            if ($bits < 0 || $bits > $maxBits) {
+                continue;
+            }
+
+            $bytes = intdiv($bits, 8);
+            $remBits = $bits % 8;
+            $mask = str_repeat("\xff", $bytes);
+            if ($remBits > 0) {
+                $mask .= chr((0xff << (8 - $remBits)) & 0xff);
+            }
+            $mask = str_pad($mask, strlen($ipBin), "\x00");
+
+            if (($ipBin & $mask) === ($subnetBin & $mask)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

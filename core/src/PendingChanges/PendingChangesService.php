@@ -425,6 +425,13 @@ final class PendingChangesService
             throw new ConflictException("Pending change '{$id}' is already {$record['status']}.");
         }
 
+        $operation = (string) $record['operation'];
+        /** @var mixed $decoded */
+        $decoded = json_decode((string) $record['payload'], true);
+        /** @var array<string, mixed> $payload */
+        $payload = is_array($decoded) ? $decoded : [];
+        $this->authorizeApprover($rejecter, $operation, $payload);
+
         $nowUtc = gmdate('Y-m-d H:i:s.v');
         $upd = $pdo->prepare("UPDATE `{$table}`
             SET `status` = 'rejected',
@@ -548,6 +555,11 @@ final class PendingChangesService
             $dec = $this->authorizer->can($approver, 'manage', new Subject('schema', '*'));
             if (!$dec->allowed) {
                 throw new ForbiddenException("Approver does not have permission to modify schema: {$dec->reason}");
+            }
+        } else {
+            $dec = $this->authorizer->can($approver, 'manage', new Subject('system', '*'));
+            if (!$dec->allowed) {
+                throw new ForbiddenException("Approver does not have permission to decide operation '{$operation}': {$dec->reason}");
             }
         }
     }

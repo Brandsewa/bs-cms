@@ -60,6 +60,13 @@ final class TermRepository
         return $this->formatTerm($row);
     }
 
+    public function findTaxonomyHandleById(string $taxonomyId): ?string
+    {
+        $table = $this->connection->prefixTable('taxonomies');
+        $row = $this->connection->execute("SELECT `handle` FROM `{$table}` WHERE `id` = ? LIMIT 1", [$taxonomyId])->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) && isset($row['handle']) ? (string) $row['handle'] : null;
+    }
+
     /**
      * @return array<string, mixed>|null
      */
@@ -656,8 +663,18 @@ final class TermRepository
                 if ($termId === '') {
                     continue;
                 }
+                $term = $this->findById($termId);
+                if ($term === null || (string) $term['taxonomy_id'] !== $taxonomyId) {
+                    throw new InvalidArgumentException("Term '{$termId}' does not belong to target taxonomy.");
+                }
                 $pos = (int) $item['position'];
                 $newParentId = array_key_exists('parent_id', $item) ? ($item['parent_id'] !== null ? (string) $item['parent_id'] : null) : null;
+                if ($newParentId !== null) {
+                    $parentTerm = $this->findById($newParentId);
+                    if ($parentTerm === null || (string) $parentTerm['taxonomy_id'] !== $taxonomyId) {
+                        throw new InvalidArgumentException("Parent term '{$newParentId}' does not belong to target taxonomy.");
+                    }
+                }
                 $this->move($termId, $newParentId, $pos);
             }
         } finally {
@@ -673,6 +690,25 @@ final class TermRepository
      */
     public function bulk(string $taxonomyId, string $action, array $termIds, ?string $targetParentId = null, ?string $reassignTo = null): array
     {
+        if ($targetParentId !== null) {
+            $parent = $this->findById($targetParentId);
+            if ($parent === null || (string) $parent['taxonomy_id'] !== $taxonomyId) {
+                throw new InvalidArgumentException("Parent term '{$targetParentId}' does not belong to target taxonomy.");
+            }
+        }
+        if ($reassignTo !== null) {
+            $reassign = $this->findById($reassignTo);
+            if ($reassign === null || (string) $reassign['taxonomy_id'] !== $taxonomyId) {
+                throw new InvalidArgumentException("Reassign term '{$reassignTo}' does not belong to target taxonomy.");
+            }
+        }
+        foreach ($termIds as $id) {
+            $term = $this->findById($id);
+            if ($term === null || (string) $term['taxonomy_id'] !== $taxonomyId) {
+                throw new InvalidArgumentException("Term '{$id}' does not belong to target taxonomy.");
+            }
+        }
+
         $affected = 0;
         if ($action === 'delete') {
             foreach ($termIds as $id) {

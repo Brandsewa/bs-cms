@@ -20,7 +20,12 @@ class OpenApiController extends BaseController
         $actor = $this->getActor($request);
         $spec = $this->generator->generate($actor);
 
+        $cacheControl = $actor->type === \BsCms\Auth\Actor::TYPE_ANONYMOUS
+            ? 'public, max-age=300'
+            : 'private, no-store';
+
         return $this->json($spec)
-            ->withHeader('Cache-Control', 'public, max-age=300');
+            ->withHeader('Cache-Control', $cacheControl)
+            ->withHeader('Vary', 'Authorization, Cookie');
     }
 }

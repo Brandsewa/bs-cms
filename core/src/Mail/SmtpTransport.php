@@ -101,11 +101,20 @@ final class SmtpTransport implements TransportInterface
         $mailer->CharSet = 'UTF-8';
         $mailer->Timeout = $this->timeout;
 
-        $host = (string) ($this->config['host'] ?? '127.0.0.1');
+        $host = trim((string) ($this->config['host'] ?? ''));
         $port = (int) ($this->config['port'] ?? 587);
         $username = (string) ($this->config['username'] ?? '');
         $password = (string) ($this->config['password'] ?? '');
         $encryption = (string) ($this->config['encryption'] ?? 'tls');
+
+        if ($host === '') {
+            throw new \InvalidArgumentException('SMTP host cannot be empty.');
+        }
+        if ($port < 1 || $port > 65535) {
+            throw new \InvalidArgumentException('SMTP port must be between 1 and 65535.');
+        }
+        // SSRF protection: ensure target resolves only to public, routable IPs
+        (new \BsCms\Security\HttpClient(5))->resolveAndValidateHost($host);
 
         $mailer->Host = $host;
         $mailer->Port = $port;

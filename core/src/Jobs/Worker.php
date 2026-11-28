@@ -143,11 +143,19 @@ final class Worker
         $pdo = $this->connection->getPdo();
 
         try {
-            // Instantiate handler via container if bound, otherwise new $type
-            /** @var Job $handler */
-            $handler = $this->container->has($type)
-                ? $this->container->get($type)
-                : (class_exists($type) ? new $type() : throw new \RuntimeException("Job handler class '{$type}' does not exist."));
+            // Restrict dynamic instantiation strictly to concrete implementations of BsCms\Jobs\Job
+            if ($this->container->has($type)) {
+                $handler = $this->container->get($type);
+            } else {
+                if (!str_starts_with($type, 'BsCms\\Jobs\\') || !class_exists($type) || !is_subclass_of($type, Job::class)) {
+                    throw new \RuntimeException("Job handler '{$type}' is not an allowed Job class.");
+                }
+                $handler = new $type();
+            }
+
+            if (!$handler instanceof Job) {
+                throw new \RuntimeException("Job handler '{$type}' does not implement BsCms\\Jobs\\Job.");
+            }
 
             $handler->handle($payload);
 

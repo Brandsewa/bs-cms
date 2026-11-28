@@ -33,10 +33,15 @@ SetHandler default-handler
     AddType video/webm .webm
 </IfModule>
 
-# Explicitly deny direct execution of executable extensions
+# Explicitly deny direct execution of executable extensions (Apache 2.4 + 2.2 fallback)
 <FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phps|cgi|pl|py|asp|sh|bash|phar|inc)$">
-    Order Allow,Deny
-    Deny from all
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
 </FilesMatch>
 
 Options -ExecCGI -Indexes

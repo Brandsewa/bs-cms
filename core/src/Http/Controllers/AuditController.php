@@ -88,6 +88,16 @@ class AuditController extends BaseController
             return $permError;
         }
 
+        $actor = $this->getActor($request);
+        if (!$actor->isUser() || $actor->isAi()) {
+            return $this->problem(403, 'Forbidden', 'Only interactive human administrators can delete audit log entries.');
+        }
+
+        $stepUpError = $this->requireStepUp($request);
+        if ($stepUpError !== null) {
+            return $stepUpError;
+        }
+
         $body = $this->getJsonBody($request);
         $ids = is_array($body['ids'] ?? null) ? $body['ids'] : [];
         $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));

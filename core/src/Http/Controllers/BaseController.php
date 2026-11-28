@@ -123,14 +123,14 @@ abstract class BaseController
         }
 
         $actor = $this->getActor($request);
-        if ($actor->type === Actor::TYPE_API_TOKEN) {
-            return null;
+        if ($actor->type === Actor::TYPE_API_TOKEN || $actor->type === Actor::TYPE_OAUTH || $actor->isAi()) {
+            return $this->problem(403, 'Step-Up Authentication Required', 'API tokens, OAuth tokens, and AI actors cannot satisfy interactive step-up authentication.');
         }
 
         /** @var array<string, mixed>|null $session */
         $session = $request->getAttribute('session');
         if ($session === null) {
-            return null;
+            return $this->problem(403, 'Step-Up Authentication Required', 'Step-up re-authentication requires an active authenticated session.');
         }
 
         $mfaPassedAt = $session['mfa_passed_at'] ?? null;

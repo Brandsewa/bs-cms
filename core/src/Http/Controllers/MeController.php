@@ -239,20 +239,33 @@ class MeController extends BaseController
         }
 
         $actor = $this->getActor($request);
+        if (!$actor->isUser() || $actor->isAi()) {
+            return $this->problem(403, 'Forbidden', 'Only interactive human users can configure 2FA.');
+        }
+
         $user = $this->users->findById($actor->id);
         if ($user === null) {
             return $this->problem(404, 'Not Found', 'User not found.');
         }
 
+        // Modifying or rotating an already-active 2FA enrollment requires fresh step-up auth
+        if (!empty($user['totp_enabled_at'])) {
+            $stepUpError = $this->requireStepUp($request);
+            if ($stepUpError !== null) {
+                return $stepUpError;
+            }
+        }
+
         $secret = $this->twoFactor->generateSecret();
         $uri = $this->twoFactor->getTotpUri($secret, (string) $user['email']);
 
-        // Store pending secret server-side (encrypted) with totp_enabled_at = null
+        // Store pending secret server-side (encrypted) without silently disabling already-active 2FA
         $storedSecret = $this->crypto !== null ? $this->twoFactor->encryptSecret($secret, $this->crypto) : $secret;
-        $this->users->update($actor->id, [
-            'totp_secret_enc' => $storedSecret,
-            'totp_enabled_at' => null,
-        ]);
+        $updates = ['totp_secret_enc' => $storedSecret];
+        if (empty($user['totp_enabled_at'])) {
+            $updates['totp_enabled_at'] = null;
+        }
+        $this->users->update($actor->id, $updates);
 
         return $this->json([
             'secret' => $secret,
@@ -268,9 +281,20 @@ class MeController extends BaseController
         }
 
         $actor = $this->getActor($request);
+        if (!$actor->isUser() || $actor->isAi()) {
+            return $this->problem(403, 'Forbidden', 'Only interactive human users can confirm 2FA.');
+        }
+
         $user = $this->users->findById($actor->id);
         if ($user === null) {
             return $this->problem(404, 'Not Found', 'User not found.');
+        }
+
+        if (!empty($user['totp_enabled_at'])) {
+            $stepUpError = $this->requireStepUp($request);
+            if ($stepUpError !== null) {
+                return $stepUpError;
+            }
         }
 
         $body = $this->getBody($request);
@@ -280,19 +304,19 @@ class MeController extends BaseController
             return $this->problem(422, 'Unprocessable Content', 'Verification code is required.');
         }
 
-        // Retrieve pending secret from server-side storage (or fallback to body['secret'] if sent)
+        // Retrieve pending secret strictly from server-side storage (never accept client secret fallback)
         $rawSecret = (string) ($user['totp_secret_enc'] ?? '');
-        if ($rawSecret === '' && isset($body['secret']) && is_string($body['secret'])) {
-            $rawSecret = $body['secret'];
-        }
-
         if ($rawSecret === '') {
             return $this->problem(400, 'Bad Request', 'No pending 2FA setup found. Please initiate 2FA setup first.');
         }
 
-        try {
-            $secret = $this->crypto !== null ? $this->twoFactor->decryptSecret($rawSecret, $this->crypto) : $rawSecret;
-        } catch (\Throwable) {
+        if ($this->crypto !== null) {
+            try {
+                $secret = $this->twoFactor->decryptSecret($rawSecret, $this->crypto);
+            } catch (\Throwable) {
+                return $this->problem(400, 'Bad Request', 'Stored 2FA setup secret is invalid or corrupt. Please restart 2FA setup.');
+            }
+        } else {
             $secret = $rawSecret;
         }
 

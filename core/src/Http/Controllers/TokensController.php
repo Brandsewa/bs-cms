@@ -46,6 +46,9 @@ class TokensController extends BaseController
         }
 
         $actor = $this->getActor($request);
+        if (!$actor->isUser() || $actor->isAi()) {
+            return $this->problem(403, 'Forbidden', 'Only interactive human users can create API tokens.');
+        }
         $body = $this->getBody($request);
         $name = (string) ($body['name'] ?? '');
 
@@ -89,6 +92,10 @@ class TokensController extends BaseController
         }
 
         $actor = $this->getActor($request);
+        if (!$actor->isUser() || $actor->isAi()) {
+            return $this->problem(403, 'Forbidden', 'Only interactive human users can revoke API tokens.');
+        }
+
         $id = (string) $request->getAttribute('id', '');
 
         $revoked = $this->tokenService->revoke($id, $actor->id);

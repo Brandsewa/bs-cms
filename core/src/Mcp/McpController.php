@@ -265,17 +265,31 @@ final class McpController extends BaseController
         $method = (string) ($payload['method'] ?? '');
         $params = is_array($payload['params'] ?? null) ? $payload['params'] : [];
 
-        // Build Actor object for this request
-        $actor = Actor::oauth(
-            grantId: (string) ($authInfo['grant_id'] ?? $authInfo['client_id'] ?? 'unknown'),
-            clientName: (string) ($authInfo['client_name'] ?? 'AI Client'),
-            userId: (string) ($authInfo['user_id'] ?? ''),
-            grantRoleId: (string) ($authInfo['grant_role_id'] ?? 'viewer'),
-            userRoleIds: (array) ($authInfo['user_role_ids'] ?? []),
-            aiMode: (string) ($authInfo['ai_mode'] ?? Actor::AI_MODE_DRAFT_ONLY),
-            scopes: (array) ($authInfo['scopes'] ?? ['mcp:read', 'mcp:write']),
-            userName: (string) ($authInfo['user_name'] ?? '')
-        );
+        // Build Actor object preserving authentic actor_type so Authorizer enforces API token scopes
+        if (($authInfo['actor_type'] ?? '') === 'api_token') {
+            $tokenRoleIds = array_map('strval', $authInfo['user_role_ids'] ?? $authInfo['role_ids'] ?? []);
+            $tokenScopes = array_map('strval', $authInfo['scopes'] ?? []);
+            $actor = Actor::apiToken(
+                id: (string) ($authInfo['grant_id'] ?? $authInfo['client_id'] ?? 'api_token'),
+                name: (string) ($authInfo['client_name'] ?? 'API Token'),
+                userId: (string) ($authInfo['user_id'] ?? ''),
+                roleIds: $tokenRoleIds,
+                aiMode: (string) ($authInfo['ai_mode'] ?? Actor::AI_MODE_DRAFT_ONLY),
+                scopes: $tokenScopes,
+                userName: (string) ($authInfo['user_name'] ?? '')
+            );
+        } else {
+            $actor = Actor::oauth(
+                grantId: (string) ($authInfo['grant_id'] ?? $authInfo['client_id'] ?? 'unknown'),
+                clientName: (string) ($authInfo['client_name'] ?? 'AI Client'),
+                userId: (string) ($authInfo['user_id'] ?? ''),
+                grantRoleId: (string) ($authInfo['grant_role_id'] ?? 'viewer'),
+                userRoleIds: (array) ($authInfo['user_role_ids'] ?? []),
+                aiMode: (string) ($authInfo['ai_mode'] ?? Actor::AI_MODE_DRAFT_ONLY),
+                scopes: (array) ($authInfo['scopes'] ?? ['mcp:read', 'mcp:write']),
+                userName: (string) ($authInfo['user_name'] ?? '')
+            );
+        }
 
         $ctx = new Context(
             actor: $actor,
@@ -865,21 +879,6 @@ final class McpController extends BaseController
                     'scopes' => $scopes,
                 ];
             }
-        } elseif (str_starts_with($token, 'bs_tok_') || str_starts_with($token, 'bs_pat_')) {
-            // Standalone token check
-            return [
-                'authenticated' => true,
-                'actor_type' => 'api_token',
-                'grant_id' => 'pat_client',
-                'client_id' => 'pat_client',
-                'client_name' => 'Personal API Token',
-                'user_id' => 'pat_user',
-                'grant_role_id' => 'owner',
-                'user_role_ids' => ['owner'],
-                'role_ids' => ['owner'],
-                'ai_mode' => 'full',
-                'scopes' => ['*'],
-            ];
         }
 
         return ['authenticated' => false];

@@ -207,6 +207,12 @@ class MediaController extends BaseController
             return $permError;
         }
 
+        try {
+            \BsCms\Media\ChunkUploadManager::assertValidUploadId($id);
+        } catch (InvalidArgumentException $e) {
+            return $this->problem(422, 'Validation Failed', $e->getMessage());
+        }
+
         $params = $request->getQueryParams();
         /** @var array<string, mixed> $body */
         $body = (array) ($request->getParsedBody() ?? []);
@@ -280,6 +286,7 @@ class MediaController extends BaseController
         }
 
         try {
+            \BsCms\Media\ChunkUploadManager::assertValidUploadId($id);
             $status = $this->chunkManager->status($id);
             return $this->json($status);
         } catch (InvalidArgumentException $e) {
@@ -298,6 +305,12 @@ class MediaController extends BaseController
         $permError = $this->requirePermission($this->authorizer, $request, 'create', new Subject('media', '*'));
         if ($permError !== null) {
             return $permError;
+        }
+
+        try {
+            \BsCms\Media\ChunkUploadManager::assertValidUploadId($id);
+        } catch (InvalidArgumentException $e) {
+            return $this->problem(422, 'Validation Failed', $e->getMessage());
         }
 
         $actor = $this->getActor($request);

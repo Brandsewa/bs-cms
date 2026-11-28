@@ -245,7 +245,7 @@ HTML;
         if ($bodyFont !== null) {
             $light[] = "  --font-sans: {$bodyFont};";
         }
-        $siteWidth = trim((string) ($brand['site_width'] ?? ''));
+        $siteWidth = self::sanitizeCssValue((string) ($brand['site_width'] ?? ''));
         if ($siteWidth !== '') {
             $light[] = "  --site-width: {$siteWidth};";
         }
@@ -286,7 +286,7 @@ CSS;
                 $lines[] = "@media (max-width: {$maxWidth}px) {";
             }
             for ($i = 1; $i <= 6; $i++) {
-                $size = trim((string) ($brand["fs_h{$i}_{$device}"] ?? ''));
+                $size = self::sanitizeCssValue((string) ($brand["fs_h{$i}_{$device}"] ?? ''));
                 if ($size !== '') {
                     $lines[] = "  h{$i} { font-size: {$size}; }";
                 }
@@ -319,7 +319,7 @@ CSS;
                'background' => 'color_background', 'heading' => 'color_heading', 'text' => 'color_text',
                'button_bg' => 'color_button_bg', 'button_text' => 'color_button_text',
                'card_bg' => 'color_card_bg', 'card_text' => 'color_card_text'];
-        $get = fn (string $key): string => trim((string) ($brand[$keys[$key]] ?? ''));
+        $get = fn (string $key): string => self::sanitizeCssValue((string) ($brand[$keys[$key]] ?? ''));
         $lines = [];
         $push = function (string $name, string $value, ?\Closure $transform = null) use (&$lines): void {
             if ($value === '') {
@@ -383,5 +383,21 @@ CSS;
         $lum = 0.2126 * $channel(($n >> 16) & 255) + 0.7152 * $channel(($n >> 8) & 255) + 0.0722 * $channel($n & 255);
 
         return $lum > 0.45 ? '#1c2a22' : '#ffffff';
+    }
+
+    /**
+     * Sanitize branding CSS tokens before interpolation into a <style> tag.
+     * Rejects style breakout characters (<, >, {, }, ;, \) and unsafe CSS functions.
+     */
+    private static function sanitizeCssValue(string $value): string
+    {
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return '';
+        }
+        if (preg_match('/[<>{};\\\\]|url\s*\(|expression\s*\(|@import/i', $trimmed)) {
+            return '';
+        }
+        return $trimmed;
     }
 }

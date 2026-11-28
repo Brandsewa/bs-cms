@@ -51,6 +51,11 @@ final class InstallerController
             return $this->htmlResponse(404, InstallerViews::errorPage('Already Installed', '<p>BS CMS is already installed on this host.</p><p>You can access the <a style=\'color:var(--primary)\' href=\'/admin\'>admin dashboard</a>.</p>', 404, '/admin', '4'));
         }
 
+        $tokenError = $this->verifySetupToken($request);
+        if ($tokenError !== null) {
+            return $tokenError;
+        }
+
         $path = $request->getUri()->getPath();
         $method = $request->getMethod();
 
@@ -74,7 +79,8 @@ final class InstallerController
         $isHttps = $request->getUri()->getScheme() === 'https';
         $checks = Requirements::check($this->storageDir, $isHttps);
         $cliPhp = Requirements::detectCliPhpBinary();
-        $csrfToken = $this->getOrCreateCsrfToken();
+        [$csrfToken, $csrfCookie] = $this->issueCsrfToken($request);
+        $extraHeaders = ['Set-Cookie' => $this->buildCsrfCookieHeader($csrfCookie, $isHttps)];
         $uri = $request->getUri();
         $scheme = $uri->getScheme() !== '' ? $uri->getScheme() : 'http';
         $host = $uri->getHost() !== '' ? $uri->getHost() : 'localhost';
@@ -110,7 +116,7 @@ final class InstallerController
 
         if (!$checks['can_install']) {
             $content .= '<div class="alert error"><strong>Requirements not met</strong><div class="alertbody">Please resolve the issues above, then refresh this page to continue the installation.</div></div>';
-            return $this->htmlResponse(200, InstallerViews::shell(1, 'System Requirements', $content));
+            return $this->htmlResponse(200, InstallerViews::shell(1, 'System Requirements', $content), $extraHeaders);
         }
 
         $form = '<form method="POST" action="/install/database">';
@@ -136,7 +142,7 @@ final class InstallerController
             . '}); }'
             . '</script>';
 
-        return $this->htmlResponse(200, InstallerViews::shell(2, 'Site & Database Configuration', $content, ['bodyEnd' => $bodyEnd]));
+        return $this->htmlResponse(200, InstallerViews::shell(2, 'Site & Database Configuration', $content, ['bodyEnd' => $bodyEnd]), $extraHeaders);
 
     }
 
@@ -145,8 +151,8 @@ final class InstallerController
         /** @var array<string, string> $body */
         $body = (array) $request->getParsedBody();
 
-        // 1. Verify CSRF
-        $csrfError = $this->verifyCsrf($body['_csrf'] ?? null);
+        // 1. Verify CSRF & Same-Origin
+        $csrfError = $this->verifyCsrf($request, $body['_csrf'] ?? null);
         if ($csrfError !== null) {
             return $csrfError;
         }
@@ -166,16 +172,19 @@ final class InstallerController
             ));
         }
 
-        $host = $body['db_host'] ?? '127.0.0.1';
+        $host = trim((string) ($body['db_host'] ?? '127.0.0.1'));
         $port = (int) ($body['db_port'] ?? 3306);
-        $dbname = $body['db_name'] ?? '';
-        $user = $body['db_user'] ?? '';
-        $pass = $body['db_password'] ?? '';
-        $prefix = $body['db_prefix'] ?? 'bs_';
-        $cliPhp = $body['cli_php'] ?? 'php';
-        $siteUrl = $body['site_url'] ?? 'http://localhost';
+        $dbname = trim((string) ($body['db_name'] ?? ''));
+        $user = (string) ($body['db_user'] ?? '');
+        $pass = (string) ($body['db_password'] ?? '');
+        $prefix = (string) ($body['db_prefix'] ?? 'bs_');
+        $cliPhp = trim((string) ($body['cli_php'] ?? 'php'));
+        $siteUrl = trim((string) ($body['site_url'] ?? 'http://localhost'));
 
         try {
+            $prefix = Connection::validatePrefix($prefix);
+            $this->validateInstallDatabaseInputs($host, $port, $dbname, $siteUrl, $cliPhp);
+
             $conn = new Connection([
                 'host' => $host,
                 'port' => $port,
@@ -213,7 +222,8 @@ final class InstallerController
         file_put_contents($tmpDir . '/install_stage.tmp', Json::encode($stageData), LOCK_EX);
         @chmod($tmpDir . '/install_stage.tmp', 0600);
 
-        $csrfToken = $this->getOrCreateCsrfToken();
+        $isHttps = $request->getUri()->getScheme() === 'https';
+        [$csrfToken, $csrfCookie] = $this->issueCsrfToken($request);
 
         // Step 3: Owner Account creation form without echoing DB password
         $vpanel = '<div class="vpanel">'
@@ -261,7 +271,7 @@ final class InstallerController
         return $this->htmlResponse(200, InstallerViews::shell(3, 'Create Owner Account', $vpanel . '<h2>Owner Account</h2>' . $form, [
             'back' => 'javascript:history.back()',
             'bodyEnd' => $bodyEnd,
-        ]));
+        ]), ['Set-Cookie' => $this->buildCsrfCookieHeader($csrfCookie, $isHttps)]);
 
     }
 
@@ -270,8 +280,8 @@ final class InstallerController
         /** @var array<string, string> $body */
         $body = (array) $request->getParsedBody();
 
-        // 1. Verify CSRF
-        $csrfError = $this->verifyCsrf($body['_csrf'] ?? null);
+        // 1. Verify CSRF & Same-Origin
+        $csrfError = $this->verifyCsrf($request, $body['_csrf'] ?? null);
         if ($csrfError !== null) {
             return $csrfError;
         }
@@ -315,6 +325,15 @@ final class InstallerController
         @unlink($stageFile);
 
         try {
+            $stageData['db_prefix'] = Connection::validatePrefix((string) $stageData['db_prefix']);
+            $this->validateInstallDatabaseInputs(
+                (string) $stageData['db_host'],
+                (int) $stageData['db_port'],
+                (string) $stageData['db_name'],
+                (string) $stageData['site_url'],
+                (string) $stageData['cli_php']
+            );
+
             // 3. Generate app key and write to storage/keys/app.key
             $keysDir = $this->storageDir . '/keys';
             if (!is_dir($keysDir)) {
@@ -443,8 +462,10 @@ final class InstallerController
             // 7. Write installed.lock
             file_put_contents($this->storageDir . '/installed.lock', Clock::sql(Clock::now()));
 
-            // Clean up install CSRF token
+            // Clean up install CSRF & setup token artifacts
             @unlink($this->storageDir . '/install_csrf.tmp');
+            @unlink($this->storageDir . '/install_csrf.secret');
+            @unlink($this->storageDir . '/install.token');
 
             // 8. Show completion screen with cron command and owner confirmation
             $cliPhp = htmlspecialchars($config['app']['cli_php']);
@@ -534,25 +555,138 @@ final class InstallerController
         ];
     }
 
-    private function getOrCreateCsrfToken(): string
+    private function verifySetupToken(ServerRequestInterface $request): ?ResponseInterface
     {
-        $tokenFile = $this->storageDir . '/install_csrf.tmp';
-        if (is_file($tokenFile)) {
-            $token = trim((string) file_get_contents($tokenFile));
-            if ($token !== '') {
-                return $token;
+        $expectedToken = '';
+        $envToken = getenv('BS_INSTALL_TOKEN');
+        if (is_string($envToken) && trim($envToken) !== '') {
+            $expectedToken = trim($envToken);
+        } elseif (isset($_ENV['BS_INSTALL_TOKEN']) && is_string($_ENV['BS_INSTALL_TOKEN']) && trim($_ENV['BS_INSTALL_TOKEN']) !== '') {
+            $expectedToken = trim($_ENV['BS_INSTALL_TOKEN']);
+        } else {
+            $tokenFile = $this->storageDir . '/install.token';
+            if (is_file($tokenFile)) {
+                $expectedToken = trim((string) file_get_contents($tokenFile));
             }
         }
 
-        $token = Random::hex(32);
-        file_put_contents($tokenFile, $token);
-        return $token;
+        if ($expectedToken === '') {
+            return null;
+        }
+
+        $body = (array) ($request->getParsedBody() ?? []);
+        $cookies = $request->getCookieParams();
+        $query = $request->getQueryParams();
+
+        $provided = $request->getHeaderLine('X-Install-Token');
+        if ($provided === '' && isset($query['token']) && is_string($query['token'])) {
+            $provided = $query['token'];
+        }
+        if ($provided === '' && isset($body['_setup_token']) && is_string($body['_setup_token'])) {
+            $provided = $body['_setup_token'];
+        }
+        if ($provided === '' && isset($cookies['bs_install_token']) && is_string($cookies['bs_install_token'])) {
+            $provided = $cookies['bs_install_token'];
+        }
+
+        if ($provided === '' || !hash_equals($expectedToken, $provided)) {
+            return ProblemDetails::create(
+                403,
+                'Forbidden',
+                'A valid setup token (X-Install-Token or ?token=) is required to access the installer.',
+                'https://errors.bscms.org/forbidden'
+            )->toResponse();
+        }
+
+        return null;
     }
 
-    private function verifyCsrf(?string $submittedToken): ?ResponseInterface
+    private function validateInstallDatabaseInputs(string $host, int $port, string $dbname, string $siteUrl, string $cliPhp): void
     {
-        $expected = $this->getOrCreateCsrfToken();
-        if ($submittedToken === null || !hash_equals($expected, $submittedToken)) {
+        if ($host === '' || !preg_match('/^[a-zA-Z0-9._:\[\]-]{1,255}$/', $host)) {
+            throw new \InvalidArgumentException('Invalid database host format.');
+        }
+        if ($port < 1 || $port > 65535) {
+            throw new \InvalidArgumentException('Database port must be between 1 and 65535.');
+        }
+        if ($dbname === '' || !preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $dbname)) {
+            throw new \InvalidArgumentException('Invalid database name format.');
+        }
+        $parsedUrl = parse_url($siteUrl);
+        if (!is_array($parsedUrl) || !in_array(strtolower((string) ($parsedUrl['scheme'] ?? '')), ['http', 'https'], true) || empty($parsedUrl['host'])) {
+            throw new \InvalidArgumentException('Site URL must be a valid http:// or https:// URL.');
+        }
+        if ($cliPhp !== '' && preg_match('/[\x00-\x1f\x7f]/', $cliPhp)) {
+            throw new \InvalidArgumentException('CLI PHP binary path contains invalid control characters.');
+        }
+    }
+
+    private function getOrCreateCsrfSecret(): string
+    {
+        $secretFile = $this->storageDir . '/install_csrf.secret';
+        if (is_file($secretFile)) {
+            $secret = trim((string) file_get_contents($secretFile));
+            if ($secret !== '') {
+                return $secret;
+            }
+        }
+
+        $secret = Random::hex(32);
+        file_put_contents($secretFile, $secret, LOCK_EX);
+        @chmod($secretFile, 0600);
+        return $secret;
+    }
+
+    /**
+     * Issue a per-browser-client HMAC-bound CSRF token pair: [hiddenFormToken, cookieNonce].
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function issueCsrfToken(ServerRequestInterface $request): array
+    {
+        $cookies = $request->getCookieParams();
+        $nonce = isset($cookies['bs_install_csrf']) && is_string($cookies['bs_install_csrf']) && preg_match('/^[a-f0-9]{32,64}$/', $cookies['bs_install_csrf'])
+            ? $cookies['bs_install_csrf']
+            : Random::hex(16);
+
+        $secret = $this->getOrCreateCsrfSecret();
+        $token = hash_hmac('sha256', $nonce, $secret);
+        return [$token, $nonce];
+    }
+
+    private function buildCsrfCookieHeader(string $nonce, bool $isHttps): string
+    {
+        return 'bs_install_csrf=' . $nonce . '; Path=/install; HttpOnly; SameSite=Strict' . ($isHttps ? '; Secure' : '');
+    }
+
+    private function verifyCsrf(ServerRequestInterface $request, ?string $submittedToken): ?ResponseInterface
+    {
+        $origin = $request->getHeaderLine('Origin');
+        if ($origin !== '') {
+            $originHost = parse_url($origin, PHP_URL_HOST);
+            $requestHost = $request->getUri()->getHost();
+            if ($requestHost !== '' && is_string($originHost) && strcasecmp($originHost, $requestHost) !== 0) {
+                return ProblemDetails::create(
+                    403,
+                    'Forbidden',
+                    'Cross-origin installer requests are forbidden.',
+                    'https://errors.bscms.org/forbidden'
+                )->toResponse();
+            }
+        }
+
+        $cookies = $request->getCookieParams();
+        $nonce = isset($cookies['bs_install_csrf']) && is_string($cookies['bs_install_csrf']) ? $cookies['bs_install_csrf'] : '';
+        $secretFile = $this->storageDir . '/install_csrf.secret';
+        $secret = is_file($secretFile) ? trim((string) file_get_contents($secretFile)) : '';
+
+        if (
+            $nonce === ''
+            || $secret === ''
+            || $submittedToken === null
+            || $submittedToken === ''
+            || !hash_equals(hash_hmac('sha256', $nonce, $secret), $submittedToken)
+        ) {
             return \BsCms\Http\ProblemDetails::create(
                 403,
                 'Forbidden',
@@ -563,9 +697,12 @@ final class InstallerController
         return null;
     }
 
-    private function htmlResponse(int $status, string $html): ResponseInterface
+    /**
+     * @param array<string, string> $extraHeaders
+     */
+    private function htmlResponse(int $status, string $html, array $extraHeaders = []): ResponseInterface
     {
-        $resp = new Response($status, [
+        $headers = array_merge([
             'Content-Type' => 'text/html; charset=utf-8',
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',
@@ -573,7 +710,8 @@ final class InstallerController
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
             'X-Robots-Tag' => 'noindex, nofollow',
-        ]);
+        ], $extraHeaders);
+        $resp = new Response($status, $headers);
         $resp->getBody()->write($html);
         return $resp;
     }

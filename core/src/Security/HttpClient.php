@@ -198,31 +198,43 @@ final class HttpClient
      */
     public function resolveAndValidateHost(string $host): string
     {
+        // Strip brackets from IPv6 literals like [::1]
+        $normalizedHost = trim($host, '[]');
+
         // If host is already an IP address
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            $ip = $host;
-        } else {
-            // Resolve host to IPv4
-            $records = dns_get_record($host, DNS_A);
-            if ($records === false || empty($records)) {
-                // Try AAAA for IPv6
-                $records6 = dns_get_record($host, DNS_AAAA);
-                if ($records6 === false || empty($records6)) {
-                    throw new RuntimeException("Failed to resolve host '{$host}'.");
+        if (filter_var($normalizedHost, FILTER_VALIDATE_IP)) {
+            $this->assertPublicIp($normalizedHost);
+            return $normalizedHost;
+        }
+
+        // Resolve all IPv4 and IPv6 records and validate every address returned
+        $ips = [];
+        $recordsA = @dns_get_record($normalizedHost, DNS_A);
+        if (is_array($recordsA)) {
+            foreach ($recordsA as $rec) {
+                if (isset($rec['ip']) && is_string($rec['ip'])) {
+                    $ips[] = $rec['ip'];
                 }
-                /** @var array{ipv6: string} $first6 */
-                $first6 = $records6[0];
-                $ip = $first6['ipv6'];
-            } else {
-                /** @var array{ip: string} $first */
-                $first = $records[0];
-                $ip = $first['ip'];
+            }
+        }
+        $recordsAAAA = @dns_get_record($normalizedHost, DNS_AAAA);
+        if (is_array($recordsAAAA)) {
+            foreach ($recordsAAAA as $rec) {
+                if (isset($rec['ipv6']) && is_string($rec['ipv6'])) {
+                    $ips[] = $rec['ipv6'];
+                }
             }
         }
 
-        $this->assertPublicIp($ip);
+        if ($ips === []) {
+            throw new RuntimeException("Failed to resolve host '{$host}'.");
+        }
 
-        return $ip;
+        foreach ($ips as $resolved) {
+            $this->assertPublicIp($resolved);
+        }
+
+        return $ips[0];
     }
 
     /**

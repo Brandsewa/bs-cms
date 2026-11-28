@@ -93,7 +93,7 @@ class QueueJobsController extends BaseController
         $prefix = $this->connection->getPrefix();
 
         $stmt = $this->connection->execute(
-            "SELECT * FROM `{$prefix}jobs` WHERE `id` = ?",
+            "SELECT `id`, `queue`, `type`, `status`, `attempts`, `max_attempts`, `available_at`, `reserved_at`, `last_error`, `created_at` FROM `{$prefix}jobs` WHERE `id` = ?",
             [$id]
         );
         $job = $stmt->fetch();
@@ -101,13 +101,20 @@ class QueueJobsController extends BaseController
             return $this->problem(404, 'Not Found', "Job '{$id}' not found.");
         }
 
+        if (($job['status'] ?? '') !== 'failed') {
+            return $this->problem(409, 'Conflict', "Only failed jobs can be retried (current status: '{$job['status']}').");
+        }
+
         $now = date('Y-m-d H:i:s.v');
         $this->connection->execute(
-            "UPDATE `{$prefix}jobs` SET `status` = 'queued', `attempts` = 0, `available_at` = ?, `reserved_at` = NULL, `last_error` = NULL WHERE `id` = ?",
+            "UPDATE `{$prefix}jobs` SET `status` = 'queued', `attempts` = 0, `available_at` = ?, `reserved_at` = NULL, `last_error` = NULL WHERE `id` = ? AND `status` = 'failed'",
             [$now, $id]
         );
 
-        $stmt = $this->connection->execute("SELECT * FROM `{$prefix}jobs` WHERE `id` = ?", [$id]);
+        $stmt = $this->connection->execute(
+            "SELECT `id`, `queue`, `type`, `status`, `attempts`, `max_attempts`, `available_at`, `reserved_at`, `last_error`, `created_at` FROM `{$prefix}jobs` WHERE `id` = ?",
+            [$id]
+        );
         $updated = $stmt->fetch();
 
         return $this->json([

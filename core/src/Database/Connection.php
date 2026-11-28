@@ -30,7 +30,7 @@ class Connection
     {
         $this->logger = $logger;
         $this->debug = $debug;
-        $this->prefix = (string) ($config['prefix'] ?? 'bs_');
+        $this->prefix = self::validatePrefix((string) ($config['prefix'] ?? 'bs_'));
 
         if (isset($config['pdo']) && $config['pdo'] instanceof PDO) {
             $this->pdo = $config['pdo'];
@@ -42,6 +42,8 @@ class Connection
             $password = (string) ($config['password'] ?? '');
             $charset = (string) ($config['charset'] ?? 'utf8mb4');
 
+            self::validateDsnParams($host, $port, $database, $charset);
+
             $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $host, $port, $database, $charset);
 
             $options = [
@@ -50,6 +52,11 @@ class Connection
                 PDO::ATTR_EMULATE_PREPARES => false,
                 PDO::ATTR_STRINGIFY_FETCHES => false,
             ];
+            if (defined('Pdo\\Mysql::ATTR_MULTI_STATEMENTS')) {
+                $options[\Pdo\Mysql::ATTR_MULTI_STATEMENTS] = false;
+            } elseif (defined('PDO::MYSQL_ATTR_MULTI_STATEMENTS')) {
+                $options[PDO::MYSQL_ATTR_MULTI_STATEMENTS] = false;
+            }
 
             try {
                 $this->pdo = new PDO($dsn, $username, $password, $options);
@@ -103,6 +110,32 @@ class Connection
         return $this->pdo;
     }
 
+    public static function validatePrefix(string $prefix): string
+    {
+        if (!preg_match('/^[a-zA-Z0-9_]{0,16}$/', $prefix)) {
+            throw new \InvalidArgumentException(
+                "Invalid database table prefix '{$prefix}'. Only ASCII letters, digits, and underscores (max 16 characters) are allowed."
+            );
+        }
+        return $prefix;
+    }
+
+    private static function validateDsnParams(string $host, int $port, string $database, string $charset): void
+    {
+        if ($host === '' || !preg_match('/^[a-zA-Z0-9._:\[\]-]{1,255}$/', $host)) {
+            throw new \InvalidArgumentException('Invalid database host format.');
+        }
+        if ($port < 1 || $port > 65535) {
+            throw new \InvalidArgumentException('Database port must be between 1 and 65535.');
+        }
+        if ($database !== '' && !preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $database)) {
+            throw new \InvalidArgumentException('Invalid database name format.');
+        }
+        if (!preg_match('/^[a-zA-Z0-9_]+$/', $charset)) {
+            throw new \InvalidArgumentException('Invalid database charset.');
+        }
+    }
+
     public function getPrefix(): string
     {
         return $this->prefix;
@@ -128,7 +161,10 @@ class Connection
 
     public function prefixTable(string $name): string
     {
-        if (str_starts_with($name, $this->prefix)) {
+        if (!preg_match('/^[a-zA-Z0-9_]{1,80}$/', $name)) {
+            throw new \InvalidArgumentException("Invalid SQL identifier '{$name}'.");
+        }
+        if ($this->prefix !== '' && str_starts_with($name, $this->prefix)) {
             return $name;
         }
         return $this->prefix . $name;

@@ -12,7 +12,7 @@ const FRAME_SRC =
 // scripts it processes/bundles; `is:inline` scripts must be pinned here by
 // hand. If you edit search.astro's <script is:inline> block, recompute this
 // hash (test/puck-csp-audit.test.ts fails loudly when it drifts).
-const SEARCH_INLINE_SCRIPT_HASH = 'sha256-AzK7I4ZL3/M/t3BW97tddRSlVaBYjkDw+WdGuK4tDck=';
+const SEARCH_INLINE_SCRIPT_HASH = 'sha256-GXtIJ74qrOP3vFEBuVMno+/T5Lilt/7hhevnSQAcoBU=';
 
 export default defineConfig({
   site: siteUrl,
@@ -35,6 +35,8 @@ export default defineConfig({
         `frame-src ${FRAME_SRC}`,
         "img-src 'self' data: https:",
         "connect-src 'self' https://bskickstarter.com",
+        "base-uri 'self'",
+        "form-action 'self'",
       ],
       scriptDirective: {
         // Hashes for Astro-emitted inline scripts (island bootstrap, processed

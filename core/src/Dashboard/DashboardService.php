@@ -72,21 +72,21 @@ final class DashboardService
         $isOwnerOrAdmin = $actor->isSystem()
             || in_array('owner', $roleHandles, true)
             || in_array('admin', $roleHandles, true)
-            || in_array('developer', $roleHandles, true)
-            || (empty($actor->roleIds) && $actor->isUser());
+            || in_array('developer', $roleHandles, true);
 
         $isEditor = in_array('editor', $roleHandles, true) && !$isOwnerOrAdmin;
         $isAuthor = in_array('author', $roleHandles, true) && !$isOwnerOrAdmin && !$isEditor;
         $isContributor = in_array('contributor', $roleHandles, true) && !$isOwnerOrAdmin && !$isEditor && !$isAuthor;
         $isViewer = in_array('viewer', $roleHandles, true) && !$isOwnerOrAdmin && !$isEditor && !$isAuthor && !$isContributor;
+        $hasAnyRole = $isOwnerOrAdmin || $isEditor || $isAuthor || $isContributor || $isViewer;
 
-        // SQL-level authorship isolation for authors and contributors
-        $filterByUserId = ($isAuthor || $isContributor)
+        // SQL-level authorship isolation for authors, contributors, and roleless actors
+        $filterByUserId = ($isAuthor || $isContributor || !$hasAnyRole)
             ? ($actor->onBehalfOf ?? $actor->id)
             : null;
 
-        // 1. Discover valid collection tables
-        $validHandles = $this->getValidCollectionHandles($pdo, $prefix);
+        // 1. Discover valid collection tables (roleless actors fail closed)
+        $validHandles = $hasAnyRole ? $this->getValidCollectionHandles($pdo, $prefix) : [];
 
         // 2. Aggregate Counts
         $counts = $this->aggregateCounts($pdo, $prefix, $validHandles, $filterByUserId, $isOwnerOrAdmin);

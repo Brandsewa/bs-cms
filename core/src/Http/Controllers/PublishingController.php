@@ -168,11 +168,15 @@ final class PublishingController extends BaseController
         }
 
         if ($target === 'github_actions') {
-            $repo = (string) ($body['github_repository'] ?? ($config['github_repository'] ?? ''));
+            $repo = trim((string) ($body['github_repository'] ?? ($config['github_repository'] ?? '')));
             $token = !empty($body['github_token']) ? (string) $body['github_token'] : (string) ($config['github_token'] ?? '');
 
             if ($repo === '' || $token === '') {
                 return $this->problem(422, 'Unprocessable Content', 'GitHub repository and token must be configured.');
+            }
+
+            if (!preg_match('/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/', $repo) || str_contains($repo, '..')) {
+                return $this->problem(422, 'Unprocessable Content', 'GitHub repository must be in valid owner/repo format.');
             }
 
             try {

@@ -83,6 +83,14 @@ final class UpdateTermOperation implements Operation
             throw new ValidationException("Term '{$id}' not found.");
         }
 
+        if ($ctx->actor !== null) {
+            $taxHandle = $this->terms->findTaxonomyHandleById((string) ($term['taxonomy_id'] ?? '')) ?? '*';
+            $decision = $this->authorizer->can($ctx->actor, 'update', new Subject('term', $taxHandle), $term);
+            if (!$decision->allowed) {
+                throw new ForbiddenException("Insufficient permissions to update term in '{$taxHandle}': {$decision->reason}");
+            }
+        }
+
         $data = [];
         if (isset($input['name']) && is_string($input['name'])) {
             $data['name'] = $input['name'];

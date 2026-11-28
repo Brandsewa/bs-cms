@@ -242,7 +242,15 @@ final class ChunkUploadManager
 
     private function getUploadDir(string $uploadId): string
     {
+        self::assertValidUploadId($uploadId);
         return rtrim($this->tmpDir, '/\\') . '/chunks/' . $uploadId;
+    }
+
+    public static function assertValidUploadId(string $uploadId): void
+    {
+        if (!preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/i', $uploadId)) {
+            throw new InvalidArgumentException("Invalid chunk upload ID format.");
+        }
     }
 
     private function deleteDirectory(string $dir): void

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace BsCms\Http\Controllers;
 
+use BsCms\Authz\Authorizer;
+use BsCms\Authz\PermissionCompiler;
+use BsCms\Authz\Subject;
 use BsCms\Database\Connection;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -11,7 +14,8 @@ use Psr\Http\Message\ServerRequestInterface;
 class JobsController extends BaseController
 {
     public function __construct(
-        private readonly Connection $connection
+        private readonly Connection $connection,
+        private readonly ?Authorizer $authorizer = null
     ) {
     }
 
@@ -20,9 +24,10 @@ class JobsController extends BaseController
      */
     public function get(ServerRequestInterface $request, array $args = []): ResponseInterface
     {
-        $authError = $this->requireAuth($request);
-        if ($authError !== null) {
-            return $authError;
+        $authorizer = $this->authorizer ?? new Authorizer($this->connection, new PermissionCompiler($this->connection));
+        $permError = $this->requirePermission($authorizer, $request, 'read', new Subject('settings', 'developer'));
+        if ($permError !== null) {
+            return $permError;
         }
 
         $id = (string) ($args['id'] ?? $request->getAttribute('id', ''));

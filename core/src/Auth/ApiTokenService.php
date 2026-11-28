@@ -190,9 +190,9 @@ final class ApiTokenService
         $now = Clock::sql(Clock::now());
 
         $stmt = $this->connection->getPdo()->prepare(
-            "UPDATE `{$tokensTable}` SET `revoked_at` = ? WHERE `id` = ? AND `revoked_at` IS NULL"
+            "UPDATE `{$tokensTable}` SET `revoked_at` = ? WHERE `id` = ? AND `user_id` = ? AND `revoked_at` IS NULL"
         );
-        $stmt->execute([$now, $tokenId]);
+        $stmt->execute([$now, $tokenId, $actorUserId]);
 
         $affected = $stmt->rowCount() > 0;
         if ($affected) {

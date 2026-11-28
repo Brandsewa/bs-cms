@@ -86,12 +86,22 @@ allows this; otherwise set `755` on the directories.
 
 ## 4. Installer
 
-1. Open `https://yourdomain.com/admin/` — you are redirected into the
+1. Optional hardening: before first install, you may set `BS_INSTALL_TOKEN`
+   or create `core/storage/install.token` with a random secret; the installer
+   then requires `X-Install-Token` (or `?token=`) until `installed.lock` is
+   written, and automatically deletes `install.token` upon completion.
+2. Open `https://yourdomain.com/admin/` — you are redirected into the
    installer wizard.
-2. Requirements check → database (host `localhost`, name/user/password from
+3. Requirements check → database (host `localhost`, name/user/password from
    step 1) → owner account → finish.
-3. All migrations run automatically, including the content-engine,
+4. All migrations run automatically, including the content-engine,
    plugin/form tables and the page-builder `content` field conversion.
+5. `core/config/.htaccess` and `core/storage/.htaccess` block direct HTTP access
+   to configuration and storage paths on Apache/LiteSpeed shared hosting.
+6. If using the GitHub Actions deployment workflow (`.github/workflows/deploy.yml`),
+   set the `HOSTINGER_SSH_KNOWN_HOSTS` secret to pin the target SSH host key,
+   and configure reverse-proxy CIDRs in `core/config/security.php` (`trusted_proxies`)
+   when terminating TLS upstream.
 
 ## 5. Cron (required for scheduling + deploy pipeline)
 

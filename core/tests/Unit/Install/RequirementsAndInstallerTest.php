@@ -106,15 +106,34 @@ final class RequirementsAndInstallerTest extends TestCase
         $this->assertStringContainsString('name="site_url"', $body);
     }
 
+    /**
+     * Fetch a valid per-client CSRF token and cookie directly from GET /install/requirements.
+     *
+     * @return array{token: string, cookie: string}
+     */
+    private function fetchCsrfFromInstaller(InstallerController $installer): array
+    {
+        $getRes = $installer->handle(new ServerRequest('GET', '/install/requirements'));
+        $html = (string) $getRes->getBody();
+        preg_match('/name="_csrf"\s+value="([^"]+)"/', $html, $tm);
+        $setCookie = $getRes->getHeaderLine('Set-Cookie');
+        preg_match('/bs_install_csrf=([^;]+)/', $setCookie, $cm);
+
+        return [
+            'token' => $tm[1] ?? '',
+            'cookie' => $cm[1] ?? '',
+        ];
+    }
+
     public function testExecuteRejectsEmptyOwnerNameWith400(): void
     {
         $installer = new InstallerController(dirname(__DIR__, 3), $this->tempStorageDir);
-        $csrfToken = 'test_csrf_token_123';
-        file_put_contents($this->tempStorageDir . '/install_csrf.tmp', $csrfToken);
+        $csrf = $this->fetchCsrfFromInstaller($installer);
 
         $request = (new ServerRequest('POST', '/install/execute'))
+            ->withCookieParams(['bs_install_csrf' => $csrf['cookie']])
             ->withParsedBody([
-                '_csrf' => $csrfToken,
+                '_csrf' => $csrf['token'],
                 'owner_name' => '',
                 'owner_email' => 'admin@example.com',
                 'owner_password' => 'CorrectHorseBatteryStaple2026!',
@@ -129,12 +148,12 @@ final class RequirementsAndInstallerTest extends TestCase
     public function testExecuteRejectsInvalidOwnerEmailWith400(): void
     {
         $installer = new InstallerController(dirname(__DIR__, 3), $this->tempStorageDir);
-        $csrfToken = 'test_csrf_token_123';
-        file_put_contents($this->tempStorageDir . '/install_csrf.tmp', $csrfToken);
+        $csrf = $this->fetchCsrfFromInstaller($installer);
 
         $request = (new ServerRequest('POST', '/install/execute'))
+            ->withCookieParams(['bs_install_csrf' => $csrf['cookie']])
             ->withParsedBody([
-                '_csrf' => $csrfToken,
+                '_csrf' => $csrf['token'],
                 'owner_name' => 'Owner',
                 'owner_email' => 'not-an-email',
                 'owner_password' => 'CorrectHorseBatteryStaple2026!',
@@ -149,13 +168,13 @@ final class RequirementsAndInstallerTest extends TestCase
     public function testExecuteRejectsWeakOrCommonPasswordWith400(): void
     {
         $installer = new InstallerController(dirname(__DIR__, 3), $this->tempStorageDir);
-        $csrfToken = 'test_csrf_token_123';
-        file_put_contents($this->tempStorageDir . '/install_csrf.tmp', $csrfToken);
+        $csrf = $this->fetchCsrfFromInstaller($installer);
 
         // Less than 12 characters
         $request = (new ServerRequest('POST', '/install/execute'))
+            ->withCookieParams(['bs_install_csrf' => $csrf['cookie']])
             ->withParsedBody([
-                '_csrf' => $csrfToken,
+                '_csrf' => $csrf['token'],
                 'owner_name' => 'Owner',
                 'owner_email' => 'admin@example.com',
                 'owner_password' => 'short123',
@@ -168,8 +187,9 @@ final class RequirementsAndInstallerTest extends TestCase
 
         // Common password
         $request2 = (new ServerRequest('POST', '/install/execute'))
+            ->withCookieParams(['bs_install_csrf' => $csrf['cookie']])
             ->withParsedBody([
-                '_csrf' => $csrfToken,
+                '_csrf' => $csrf['token'],
                 'owner_name' => 'Owner',
                 'owner_email' => 'admin@example.com',
                 'owner_password' => 'unbelievable',

@@ -20,7 +20,8 @@ final class UploadMediaFromUrlOperation implements Operation
 {
     public function __construct(
         private readonly MediaRepository $mediaRepository,
-        private readonly Authorizer $authorizer
+        private readonly Authorizer $authorizer,
+        private readonly ?\BsCms\Security\HttpClient $httpClient = null
     ) {
     }
 
@@ -95,64 +96,29 @@ final class UploadMediaFromUrlOperation implements Operation
             throw new ValidationException('Invalid host in URL.');
         }
 
-        // Basic SSRF protection: reject obvious private/loopback unless in local testing
-        $ip = gethostbyname($host);
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-            // Check if loopback/private IP
-            if ($host === 'localhost' || str_starts_with($ip, '127.') || str_starts_with($ip, '10.') || str_starts_with($ip, '192.168.')) {
-                // In testing/mock environments, allow if explicitly testing
-                if (getenv('APP_ENV') !== 'testing' && getenv('APP_ENV') !== 'dev') {
-                    throw new ValidationException('Fetching media from private, loopback, or internal IP addresses is forbidden.');
-                }
-            }
-        }
-
-        // Download to temporary file with timeout and size cap (max 25MB)
+        // Fetch using SSRF-safe HttpClient (DNS pre-resolution, IPv4/IPv6 private/metadata checks, IP pinning, hop-by-hop redirect validation)
         $tempFile = tempnam(sys_get_temp_dir(), 'bs_media_url_');
         if ($tempFile === false) {
             throw new ValidationException('Failed to allocate temporary storage for download.');
         }
 
-        $context = stream_context_create([
-            'http' => [
-                'timeout' => 15,
-                'follow_location' => 1,
-                'max_redirects' => 3,
-                'user_agent' => 'BS-CMS/1.0 MediaFetcher',
-            ],
-        ]);
-
-        $in = @fopen($rawUrl, 'rb', false, $context);
-        if (!$in) {
-            @unlink($tempFile);
-            throw new ValidationException("Failed to download media from URL: '{$rawUrl}'.");
-        }
-
-        $out = fopen($tempFile, 'wb');
-        if (!$out) {
-            fclose($in);
-            @unlink($tempFile);
-            throw new ValidationException('Failed to open temporary file for write.');
-        }
-
         $maxBytes = 25 * 1024 * 1024; // 25 MB cap
-        $bytesCopied = 0;
-        while (!feof($in)) {
-            $chunk = fread($in, 65536);
-            if ($chunk === false) {
-                break;
+        try {
+            $client = $this->httpClient ?? new \BsCms\Security\HttpClient(15, $maxBytes, 3);
+            $resp = $client->get($rawUrl, ['User-Agent' => 'BS-CMS/1.0 MediaFetcher']);
+            if ($resp['status'] < 200 || $resp['status'] >= 300) {
+                throw new ValidationException("Failed to download media from URL: HTTP {$resp['status']}.");
             }
-            $bytesCopied += strlen($chunk);
-            if ($bytesCopied > $maxBytes) {
-                fclose($in);
-                fclose($out);
-                @unlink($tempFile);
-                throw new ValidationException('Downloaded media exceeds maximum allowed size (25MB).');
+            if (file_put_contents($tempFile, $resp['body'], LOCK_EX) === false) {
+                throw new ValidationException('Failed to write temporary downloaded media file.');
             }
-            fwrite($out, $chunk);
+        } catch (ValidationException $e) {
+            @unlink($tempFile);
+            throw $e;
+        } catch (\Throwable $e) {
+            @unlink($tempFile);
+            throw new ValidationException("Failed to download media from URL '{$rawUrl}': {$e->getMessage()}");
         }
-        fclose($in);
-        fclose($out);
 
         // Security check mime type
         $mime = MediaSecurity::detectMimeType($tempFile);

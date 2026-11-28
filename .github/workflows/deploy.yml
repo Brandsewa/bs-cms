@@ -47,13 +47,21 @@ jobs:
 
       - name: Notify build started
         if: "${{ github.event.inputs.callback_url != '' || github.event.client_payload.callback_url != '' }}"
+        env:
+          CALLBACK_URL: ${{ github.event.client_payload.callback_url || github.event.inputs.callback_url }}
+          CALLBACK_TOKEN: ${{ github.event.client_payload.callback_token || github.event.inputs.callback_token }}
         run: |
-          CALLBACK_URL="${{ github.event.client_payload.callback_url || github.event.inputs.callback_url }}"
-          CALLBACK_TOKEN="${{ github.event.client_payload.callback_token || github.event.inputs.callback_token }}"
-          curl -s -X POST "$CALLBACK_URL" \
-            -H "Authorization: Bearer $CALLBACK_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d '{"status":"building"}' || true
+          case "$CALLBACK_URL" in
+            https://*)
+              curl -s -X POST "$CALLBACK_URL" \
+                -H "Authorization: Bearer $CALLBACK_TOKEN" \
+                -H "Content-Type: application/json" \
+                -d '{"status":"building"}' || true
+              ;;
+            *)
+              echo "::warning::Skipping callback_url because it is not https://"
+              ;;
+          esac
 
       - name: Assert No Fixtures In Production Deploy
         run: |
@@ -78,6 +86,7 @@ jobs:
           SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
           SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT || 65002 }}
           SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
           DEPLOY_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
           FORCE_DEPLOY: ${{ github.event.inputs.force_deploy || 'false' }}
         run: |
@@ -86,7 +95,11 @@ jobs:
           python3 starter/scripts/install-ssh-key.py
           chmod 600 ~/.ssh/id_ed25519
           ssh-keygen -y -f ~/.ssh/id_ed25519 || echo "Warning: ssh-keygen could not parse key"
-          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+          if [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "::error::HOSTINGER_SSH_KNOWN_HOSTS secret must be configured to verify the SSH host key without TOFU."
+            exit 1
+          fi
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
           # Safety Net: verify previous deployed manifest if present on target host
@@ -147,21 +160,37 @@ jobs:
 
       - name: Notify build succeeded
         if: "${{ success() && (github.event.inputs.callback_url != '' || github.event.client_payload.callback_url != '') }}"
+        env:
+          CALLBACK_URL: ${{ github.event.client_payload.callback_url || github.event.inputs.callback_url }}
+          CALLBACK_TOKEN: ${{ github.event.client_payload.callback_token || github.event.inputs.callback_token }}
         run: |
-          CALLBACK_URL="${{ github.event.client_payload.callback_url || github.event.inputs.callback_url }}"
-          CALLBACK_TOKEN="${{ github.event.client_payload.callback_token || github.event.inputs.callback_token }}"
-          curl -s -X POST "$CALLBACK_URL" \
-            -H "Authorization: Bearer $CALLBACK_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d '{"status":"succeeded"}' || true
+          case "$CALLBACK_URL" in
+            https://*)
+              curl -s -X POST "$CALLBACK_URL" \
+                -H "Authorization: Bearer $CALLBACK_TOKEN" \
+                -H "Content-Type: application/json" \
+                -d '{"status":"succeeded"}' || true
+              ;;
+            *)
+              echo "::warning::Skipping callback_url because it is not https://"
+              ;;
+          esac
 
       - name: Notify build failed
         if: "${{ failure() && (github.event.inputs.callback_url != '' || github.event.client_payload.callback_url != '') }}"
+        env:
+          CALLBACK_URL: ${{ github.event.client_payload.callback_url || github.event.inputs.callback_url }}
+          CALLBACK_TOKEN: ${{ github.event.client_payload.callback_token || github.event.inputs.callback_token }}
+          LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          CALLBACK_URL="${{ github.event.client_payload.callback_url || github.event.inputs.callback_url }}"
-          CALLBACK_TOKEN="${{ github.event.client_payload.callback_token || github.event.inputs.callback_token }}"
-          LOG_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          curl -s -X POST "$CALLBACK_URL" \
-            -H "Authorization: Bearer $CALLBACK_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d "{\"status\":\"failed\",\"log_url\":\"$LOG_URL\"}" || true
+          case "$CALLBACK_URL" in
+            https://*)
+              curl -s -X POST "$CALLBACK_URL" \
+                -H "Authorization: Bearer $CALLBACK_TOKEN" \
+                -H "Content-Type: application/json" \
+                -d "{\"status\":\"failed\",\"log_url\":\"$LOG_URL\"}" || true
+              ;;
+            *)
+              echo "::warning::Skipping callback_url because it is not https://"
+              ;;
+          esac
