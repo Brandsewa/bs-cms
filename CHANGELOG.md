@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] — 2026-11-28
+
+### Added
+- **Bricks-style composable Page Builder** (`@bs/page-builder` + `PuckRenderer.php`): replaced the legacy 9-block set with composable Layout (`Section`, `Container`, `Block`), Basic (`Text`, `Icon`, `ImageBlock`), and Interactive (`ContactForm`, `CollectionLoop`) primitives with responsive inspector controls, dynamic collection query loops, and faceted client-side filtering in `embed.js`.
+- **Dynamic custom collections & `FULLTEXT` listing search**:
+  - `PublicEntriesController::site()` exposes public custom collections; `SiteRendererController::sitemapXml()` includes custom collection routes; Astro starter dynamically generates `[collection]/index.astro` and `[collection]/[slug].astro` routes.
+  - `SchemaPlanner` emits null-safe typed virtual generated columns (`DECIMAL`, `SIGNED`, `DATE`, `DATETIME(3)`, `TINYINT(1)`) using portable `JSON_TYPE(...) = 'NULL'` across MySQL and MariaDB, plus composite `FULLTEXT (title, search_text)` indexes (migration `202611280014_expand_fulltext_search_indexes`).
+  - `EntryRepository` uses driver-aware `MATCH(...) AGAINST (? IN BOOLEAN MODE)` on MySQL/MariaDB with safe `LIKE` fallback for SQLite, short tokens (< 3 chars), and legacy indexes.
+- **Admin Custom Fields & Schema Builder controls**: dedicated schema-driven editors for `enum`, `multi_enum`, `media`, `relation`, `color`, `date`, `datetime`, `time`, `boolean`, `number`, and `repeater` fields.
+- **Zero-PHP static HTML cache & cron-optional scheduler**: `RenderedPageCache` writes raw HTML snapshots under `public/cache-html/` served directly by `.htaccess` / `.htaccess-mode-b` (and `index.php` fast path) without PHP bootstrap; `PublicResponseCache` uses `filemtime` expiry eviction; `Scheduler::runOpportunistic()` provides a non-blocking `flock`-guarded fallback when system cron is unavailable.
+- **Scoped `PluginContext` lifecycle**: `PluginInterface::boot(PluginContext $context)`, `PluginManager`, `ContactFormPlugin`, and `CoreServiceProvider` wire priority hooks, capability declarations, and `EventBus` listeners with clean teardown on disable/uninstall; catalog stubs (`seo-pro`, `web-analytics`) surface `is_implemented: false` (`Coming Soon` in `/admin/marketplace` and HTTP `422` install guard).
+
+### Security
+- Remediated 25 audit findings (documented in `docs/security-audit-remediation.md`): tightened installer lock/token gating, SSRF/URL validation, SQL identifier and branding CSS sanitization, `core/config/.htaccess` and `core/storage/.htaccess` fail-closed access rules, `requireStepUp()` enforcement on destructive collection/schema endpoints, MCP token verification, and `symfony/filesystem` (`7.4.25` for `CVE-2026-135803`).
+
+### Fixed
+- Rebalanced `admin/vite.config.ts` chunk splitting to keep initial admin shell JS under budget (`191.7 KB` gzip).
+- Fixed dark-mode contrast tokens (`--primary`, `--muted-foreground`, `--foreground-muted`), `DatePicker`/`DateTimePicker` WCAG 2.5.3 `label-content-name-mismatch`, and `PublishingSettingsView` deploy-now form overwrite race.
+- Updated CI release smoke script (`tools/test-release-http.php`), integration suites (`MigratorRollbackTest`, `ContentRestApiIntegrationTest`, `McpHttpIntegrationTest`, `PublishingPipelineIntegrationTest`), and Playwright designer spec (`page-designer.spec.ts`) so all CI jobs pass.
+
 ## [1.1.0] — 2026-11-02
 
 ### Added
