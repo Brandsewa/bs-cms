@@ -24,7 +24,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
+  Spinner,
   SortableDragHandle,
   SortableItem,
   SortableList,
@@ -616,20 +616,9 @@ export const SchemaBuilderView: FC = () => {
       />
 
       {loading && collections.length === 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
-          <Card className="p-3 space-y-2">
-            <Skeleton className="h-4 w-24 rounded bg-surface-200" />
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-8 w-full rounded bg-surface-200" />
-            ))}
-          </Card>
-          <div className="md:col-span-3 space-y-4">
-            <Card className="p-5 space-y-3">
-              <Skeleton className="h-6 w-48 rounded bg-surface-200" />
-              <Skeleton className="h-4 w-80 rounded bg-surface-200" />
-              <Skeleton className="h-28 w-full rounded bg-surface-200" />
-            </Card>
-          </div>
+        <div className="flex items-center justify-center gap-2 py-12 text-13 text-foreground-muted" role="status">
+          <Spinner size={18} role="presentation" />
+          <span>Loading…</span>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
@@ -788,10 +777,9 @@ export const SchemaBuilderView: FC = () => {
                       </div>
 
                       {taxLoading ? (
-                        <div className="space-y-2 py-4">
-                          {Array.from({ length: 3 }).map((_, i) => (
-                            <Skeleton key={i} className="h-10 w-full rounded-md bg-surface-200" />
-                          ))}
+                        <div className="flex items-center justify-center gap-2 py-8 text-13 text-foreground-muted" role="status">
+                          <Spinner size={18} role="presentation" />
+                          <span>Loading…</span>
                         </div>
                       ) : (
                         <div className="divide-y divide-border rounded-md border border-border">

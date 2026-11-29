@@ -273,7 +273,7 @@ export function TiptapArticleEditor({
 
   if (!editor) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-md border border-border bg-card p-4 text-sm text-muted-foreground animate-pulse">
+      <div className="flex h-64 items-center justify-center rounded-md border border-border bg-card p-4 text-sm text-muted-foreground">
         Loading editor...
       </div>
     );

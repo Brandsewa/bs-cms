@@ -107,9 +107,8 @@ export function NotificationDrawerTrigger() {
 
           <div className="py-4">
             {loading ? (
-              <div className="space-y-3 py-6">
-                <div className="h-12 w-full animate-pulse rounded bg-surface-200" />
-                <div className="h-12 w-full animate-pulse rounded bg-surface-200" />
+              <div className="flex items-center justify-center py-8 text-13 text-muted-foreground" role="status">
+                Loading…
               </div>
             ) : notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
