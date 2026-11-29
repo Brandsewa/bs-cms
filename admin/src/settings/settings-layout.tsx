@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import {
   Bell,
+  Globe,
   History,
   KeyRound,
   Mail,
@@ -20,6 +21,7 @@ import {
 
 export type SettingsTabId =
   | 'general'
+  | 'seo'
   | 'email'
   | 'email-log'
   | 'security'
@@ -39,6 +41,7 @@ export function SettingsLayout({ activeTab, children }: SettingsLayoutProps) {
 
   const navItems: Array<{ id: SettingsTabId; label: string; icon: LucideIcon }> = [
     { id: 'general', label: 'General', icon: SlidersHorizontal },
+    { id: 'seo', label: 'SEO & Social', icon: Globe },
     { id: 'security', label: 'Security', icon: ShieldCheck },
     { id: 'tokens', label: 'API Tokens', icon: KeyRound },
     { id: 'publishing', label: 'Publishing', icon: Send },

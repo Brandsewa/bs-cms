@@ -1,4 +1,5 @@
 export { GeneralSettingsView } from './general-settings-view';
+export { SeoSocialSettingsView } from './seo-social-settings-view';
 export { EmailSettingsView } from './email-settings-view';
 export { EmailLogView } from './email-log-view';
 export { SecuritySettingsView } from './security-settings-view';

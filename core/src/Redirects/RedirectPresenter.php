@@ -32,6 +32,7 @@ final class RedirectPresenter
             'status_code' => (int) ($raw['status_code'] ?? 301),
             'match_type' => (string) ($raw['match_type'] ?? 'exact'),
             'is_auto' => (bool) ($raw['is_auto'] ?? false),
+            'is_enabled' => array_key_exists('is_enabled', $raw) ? (bool) $raw['is_enabled'] : true,
             'hits' => (int) ($raw['hits'] ?? 0),
             'last_hit_at' => isset($raw['last_hit_at']) ? (string) $raw['last_hit_at'] : null,
             'created_by' => isset($raw['created_by']) ? (string) $raw['created_by'] : null,

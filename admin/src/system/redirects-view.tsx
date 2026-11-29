@@ -20,6 +20,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Switch,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   type BulkActionOutcome,
   type DataTableBulkAction,
   type DataTableColumn,
@@ -46,10 +51,20 @@ export interface RedirectItem {
   status_code: number;
   match_type: 'exact' | 'prefix';
   is_auto: boolean;
+  is_enabled?: boolean;
   hits: number;
   last_hit_at: string | null;
   created_by: string | null;
   created_at: string;
+}
+
+interface NotFoundLogItem {
+  id: string;
+  path: string;
+  hits: number;
+  last_referer: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
 }
 
 interface RedirectsListResponse {
@@ -64,6 +79,14 @@ export const RedirectsView: FC = () => {
   const [items, setItems] = useState<RedirectItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'redirects' | '404s'>('redirects');
+
+  // 404 Errors tab state
+  const [notFoundItems, setNotFoundItems] = useState<NotFoundLogItem[]>([]);
+  const [notFoundTotal, setNotFoundTotal] = useState(0);
+  const [notFoundLoading, setNotFoundLoading] = useState(false);
+  const [notFoundSearch, setNotFoundSearch] = useState('');
+  const [pendingNotFoundId, setPendingNotFoundId] = useState<string | null>(null);
 
   // DataTable state
   const [tableState, setTableState] = useState<DataTableState>({
@@ -172,6 +195,11 @@ export const RedirectsView: FC = () => {
           body: formValues,
         });
         if (res.ok) {
+          if (pendingNotFoundId) {
+            await apiClient.request('DELETE', `/redirects/404s/${pendingNotFoundId}`);
+            setPendingNotFoundId(null);
+            loadNotFoundLogs();
+          }
           setDialogOpen(false);
           loadRedirects();
         } else {
@@ -186,6 +214,11 @@ export const RedirectsView: FC = () => {
           body: formValues,
         });
         if (res.ok) {
+          if (pendingNotFoundId) {
+            await apiClient.request('DELETE', `/redirects/404s/${pendingNotFoundId}`);
+            setPendingNotFoundId(null);
+            loadNotFoundLogs();
+          }
           setDialogOpen(false);
           loadRedirects();
         } else {
@@ -200,6 +233,69 @@ export const RedirectsView: FC = () => {
       problemToast(err, { fallbackMessage: 'An unexpected error occurred' });
     } finally {
       setDialogLoading(false);
+    }
+  };
+
+  const loadNotFoundLogs = useCallback(async () => {
+    setNotFoundLoading(true);
+    try {
+      const res = await apiClient.request<{ items: NotFoundLogItem[]; total: number }>('GET', '/redirects/404s', {
+        query: {
+          page: 1,
+          per_page: 50,
+          ...(notFoundSearch.trim() ? { search: notFoundSearch.trim() } : {}),
+        },
+      });
+      if (res.ok) {
+        setNotFoundItems(res.data.items || []);
+        setNotFoundTotal(res.data.total || 0);
+      }
+    } catch {
+      // Ignore network errors on background tab load
+    } finally {
+      setNotFoundLoading(false);
+    }
+  }, [notFoundSearch]);
+
+  useEffect(() => {
+    if (activeTab === '404s') {
+      loadNotFoundLogs();
+    }
+  }, [activeTab, loadNotFoundLogs]);
+
+  const handleToggleEnabled = useCallback(async (item: RedirectItem) => {
+    const nextEnabled = !(item.is_enabled ?? true);
+    setItems((prev) => prev.map((r) => (r.id === item.id ? { ...r, is_enabled: nextEnabled } : r)));
+    try {
+      const res = await apiClient.request('PATCH', `/redirects/${item.id}`, {
+        body: { is_enabled: nextEnabled },
+      });
+      if (!res.ok) {
+        setItems((prev) => prev.map((r) => (r.id === item.id ? { ...r, is_enabled: !nextEnabled } : r)));
+        problemToast(res.problem, { fallbackMessage: 'Failed to update redirect state' });
+      }
+    } catch (err) {
+      setItems((prev) => prev.map((r) => (r.id === item.id ? { ...r, is_enabled: !nextEnabled } : r)));
+      problemToast(err, { fallbackMessage: 'Error updating redirect state' });
+    }
+  }, []);
+
+  const handleDeleteNotFound = async (id: string) => {
+    const res = await apiClient.request('DELETE', `/redirects/404s/${id}`);
+    if (res.ok) {
+      loadNotFoundLogs();
+    } else {
+      problemToast(res.problem, { fallbackMessage: 'Failed to delete 404 entry' });
+    }
+  };
+
+  const handleClearNotFound = async () => {
+    if (!confirm('Clear all logged 404 error paths?')) return;
+    const res = await apiClient.request('DELETE', '/redirects/404s');
+    if (res.ok) {
+      loadNotFoundLogs();
+    } else {
+      problemToast(res.problem, { fallbackMessage: 'Failed to clear 404 logs' });
     }
   };
 
@@ -340,6 +436,19 @@ export const RedirectsView: FC = () => {
       ),
     },
     {
+      id: 'is_enabled',
+      header: 'Enabled',
+      fieldType: 'boolean',
+      accessor: (row) => row.is_enabled ?? true,
+      cell: (row) => (
+        <Switch
+          checked={row.is_enabled ?? true}
+          onCheckedChange={() => handleToggleEnabled(row)}
+          aria-label={`Toggle redirect ${row.from_path}`}
+        />
+      ),
+    },
+    {
       id: 'hits',
       header: 'Hits',
       fieldType: 'number',
@@ -475,6 +584,17 @@ export const RedirectsView: FC = () => {
         }
       />
 
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'redirects' | '404s')}>
+        <TabsList>
+          <TabsTrigger value="redirects">
+            Redirects {total > 0 ? <Badge variant="secondary" className="ml-1.5 text-[10px]">{total}</Badge> : null}
+          </TabsTrigger>
+          <TabsTrigger value="404s">
+            404 Errors {notFoundTotal > 0 ? <Badge variant="secondary" className="ml-1.5 text-[10px]">{notFoundTotal}</Badge> : null}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="redirects" className="mt-4">
       {loading && items.length === 0 ? (
         <TablePageSkeleton title="URL Redirects" description="Manage HTTP 301 and 302 redirects with source and target path rules." />
       ) : (
@@ -500,6 +620,7 @@ export const RedirectsView: FC = () => {
                 size="sm"
                 onClick={() => {
                   setEditingItem(null);
+                  setPendingNotFoundId(null);
                   setFormValues({
                     from_path: '',
                     to_path: '',
@@ -515,6 +636,96 @@ export const RedirectsView: FC = () => {
           }}
         />
       )}
+        </TabsContent>
+
+        <TabsContent value="404s" className="mt-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Input
+              value={notFoundSearch}
+              onChange={(e) => setNotFoundSearch(e.target.value)}
+              placeholder="Filter 404 paths..."
+              className="max-w-xs"
+              aria-label="Filter 404 paths"
+            />
+            {notFoundItems.length > 0 ? (
+              <Button variant="outline" size="sm" onClick={handleClearNotFound}>
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                Clear All
+              </Button>
+            ) : null}
+          </div>
+
+          {notFoundLoading && notFoundItems.length === 0 ? (
+            <TablePageSkeleton title="404 Errors" description="Loading recent unmatched URLs." />
+          ) : notFoundItems.length === 0 ? (
+            <div className="rounded-lg border border-border bg-surface-100/50 p-8 text-center">
+              <p className="text-14 font-medium text-foreground">No 404 errors logged</p>
+              <p className="mt-1 text-13 text-muted-foreground">
+                Unmatched public URLs will appear here automatically so you can turn them into redirects.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-left text-13">
+                <thead className="border-b border-border bg-surface-100 text-12 text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Path</th>
+                    <th className="px-4 py-2.5 font-medium">Hits</th>
+                    <th className="px-4 py-2.5 font-medium">Last Seen</th>
+                    <th className="px-4 py-2.5 font-medium">Last Referer</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {notFoundItems.map((log) => (
+                    <tr key={log.id} className="hover:bg-surface-100/40">
+                      <td className="px-4 py-2.5 font-mono text-13 font-medium text-foreground">{log.path}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-foreground">{log.hits}</td>
+                      <td className="px-4 py-2.5 text-12 text-muted-foreground">
+                        {formatAdminDate(log.last_seen_at, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </td>
+                      <td className="max-w-xs truncate px-4 py-2.5 text-12 text-muted-foreground">
+                        {log.last_referer || '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditingItem(null);
+                              setPendingNotFoundId(log.id);
+                              setFormValues({
+                                from_path: log.path,
+                                to_path: '/',
+                                status_code: 301,
+                                match_type: 'exact',
+                              });
+                              setFormErrors({});
+                              setDialogOpen(true);
+                            }}
+                          >
+                            <Plus className="mr-1 h-3.5 w-3.5" />
+                            Create Redirect
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDeleteNotFound(log.id)}
+                            aria-label={`Delete 404 log ${log.path}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Create / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

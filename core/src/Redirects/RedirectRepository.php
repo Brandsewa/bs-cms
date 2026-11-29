@@ -184,6 +184,7 @@ final class RedirectRepository
         $statusCode = isset($data['status_code']) ? (int) $data['status_code'] : (int) $existing['status_code'];
         $matchType = isset($data['match_type']) ? strtolower(trim((string) $data['match_type'])) : (string) $existing['match_type'];
         $isAuto = isset($data['is_auto']) ? (bool) $data['is_auto'] : (bool) $existing['is_auto'];
+        $isEnabled = isset($data['is_enabled']) ? (bool) $data['is_enabled'] : (bool) ($existing['is_enabled'] ?? true);
 
         $this->validateRedirect($fromPath, $toPath, $statusCode, $matchType, $allowExternal, $allowedDomains);
         $this->detectLoops($fromPath, $toPath, $id);
@@ -200,10 +201,17 @@ final class RedirectRepository
             throw new RedirectConflictException("A redirect with from_path '{$fromPath}' and match_type '{$matchType}' already exists.");
         }
 
-        $this->connection->execute(
-            "UPDATE `{$table}` SET `from_path` = ?, `match_type` = ?, `to_path` = ?, `status_code` = ?, `is_auto` = ?, `from_hash` = ? WHERE `id` = ?",
-            [$fromPath, $matchType, $toPath, $statusCode, $isAuto ? 1 : 0, $fromHash, $id]
-        );
+        try {
+            $this->connection->execute(
+                "UPDATE `{$table}` SET `from_path` = ?, `match_type` = ?, `to_path` = ?, `status_code` = ?, `is_auto` = ?, `is_enabled` = ?, `from_hash` = ? WHERE `id` = ?",
+                [$fromPath, $matchType, $toPath, $statusCode, $isAuto ? 1 : 0, $isEnabled ? 1 : 0, $fromHash, $id]
+            );
+        } catch (\Throwable) {
+            $this->connection->execute(
+                "UPDATE `{$table}` SET `from_path` = ?, `match_type` = ?, `to_path` = ?, `status_code` = ?, `is_auto` = ?, `from_hash` = ? WHERE `id` = ?",
+                [$fromPath, $matchType, $toPath, $statusCode, $isAuto ? 1 : 0, $fromHash, $id]
+            );
+        }
 
         return $this->findById($id) ?? [];
     }
@@ -357,7 +365,7 @@ final class RedirectRepository
             [$hash]
         );
         $exact = $exactStmt->fetch(PDO::FETCH_ASSOC);
-        if ($exact !== false) {
+        if ($exact !== false && (!array_key_exists('is_enabled', $exact) || (bool) $exact['is_enabled'])) {
             return [
                 'id' => (string) $exact['id'],
                 'destination' => (string) $exact['to_path'],
@@ -374,6 +382,9 @@ final class RedirectRepository
         $prefixes = $prefixStmt->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($prefixes as $p) {
+            if (array_key_exists('is_enabled', $p) && !(bool) $p['is_enabled']) {
+                continue;
+            }
             $prefixPath = (string) $p['from_path'];
             $normalizedPrefix = rtrim($prefixPath, '/');
 
@@ -865,5 +876,127 @@ final class RedirectRepository
                 ['to_path' => ["Redirect chain exceeds maximum allowed depth."]]
             );
         }
+    }
+
+    /**
+     * Record a 404 Not Found hit (deduplicated by path_hash, bounded to 500 rows for shared hosting).
+     */
+    public function recordNotFound(string $rawPath, ?string $referer = null): void
+    {
+        $path = $this->normalizePath($rawPath);
+        if ($path === '' || mb_strlen($path) > 512) {
+            return;
+        }
+
+        // Skip static asset noise
+        if (preg_match('/\.(map|ico|png|jpe?g|gif|webp|svg|woff2?|ttf|eot|css|js)$/i', $path)) {
+            return;
+        }
+
+        $table = $this->connection->prefixTable('not_found_logs');
+        $hash = hash('sha256', $path);
+        $now = Clock::sql(Clock::now());
+        $cleanReferer = $referer !== null && trim($referer) !== ''
+            ? mb_substr(trim($referer), 0, 512)
+            : null;
+
+        try {
+            $existing = $this->connection->execute(
+                "SELECT `id` FROM `{$table}` WHERE `path_hash` = ? LIMIT 1",
+                [$hash]
+            )->fetch(PDO::FETCH_ASSOC);
+
+            if ($existing !== false) {
+                $this->connection->execute(
+                    "UPDATE `{$table}` SET `hits` = `hits` + 1, `last_seen_at` = ?, `last_referer` = COALESCE(?, `last_referer`) WHERE `id` = ?",
+                    [$now, $cleanReferer, $existing['id']]
+                );
+                return;
+            }
+
+            $id = Ulid::generate();
+            $this->connection->execute(
+                "INSERT INTO `{$table}` (`id`, `path_hash`, `path`, `hits`, `last_referer`, `first_seen_at`, `last_seen_at`) VALUES (?, ?, ?, 1, ?, ?, ?)",
+                [$id, $hash, $path, $cleanReferer, $now, $now]
+            );
+
+            // Keep table bounded to 500 most recent paths on shared hosting
+            $count = (int) $this->connection->execute("SELECT COUNT(*) FROM `{$table}`")->fetchColumn();
+            if ($count > 500) {
+                $excess = $count - 500;
+                $this->connection->execute(
+                    "DELETE FROM `{$table}` ORDER BY `last_seen_at` ASC LIMIT {$excess}"
+                );
+            }
+        } catch (\Throwable) {
+            // Never fail a public 404 response if logging fails or table is not yet migrated
+        }
+    }
+
+    /**
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int, last_page: int}
+     */
+    public function listNotFoundLogs(int $page = 1, int $perPage = 50, string $search = ''): array
+    {
+        $table = $this->connection->prefixTable('not_found_logs');
+        $where = '1=1';
+        $params = [];
+
+        if (trim($search) !== '') {
+            $where .= ' AND `path` LIKE ?';
+            $params[] = '%' . trim($search) . '%';
+        }
+
+        try {
+            $total = (int) $this->connection->execute(
+                "SELECT COUNT(*) FROM `{$table}` WHERE {$where}",
+                $params
+            )->fetchColumn();
+
+            $offset = ($page - 1) * $perPage;
+            $rows = $this->connection->execute(
+                "SELECT `id`, `path`, `hits`, `last_referer`, `first_seen_at`, `last_seen_at` FROM `{$table}` WHERE {$where} ORDER BY `hits` DESC, `last_seen_at` DESC LIMIT {$perPage} OFFSET {$offset}",
+                $params
+            )->fetchAll(PDO::FETCH_ASSOC);
+
+            $items = array_map(static fn (array $r): array => [
+                'id' => (string) $r['id'],
+                'path' => (string) $r['path'],
+                'hits' => (int) $r['hits'],
+                'last_referer' => $r['last_referer'] !== null ? (string) $r['last_referer'] : null,
+                'first_seen_at' => (string) $r['first_seen_at'],
+                'last_seen_at' => (string) $r['last_seen_at'],
+            ], $rows);
+
+            return [
+                'items' => $items,
+                'total' => $total,
+                'page' => $page,
+                'per_page' => $perPage,
+                'last_page' => max(1, (int) ceil($total / $perPage)),
+            ];
+        } catch (\Throwable) {
+            return [
+                'items' => [],
+                'total' => 0,
+                'page' => $page,
+                'per_page' => $perPage,
+                'last_page' => 1,
+            ];
+        }
+    }
+
+    public function deleteNotFoundLog(string $id): bool
+    {
+        $table = $this->connection->prefixTable('not_found_logs');
+        $stmt = $this->connection->execute("DELETE FROM `{$table}` WHERE `id` = ?", [$id]);
+        return $stmt->rowCount() > 0;
+    }
+
+    public function clearNotFoundLogs(): int
+    {
+        $table = $this->connection->prefixTable('not_found_logs');
+        $stmt = $this->connection->execute("DELETE FROM `{$table}`");
+        return $stmt->rowCount();
     }
 }

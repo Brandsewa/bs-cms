@@ -16,10 +16,39 @@ import {
   Input,
   RadioGroup,
   RadioGroupItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Spinner,
   Switch,
   Textarea,
 } from '@bs/ui';
+
+const DATE_FORMAT_OPTIONS = [
+  { value: 'MMMM d, yyyy', label: 'November 29, 2026 (MMMM d, yyyy)' },
+  { value: 'MMM d, yyyy', label: 'Nov 29, 2026 (MMM d, yyyy)' },
+  { value: 'yyyy-MM-dd', label: '2026-11-29 (yyyy-MM-dd)' },
+  { value: 'dd/MM/yyyy', label: '29/11/2026 (dd/MM/yyyy)' },
+  { value: 'MM/dd/yyyy', label: '11/29/2026 (MM/dd/yyyy)' },
+] as const;
+
+const COMMON_TIMEZONES = [
+  'UTC',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+];
 import { apiClient } from '../lib/api';
 import type { SiteSettingsEntry } from '@bs/client';
 
@@ -41,6 +70,23 @@ export function GeneralSettingsView() {
   const [environment, setEnvironment] = useState<'production' | 'staging'>('production');
   const [allowIndexing, setAllowIndexing] = useState(false);
 
+  // Reading & Locale defaults
+  const [postsPerPage, setPostsPerPage] = useState('10');
+  const [dateFormat, setDateFormat] = useState('MMMM d, yyyy');
+  const [timezone, setTimezone] = useState('UTC');
+
+  const timezoneOptions = (() => {
+    try {
+      const supported = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.('timeZone');
+      if (supported && supported.length > 0) {
+        return supported.includes('UTC') ? supported : ['UTC', ...supported];
+      }
+    } catch {
+      // Fallback for environments without Intl.supportedValuesOf
+    }
+    return COMMON_TIMEZONES;
+  })();
+
   // Step-up & confirmation state
   const [stepUpOpen, setStepUpOpen] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
@@ -51,10 +97,16 @@ export function GeneralSettingsView() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiClient.request<SiteSettingsEntry & Record<string, unknown>>(
-        'GET',
-        '/singletons/site_settings'
-      );
+      const [res, readingRes] = await Promise.all([
+        apiClient.request<SiteSettingsEntry & Record<string, unknown>>(
+          'GET',
+          '/singletons/site_settings'
+        ),
+        apiClient.request<{ posts_per_page?: number; date_format?: string; timezone?: string }>(
+          'GET',
+          '/settings/reading'
+        ),
+      ]);
       if (!res.ok) {
         setError(res.problem?.detail || 'Failed to load site settings.');
         return;
@@ -66,6 +118,12 @@ export function GeneralSettingsView() {
       const env = data.environment === 'staging' ? 'staging' : 'production';
       setEnvironment(env);
       setAllowIndexing(Boolean(data.allow_indexing));
+
+      if (readingRes.ok && readingRes.data) {
+        setPostsPerPage(String(readingRes.data.posts_per_page ?? 10));
+        setDateFormat(readingRes.data.date_format || 'MMMM d, yyyy');
+        setTimezone(readingRes.data.timezone || 'UTC');
+      }
     } catch {
       setError('A network error occurred while loading settings.');
     } finally {
@@ -105,6 +163,19 @@ export function GeneralSettingsView() {
       );
 
       if (res.ok) {
+        const parsedPerPage = Math.min(100, Math.max(1, Number.parseInt(postsPerPage, 10) || 10));
+        const readingSave = await apiClient.request('PUT', '/settings/reading', {
+          body: {
+            posts_per_page: parsedPerPage,
+            date_format: dateFormat,
+            timezone,
+          },
+        });
+        if (!readingSave.ok) {
+          setSaveError(readingSave.problem?.detail || 'Site details saved, but reading defaults failed to save.');
+          setSaving(false);
+          return;
+        }
         setSaveSuccess('General settings saved successfully.');
         setSaving(false);
         return;
@@ -233,6 +304,74 @@ export function GeneralSettingsView() {
               onChange={(e) => setCanonicalUrl(e.target.value)}
               placeholder="https://example.com"
             />
+          </FormItemLayout>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Reading &amp; Locale</CardTitle>
+          <CardDescription>
+            Default pagination, date display format, and timezone used across public feeds and schedules.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <FormItemLayout
+            layout="horizontal"
+            id="general-posts-per-page"
+            label="Posts Per Page"
+            helpText="Default number of entries shown per archive or blog listing page (1–100)."
+          >
+            <Input
+              id="general-posts-per-page"
+              type="number"
+              min={1}
+              max={100}
+              value={postsPerPage}
+              onChange={(e) => setPostsPerPage(e.target.value)}
+              className="max-w-32"
+            />
+          </FormItemLayout>
+
+          <FormItemLayout
+            layout="horizontal"
+            id="general-date-format"
+            label="Date Format"
+            helpText="Default date format for rendered posts and archives."
+          >
+            <Select value={dateFormat} onValueChange={setDateFormat}>
+              <SelectTrigger id="general-date-format" aria-label="Date Format">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DATE_FORMAT_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormItemLayout>
+
+          <FormItemLayout
+            layout="horizontal"
+            id="general-timezone"
+            label="Timezone"
+            helpText="IANA timezone used for scheduled publishing and date formatting."
+          >
+            <Select value={timezone} onValueChange={setTimezone}>
+              <SelectTrigger id="general-timezone" aria-label="Timezone">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {timezoneOptions.map((tz) => (
+                  <SelectItem key={tz} value={tz}>
+                    {tz}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FormItemLayout>
         </CardContent>
       </Card>

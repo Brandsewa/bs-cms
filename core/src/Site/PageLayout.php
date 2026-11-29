@@ -127,6 +127,20 @@ HTML;
         $pbVer = $assetVer('page-builder.css');
         $embedVer = $assetVer('embed.js');
 
+        $seoSocial = is_array($site['seo_social'] ?? null) ? $site['seo_social'] : [];
+        $extraMeta = '';
+        if (!empty($seoSocial['google_verification'])) {
+            $extraMeta .= "\n    <meta name=\"google-site-verification\" content=\"{$esc((string) $seoSocial['google_verification'])}\" />";
+        }
+        if (!empty($seoSocial['bing_verification'])) {
+            $extraMeta .= "\n    <meta name=\"msvalidate.01\" content=\"{$esc((string) $seoSocial['bing_verification'])}\" />";
+        }
+        $ogImageTag = '';
+        if (!empty($seoSocial['default_og_image_url'])) {
+            $ogImg = $esc((string) $seoSocial['default_og_image_url']);
+            $ogImageTag = "\n    <meta property=\"og:image\" content=\"{$ogImg}\" />\n    <meta name=\"twitter:image\" content=\"{$ogImg}\" />";
+        }
+
         return <<<HTML
 <!doctype html>
 <html lang="{$esc($lang)}">
@@ -135,7 +149,7 @@ HTML;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{$esc($title)}</title>
     <meta name="description" content="{$esc($description)}" />
-    <meta name="robots" content="{$robots}" />
+    <meta name="robots" content="{$robots}" />{$extraMeta}
     <link rel="canonical" href="{$esc($canonical)}" />{$faviconTag}
     <link rel="stylesheet" href="/site-assets/tokens.css?v={$tokensVer}" />
     <link rel="stylesheet" href="/site-assets/page-builder.css?v={$pbVer}" />{$hoverCss}
@@ -144,7 +158,7 @@ HTML;
     <meta property="og:title" content="{$esc($title)}" />
     <meta property="og:description" content="{$esc($description)}" />
     <meta property="og:url" content="{$esc($canonical)}" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="website" />{$ogImageTag}
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="{$esc($title)}" />
     <meta name="twitter:description" content="{$esc($description)}" />

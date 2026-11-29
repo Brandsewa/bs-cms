@@ -85,8 +85,9 @@ final class ApiRoutes
         ?\BsCms\Http\Controllers\MarketplaceController $marketplace = null,
         ?\BsCms\Http\Controllers\FormsController $forms = null,
         ?\BsCms\Http\Controllers\FormSubmissionsController $formSubmissions = null,
-        ?\BsCms\Http\Controllers\PublicFormsController $publicForms = null
+        ?\BsCms\Http\Controllers\PublicFormsController $publicForms = null,
         // MARKETPLACE & PLUGINS END
+        ?\BsCms\Http\Controllers\SitePreferencesController $sitePreferences = null
     ): void {
         // 1. Auth endpoints
         $routes->post('/api/v1/auth/login', [$auth, 'login']);
@@ -306,6 +307,9 @@ final class ApiRoutes
             $routes->post('/api/v1/redirects/bulk', [$redirects, 'bulk']);
             $routes->post('/api/v1/redirects/import', [$redirects, 'import']);
             $routes->get('/api/v1/redirects/export', [$redirects, 'export']);
+            $routes->get('/api/v1/redirects/404s', [$redirects, 'listNotFound']);
+            $routes->delete('/api/v1/redirects/404s', [$redirects, 'clearNotFound']);
+            $routes->delete('/api/v1/redirects/404s/{id}', [$redirects, 'deleteNotFound']);
             $routes->get('/api/v1/redirects/{id}', [$redirects, 'get']);
             $routes->patch('/api/v1/redirects/{id}', [$redirects, 'update']);
             $routes->delete('/api/v1/redirects/{id}', [$redirects, 'delete']);
@@ -421,6 +425,12 @@ final class ApiRoutes
             $routes->post('/api/v1/crawler-policy/rollback/{id}', [$crawlerPolicy, 'rollback']);
             $routes->post('/api/v1/crawler-policy/canary', [$crawlerPolicy, 'runCanary']);
             $routes->post('/api/v1/crawler-policy/indexnow', [$crawlerPolicy, 'submitIndexNow']);
+        }
+        if ($sitePreferences !== null) {
+            $routes->get('/api/v1/settings/reading', [$sitePreferences, 'getReading']);
+            $routes->put('/api/v1/settings/reading', [$sitePreferences, 'updateReading']);
+            $routes->get('/api/v1/settings/seo-social', [$sitePreferences, 'getSeoSocial']);
+            $routes->put('/api/v1/settings/seo-social', [$sitePreferences, 'updateSeoSocial']);
         }
         if ($maintenance !== null) {
             $routes->get('/api/v1/system/maintenance', [$maintenance, 'status']);

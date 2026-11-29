@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] — 2026-11-29
+
+### Added
+- **General Settings — Reading & Locale Defaults**: added `SitePreferencesController` (`GET/PUT /api/v1/settings/reading`) backed by `SettingsRepository` and a **Reading & Locale** card in `GeneralSettingsView` (`Posts Per Page`, `Date Format`, and IANA `Timezone`).
+- **Global SEO & Social Settings**: added `SeoSocialSettingsView` (`/admin/settings/seo`, `GET/PUT /api/v1/settings/seo-social`) for `Title Separator`, `Default Social/OG Image`, `Google` & `Bing` site verification meta tags, `Disallow AI Training` & custom `robots.txt` disallow paths (wired to `/api/v1/crawler-policy`), and `Social Profiles`; wired `seo_social` and `reading` into `SiteDataProvider` and `PageLayout`.
+- **404 Error Tracking & Redirect Toggle**:
+  - Added migration `202611290015_add_redirect_enabled_and_404_logs.php` (`is_enabled` on `redirects`, plus `not_found_logs` table capped at 500 rows for shared hosting).
+  - Updated `RedirectRepository`, `RedirectPresenter`, `RedirectsController`, `ApiRoutes`, and `SiteRendererController` (`GET/DELETE /api/v1/redirects/404s`) to log unmatched public 404s and respect `is_enabled`.
+  - Added an inline **Enabled** switch and **404 Errors** tab with one-click **Create Redirect** in `RedirectsView`.
+- **Editor Ergonomics**: added live word count, character count, and estimated reading time footer in `TiptapArticleEditor`, plus a collapsible `OutlinePanel` in `EntryEditorRoute`.
+
 ## [1.2.1] — 2026-11-29
 
 ### Added

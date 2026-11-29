@@ -916,6 +916,14 @@ final class CoreServiceProvider implements ServiceProvider
             );
         });
 
+        $container->singleton(\BsCms\Http\Controllers\SitePreferencesController::class, function (Container $c): \BsCms\Http\Controllers\SitePreferencesController {
+            return new \BsCms\Http\Controllers\SitePreferencesController(
+                $c->get(\BsCms\Settings\SettingsRepository::class),
+                $c->get(Authorizer::class),
+                $c->get(\BsCms\Audit\AuditLogger::class)
+            );
+        });
+
         // Backup, Updater, and Maintenance services
         $container->singleton(\BsCms\Operations\DatabaseBackupService::class, function (Container $c) use ($app): \BsCms\Operations\DatabaseBackupService {
             return new \BsCms\Operations\DatabaseBackupService(

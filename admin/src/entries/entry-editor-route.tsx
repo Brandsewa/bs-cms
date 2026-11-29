@@ -34,6 +34,7 @@ import {
   AuthorPanel,
   FeaturedImagePanel,
   CustomFieldsPanel,
+  OutlinePanel,
 } from './entry-panels';
 import type { MediaItem } from '../media/media-picker-modal';
 import type { CollectionSchema, EntryItem, CollectionFieldDefinition } from './types';
@@ -916,6 +917,8 @@ export function EntryEditorRoute({
             currentVersion={version}
             onRestoreVersion={handleRestoreVersion}
           />
+
+          {!isPage && <OutlinePanel content={bodyContent} />}
 
           {!isPage && (
             <SeoPanel

@@ -421,6 +421,12 @@ HTML;
 
     private function notFoundHtml(ServerRequestInterface $request, string $path): string
     {
+        if ($path !== '/preview') {
+            $referer = $request->getHeaderLine('Referer');
+            (new \BsCms\Redirects\RedirectRepository($this->connection))
+                ->recordNotFound($path, $referer !== '' ? $referer : null);
+        }
+
         return PageLayout::render404($this->siteData->get(), $path);
     }
 
@@ -667,11 +673,18 @@ HTML;
         try {
             $table = $this->connection->prefixTable('redirects');
             $row = $this->connection->execute(
-                "SELECT `from_path`, `to_path` FROM `{$table}` WHERE `from_path` = ? OR `from_path` = ? LIMIT 1",
+                "SELECT * FROM `{$table}` WHERE `from_path` = ? OR `from_path` = ? LIMIT 1",
                 [$path, $path . '/']
             )->fetch();
 
-            return $row ?: null;
+            if (!$row) {
+                return null;
+            }
+            if (array_key_exists('is_enabled', $row) && !(bool) $row['is_enabled']) {
+                return null;
+            }
+
+            return $row;
         } catch (Throwable) {
             return null;
         }

@@ -1322,3 +1322,77 @@ export function CustomFieldsPanel({ fields, values, onChange }: CustomFieldsPane
     </Card>
   );
 }
+
+interface OutlineHeading {
+  level: number;
+  text: string;
+}
+
+function extractHeadingsFromDoc(doc: unknown): OutlineHeading[] {
+  if (!doc || typeof doc !== 'object') return [];
+  const root = doc as { type?: string; attrs?: { level?: number }; content?: unknown[] };
+  const headings: OutlineHeading[] = [];
+
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    const n = node as { type?: string; attrs?: { level?: number }; content?: unknown[]; text?: string };
+    if (n.type === 'heading' && Array.isArray(n.content)) {
+      const text = n.content
+        .map((child) => (child && typeof child === 'object' ? String((child as { text?: string }).text || '') : ''))
+        .join('')
+        .trim();
+      if (text) {
+        headings.push({ level: Number(n.attrs?.level || 2), text });
+      }
+    }
+    if (Array.isArray(n.content)) {
+      n.content.forEach(walk);
+    }
+  };
+
+  walk(root);
+  return headings;
+}
+
+export function OutlinePanel({ content }: { content: unknown }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const headings = extractHeadingsFromDoc(content);
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <button
+          type="button"
+          onClick={() => setCollapsed((c) => !c)}
+          className="flex w-full items-center justify-between text-left"
+        >
+          <CardTitle as="h2" className="text-sm">
+            Outline ({headings.length})
+          </CardTitle>
+          <span className="text-[11px] text-muted-foreground">{collapsed ? 'Show' : 'Hide'}</span>
+        </button>
+      </CardHeader>
+      {!collapsed ? (
+        <CardContent className="pt-0">
+          {headings.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No headings in document.</p>
+          ) : (
+            <ul className="space-y-1 text-xs">
+              {headings.map((h, idx) => (
+                <li
+                  key={`${idx}-${h.text}`}
+                  style={{ paddingLeft: `${Math.max(0, h.level - 2) * 12}px` }}
+                  className="truncate text-foreground-light"
+                  title={h.text}
+                >
+                  <span className="mr-1.5 font-mono text-[10px] text-muted-foreground">H{h.level}</span>
+                  <span>{h.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      ) : null}
+    </Card>
+  );
+}

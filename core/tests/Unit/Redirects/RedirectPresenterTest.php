@@ -34,6 +34,7 @@ final class RedirectPresenterTest extends TestCase
             'status_code',
             'match_type',
             'is_auto',
+            'is_enabled',
             'hits',
             'last_hit_at',
             'created_by',
@@ -47,7 +48,7 @@ final class RedirectPresenterTest extends TestCase
         $this->assertSame(
             $expectedKeys,
             $actualKeys,
-            'RedirectPresenter must expose exactly the canonical 10 keys (no leaked internal hashes)'
+            'RedirectPresenter must expose exactly the canonical 11 keys (no leaked internal hashes)'
         );
 
         $this->assertSame('01HRED00000000000000000001', $presented['id']);
@@ -56,6 +57,7 @@ final class RedirectPresenterTest extends TestCase
         $this->assertSame(301, $presented['status_code']);
         $this->assertSame('exact', $presented['match_type']);
         $this->assertTrue($presented['is_auto']);
+        $this->assertTrue($presented['is_enabled']);
         $this->assertSame(42, $presented['hits']);
     }
 }

@@ -81,6 +81,9 @@ const SettingsLayout = lazy(() =>
 const GeneralSettingsView = lazy(() =>
   import('./settings/general-settings-view').then((m) => ({ default: m.GeneralSettingsView }))
 );
+const SeoSocialSettingsView = lazy(() =>
+  import('./settings/seo-social-settings-view').then((m) => ({ default: m.SeoSocialSettingsView }))
+);
 const EmailSettingsView = lazy(() =>
   import('./settings/email-settings-view').then((m) => ({ default: m.EmailSettingsView }))
 );
@@ -461,6 +464,20 @@ export const settingsGeneralRoute = createRoute({
   ),
 });
 
+export const settingsSeoRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/settings/seo',
+  component: () => (
+    <RequirePermission permission="settings.manage">
+      <RouteSuspense fallback={<FormPageSkeleton title="SEO & Social" description="Configure global metadata defaults, robots.txt rules, and social profiles." />}>
+        <SettingsLayout activeTab="seo">
+          <SeoSocialSettingsView />
+        </SettingsLayout>
+      </RouteSuspense>
+    </RequirePermission>
+  ),
+});
+
 export const settingsEmailRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/settings/email',
@@ -720,6 +737,7 @@ export async function buildRouteTree() {
     formsRoute,
     settingsRoute,
     settingsGeneralRoute,
+    settingsSeoRoute,
     settingsEmailRoute,
     settingsSecurityRoute,
     settingsTokensRoute,

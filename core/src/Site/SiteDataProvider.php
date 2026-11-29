@@ -72,6 +72,45 @@ final class SiteDataProvider
 
         $globalParts = $this->renderGlobalHeaderFooter($prefix, $menus);
 
+        $seoSocial = [
+            'title_separator' => '|',
+            'default_og_image_url' => null,
+            'google_verification' => '',
+            'bing_verification' => '',
+            'social_links' => [],
+        ];
+        $reading = [
+            'posts_per_page' => 10,
+            'date_format' => 'MMMM d, yyyy',
+            'timezone' => 'UTC',
+        ];
+        try {
+            $stmt = $this->connection->execute(
+                "SELECT `handle`, `value` FROM `{$prefix}settings` WHERE `handle` IN ('seo_social_settings', 'reading_settings')"
+            );
+            foreach ($stmt->fetchAll() as $sRow) {
+                $decoded = is_string($sRow['value']) ? json_decode($sRow['value'], true) : $sRow['value'];
+                if (!is_array($decoded)) {
+                    continue;
+                }
+                if ($sRow['handle'] === 'seo_social_settings') {
+                    $seoSocial['title_separator'] = (string) ($decoded['title_separator'] ?? '|');
+                    $seoSocial['google_verification'] = (string) ($decoded['google_verification'] ?? '');
+                    $seoSocial['bing_verification'] = (string) ($decoded['bing_verification'] ?? '');
+                    $seoSocial['social_links'] = is_array($decoded['social_links'] ?? null) ? $decoded['social_links'] : [];
+                    $ogMediaId = (string) ($decoded['default_og_image_id'] ?? '');
+                    if ($ogMediaId !== '') {
+                        $seoSocial['default_og_image_url'] = $this->mediaUrl($prefix, $ogMediaId);
+                    }
+                } elseif ($sRow['handle'] === 'reading_settings') {
+                    $reading['posts_per_page'] = (int) ($decoded['posts_per_page'] ?? 10);
+                    $reading['date_format'] = (string) ($decoded['date_format'] ?? 'MMMM d, yyyy');
+                    $reading['timezone'] = (string) ($decoded['timezone'] ?? 'UTC');
+                }
+            }
+        } catch (\Throwable) {
+        }
+
         return [
             'site_name' => $siteName,
             'tagline' => $tagline,
@@ -81,6 +120,8 @@ final class SiteDataProvider
             'navigation' => $navigation,
             'menus' => $menus,
             'branding' => $branding,
+            'seo_social' => $seoSocial,
+            'reading' => $reading,
             'header_html' => $globalParts['header'],
             'footer_html' => $globalParts['footer'],
         ];

@@ -593,6 +593,23 @@ export function TiptapArticleEditor({
         </div>
       )}
 
+      {/* Live Word / Character / Reading Time Footer */}
+      {(() => {
+        const plainText = sourceMode === 'visual' ? (editor?.getText() || '') : markdownSource;
+        const trimmed = plainText.trim();
+        const words = trimmed ? trimmed.split(/\s+/).length : 0;
+        const chars = plainText.length;
+        const minutes = Math.max(1, Math.ceil(words / 200));
+        return (
+          <div className="flex items-center justify-between border-t border-border bg-surface-50 px-3 py-1.5 text-[11px] text-muted-foreground">
+            <span>
+              {words} {words === 1 ? 'word' : 'words'} · {chars} {chars === 1 ? 'character' : 'characters'} ·{' '}
+              {words === 0 ? '0 min read' : `${minutes} min read`}
+            </span>
+          </div>
+        );
+      })()}
+
       {/* Media Picker Modal */}
       <MediaPickerModal
         open={mediaPickerOpen}

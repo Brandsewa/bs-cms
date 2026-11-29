@@ -413,4 +413,56 @@ class RedirectsController extends BaseController
 
         return array_values(array_unique(array_map('strtolower', array_map('trim', $domains))));
     }
+
+    /**
+     * GET /api/v1/redirects/404s
+     */
+    public function listNotFound(ServerRequestInterface $request): ResponseInterface
+    {
+        $permError = $this->requirePermission($this->authorizer, $request, 'read', new Subject('redirects', '*'));
+        if ($permError !== null) {
+            return $permError;
+        }
+
+        $params = $request->getQueryParams();
+        $page = isset($params['page']) ? max(1, (int) $params['page']) : 1;
+        $perPage = isset($params['per_page']) ? max(1, min(100, (int) $params['per_page'])) : 50;
+        $search = isset($params['search']) ? trim((string) $params['search']) : '';
+
+        return $this->json($this->repository->listNotFoundLogs($page, $perPage, $search));
+    }
+
+    /**
+     * DELETE /api/v1/redirects/404s/{id}
+     *
+     * @param array<string, mixed> $args
+     */
+    public function deleteNotFound(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $permError = $this->requirePermission($this->authorizer, $request, 'delete', new Subject('redirects', '*'));
+        if ($permError !== null) {
+            return $permError;
+        }
+
+        $id = (string) ($args['id'] ?? '');
+        if (!$this->repository->deleteNotFoundLog($id)) {
+            return $this->problem(404, 'Not Found', '404 log entry not found.');
+        }
+
+        return $this->json(['deleted' => true]);
+    }
+
+    /**
+     * DELETE /api/v1/redirects/404s
+     */
+    public function clearNotFound(ServerRequestInterface $request): ResponseInterface
+    {
+        $permError = $this->requirePermission($this->authorizer, $request, 'delete', new Subject('redirects', '*'));
+        if ($permError !== null) {
+            return $permError;
+        }
+
+        $deleted = $this->repository->clearNotFoundLogs();
+        return $this->json(['deleted' => $deleted]);
+    }
 }
