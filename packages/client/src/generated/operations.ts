@@ -1754,6 +1754,243 @@ export interface Op_patchSingletonsSiteSettings {
   response: S.SiteSettingsEntry;
 }
 
+/** Aggregate counts for templates entries by status and trash */
+export interface Op_getCollectionsTemplatesCounts {
+  method: 'GET';
+  path: "/collections/templates/counts";
+  params: Record<string, string>;
+  response: {
+    /** Count of non-deleted entries */
+  "all": number;
+    /** Count of published entries */
+  "published": number;
+    /** Count of draft entries */
+  "draft": number;
+    /** Count of in-review entries */
+  "in_review": number;
+    /** Count of archived entries */
+  "archived": number;
+    /** Count of soft-deleted entries */
+  "trash": number;
+};
+}
+
+/** List entries for templates */
+export interface Op_getCollectionsTemplatesEntries {
+  method: 'GET';
+  path: "/collections/templates/entries";
+  params: Record<string, string>;
+  query: {
+    "search"?: string;
+    "sort"?: string;
+    "page[size]"?: number;
+    "page[after]"?: string;
+    "trashed"?: "exclude" | "only" | "with" | "true" | "false";
+  };
+  response: {
+  "items": Array<S.TemplatesEntry>;
+  "meta"?: {
+    "total"?: number;
+    "count"?: number;
+    "cursor"?: string | null;
+  };
+};
+}
+
+/** Create entry in templates */
+export interface Op_postCollectionsTemplatesEntries {
+  method: 'POST';
+  path: "/collections/templates/entries";
+  params: Record<string, string>;
+  body: S.TemplatesEntry;
+  bodyKind: 'json';
+  response: S.TemplatesEntry;
+}
+
+/** Bulk operation on entries in templates */
+export interface Op_postCollectionsTemplatesEntriesBulk {
+  method: 'POST';
+  path: "/collections/templates/entries/bulk";
+  params: Record<string, string>;
+  response: {
+  "action": string;
+  "processed": number;
+  "results": Array<Record<string, unknown>>;
+};
+}
+
+/** Get single entry from templates */
+export interface Op_getCollectionsTemplatesEntriesById {
+  method: 'GET';
+  path: "/collections/templates/entries/{id}";
+  params: Record<string, string>;
+  response: S.TemplatesEntry;
+}
+
+/** Full replace entry in templates */
+export interface Op_putCollectionsTemplatesEntriesById {
+  method: 'PUT';
+  path: "/collections/templates/entries/{id}";
+  params: Record<string, string>;
+  header: {
+    "If-Match": string;
+  };
+  response: S.TemplatesEntry;
+}
+
+/** Partial update entry in templates */
+export interface Op_patchCollectionsTemplatesEntriesById {
+  method: 'PATCH';
+  path: "/collections/templates/entries/{id}";
+  params: Record<string, string>;
+  header: {
+    "If-Match": string;
+  };
+  response: S.TemplatesEntry;
+}
+
+/** Move entry to trash in templates */
+export interface Op_deleteCollectionsTemplatesEntriesById {
+  method: 'DELETE';
+  path: "/collections/templates/entries/{id}";
+  params: Record<string, string>;
+  response: S.StatusResponse;
+}
+
+/** Restore trashed entry in templates */
+export interface Op_postCollectionsTemplatesEntriesByIdRestore {
+  method: 'POST';
+  path: "/collections/templates/entries/{id}/restore";
+  params: Record<string, string>;
+  header: {
+    "If-Match"?: string;
+  };
+  response: S.TemplatesEntry;
+}
+
+/** Permanently purge entry in templates */
+export interface Op_deleteCollectionsTemplatesEntriesByIdPurge {
+  method: 'DELETE';
+  path: "/collections/templates/entries/{id}/purge";
+  params: Record<string, string>;
+  header: {
+    "X-Confirm-Token"?: string;
+  };
+  response: S.StatusResponse;
+}
+
+/** Duplicate entry in templates */
+export interface Op_postCollectionsTemplatesEntriesByIdDuplicate {
+  method: 'POST';
+  path: "/collections/templates/entries/{id}/duplicate";
+  params: Record<string, string>;
+  response: S.TemplatesEntry;
+}
+
+/** Publish entry in templates */
+export interface Op_postCollectionsTemplatesEntriesByIdPublish {
+  method: 'POST';
+  path: "/collections/templates/entries/{id}/publish";
+  params: Record<string, string>;
+  header: {
+    "If-Match"?: string;
+  };
+  response: S.TemplatesEntry;
+}
+
+/** Unpublish entry in templates */
+export interface Op_postCollectionsTemplatesEntriesByIdUnpublish {
+  method: 'POST';
+  path: "/collections/templates/entries/{id}/unpublish";
+  params: Record<string, string>;
+  header: {
+    "If-Match"?: string;
+  };
+  response: S.TemplatesEntry;
+}
+
+/** Archive entry in templates */
+export interface Op_postCollectionsTemplatesEntriesByIdArchive {
+  method: 'POST';
+  path: "/collections/templates/entries/{id}/archive";
+  params: Record<string, string>;
+  header: {
+    "If-Match"?: string;
+  };
+  response: S.TemplatesEntry;
+}
+
+/** Schedule entry in templates */
+export interface Op_postCollectionsTemplatesEntriesByIdSchedule {
+  method: 'POST';
+  path: "/collections/templates/entries/{id}/schedule";
+  params: Record<string, string>;
+  header: {
+    "If-Match"?: string;
+  };
+  response: S.TemplatesEntry;
+}
+
+/** Submit entry for review in templates */
+export interface Op_postCollectionsTemplatesEntriesByIdSubmitReview {
+  method: 'POST';
+  path: "/collections/templates/entries/{id}/submit-review";
+  params: Record<string, string>;
+  header: {
+    "If-Match"?: string;
+  };
+  response: S.TemplatesEntry;
+}
+
+/** Compare two versions of entry in templates */
+export interface Op_getCollectionsTemplatesEntriesByIdCompare {
+  method: 'GET';
+  path: "/collections/templates/entries/{id}/compare";
+  params: Record<string, string>;
+  query: {
+    "from": number;
+    "to": number;
+  };
+  response: {
+  "from": number;
+  "to": number;
+  "diff": Record<string, unknown>;
+};
+}
+
+/** List versions for entry in templates */
+export interface Op_getCollectionsTemplatesEntriesByIdVersions {
+  method: 'GET';
+  path: "/collections/templates/entries/{id}/versions";
+  params: Record<string, string>;
+  response: {
+  "items": Array<Record<string, unknown>>;
+};
+}
+
+/** Public read API for published entries in templates */
+export interface Op_getPublicCollectionsTemplatesEntries {
+  method: 'GET';
+  path: "/public/collections/templates/entries";
+  params: Record<string, string>;
+  query: {
+    "sort"?: string;
+    "page[size]"?: number;
+  };
+  response: {
+  "items": Array<S.TemplatesEntry>;
+  "meta"?: Record<string, unknown>;
+};
+}
+
+/** Public read entry by slug in templates */
+export interface Op_getPublicCollectionsTemplatesEntriesBySlugBySlug {
+  method: 'GET';
+  path: "/public/collections/templates/entries/by-slug/{slug}";
+  params: Record<string, string>;
+  response: S.TemplatesEntry;
+}
+
 export interface Operations {
   "POST /auth/login": Op_postAuthLogin;
   "POST /auth/logout": Op_postAuthLogout;
@@ -1906,4 +2143,24 @@ export interface Operations {
   "GET /singletons/site_settings": Op_getSingletonsSiteSettings;
   "PUT /singletons/site_settings": Op_putSingletonsSiteSettings;
   "PATCH /singletons/site_settings": Op_patchSingletonsSiteSettings;
+  "GET /collections/templates/counts": Op_getCollectionsTemplatesCounts;
+  "GET /collections/templates/entries": Op_getCollectionsTemplatesEntries;
+  "POST /collections/templates/entries": Op_postCollectionsTemplatesEntries;
+  "POST /collections/templates/entries/bulk": Op_postCollectionsTemplatesEntriesBulk;
+  "GET /collections/templates/entries/{id}": Op_getCollectionsTemplatesEntriesById;
+  "PUT /collections/templates/entries/{id}": Op_putCollectionsTemplatesEntriesById;
+  "PATCH /collections/templates/entries/{id}": Op_patchCollectionsTemplatesEntriesById;
+  "DELETE /collections/templates/entries/{id}": Op_deleteCollectionsTemplatesEntriesById;
+  "POST /collections/templates/entries/{id}/restore": Op_postCollectionsTemplatesEntriesByIdRestore;
+  "DELETE /collections/templates/entries/{id}/purge": Op_deleteCollectionsTemplatesEntriesByIdPurge;
+  "POST /collections/templates/entries/{id}/duplicate": Op_postCollectionsTemplatesEntriesByIdDuplicate;
+  "POST /collections/templates/entries/{id}/publish": Op_postCollectionsTemplatesEntriesByIdPublish;
+  "POST /collections/templates/entries/{id}/unpublish": Op_postCollectionsTemplatesEntriesByIdUnpublish;
+  "POST /collections/templates/entries/{id}/archive": Op_postCollectionsTemplatesEntriesByIdArchive;
+  "POST /collections/templates/entries/{id}/schedule": Op_postCollectionsTemplatesEntriesByIdSchedule;
+  "POST /collections/templates/entries/{id}/submit-review": Op_postCollectionsTemplatesEntriesByIdSubmitReview;
+  "GET /collections/templates/entries/{id}/compare": Op_getCollectionsTemplatesEntriesByIdCompare;
+  "GET /collections/templates/entries/{id}/versions": Op_getCollectionsTemplatesEntriesByIdVersions;
+  "GET /public/collections/templates/entries": Op_getPublicCollectionsTemplatesEntries;
+  "GET /public/collections/templates/entries/by-slug/{slug}": Op_getPublicCollectionsTemplatesEntriesBySlugBySlug;
 }

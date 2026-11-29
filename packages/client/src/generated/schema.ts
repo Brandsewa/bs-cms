@@ -430,8 +430,30 @@ export type SiteSettingsEntry = {
   "default_language"?: "en";
   "canonical_base_url"?: string;
   "environment"?: "production" | "staging";
+  "allow_indexing"?: boolean;
   "social_links"?: Array<Record<string, unknown>>;
   "contact_details"?: Record<string, unknown>;
   "organization_details"?: Record<string, unknown>;
+};
+
+export type TemplatesEntry = {
+  "title"?: string;
+  "slug"?: string;
+  "status"?: "draft" | "in_review" | "scheduled" | "published" | "archived";
+  "deleted_at"?: string | null;
+  "template_type"?: "archive" | "single" | "home" | "custom";
+  "target_collection"?: string;
+  "is_active"?: boolean;
+  "summary"?: string;
+  "content"?: {
+    "content": Array<{
+        "type": string;
+        "props"?: Record<string, unknown>;
+      }>;
+    "root"?: {
+      "props"?: Record<string, unknown>;
+    };
+    "zones"?: Record<string, unknown>;
+  };
 };
 
