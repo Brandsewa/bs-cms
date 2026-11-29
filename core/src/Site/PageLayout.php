@@ -76,8 +76,11 @@ final class PageLayout
         $customHeader = trim((string) ($site['header_html'] ?? ''));
         $customFooter = trim((string) ($site['footer_html'] ?? ''));
 
+        $headerTag = str_contains(strtolower($customHeader), '<header') ? 'div' : 'header';
+        $footerTag = str_contains(strtolower($customFooter), '<footer') ? 'div' : 'footer';
+
         $headerBlock = $customHeader !== ''
-            ? "    <header class=\"bs-global-header\">\n{$customHeader}\n    </header>"
+            ? "    <{$headerTag} class=\"bs-global-header\">\n{$customHeader}\n    </{$headerTag}>"
             : <<<HTML
     <header>
       <nav class="site-nav" aria-label="Main Navigation">
@@ -92,7 +95,7 @@ final class PageLayout
 HTML;
 
         $footerBlock = $customFooter !== ''
-            ? "    <footer class=\"bs-global-footer\">\n{$customFooter}\n    </footer>"
+            ? "    <{$footerTag} class=\"bs-global-footer\">\n{$customFooter}\n    </{$footerTag}>"
             : <<<HTML
     <footer>
       <div class="footer-grid">
