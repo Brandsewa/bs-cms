@@ -246,7 +246,7 @@ export function AppSidebar({
       {visibleGroups.map((group) => (
         <div key={group.id} className="space-y-0.5">
           {group.label && !collapsed ? (
-            <p className="px-2 text-[10px] font-semibold tracking-wider uppercase text-foreground-muted/80">
+            <p className="px-2 text-[10px] font-semibold tracking-wider uppercase text-foreground-muted">
               {group.label}
             </p>
           ) : null}

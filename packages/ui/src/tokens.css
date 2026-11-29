@@ -10,15 +10,15 @@
 :root {
   --primary-hue: 221;
   --primary-sat: 83%;
-  --primary-light: 53%;
+  --primary-light: 47%;
 
   /* Semantic Theme - Light (Antigravity Cool Slate) */
   --background: hsl(210, 40%, 98%);
   --section-bg: hsl(210, 36%, 95.5%);
   --foreground: hsl(222.2, 47.4%, 11.2%);
   --foreground-light: hsl(215, 25%, 27%);
-  --foreground-lighter: hsl(215, 16%, 42%);
-  --foreground-muted: hsl(215, 16%, 47%);
+  --foreground-lighter: hsl(215, 16%, 38%);
+  --foreground-muted: hsl(215, 16%, 40%);
 
   --surface-100: hsl(210, 40%, 98%);
   --surface-200: hsl(210, 36%, 94%);
@@ -31,13 +31,13 @@
   --popover-foreground: hsl(222.2, 84%, 4.9%);
 
   --primary: hsl(var(--primary-hue), var(--primary-sat), var(--primary-light));
-  --primary-foreground: hsl(210, 40%, 98%);
+  --primary-foreground: hsl(0, 0%, 100%);
 
   --secondary: hsl(210, 20%, 96%);
   --secondary-foreground: hsl(222.2, 47.4%, 11.2%);
 
   --muted: hsl(210, 20%, 96%);
-  --muted-foreground: hsl(215.4, 16.3%, 44%);
+  --muted-foreground: hsl(215.4, 16.3%, 40%);
 
   --accent: hsl(210, 20%, 94%);
   --accent-foreground: hsl(222.2, 47.4%, 11.2%);
@@ -130,36 +130,35 @@
 
 .dark {
   /*
-   * Antigravity-aligned deep cool obsidian/slate dark palette.
-   * Matches the Page Builder dark theme (#0b0f17 canvas, #111622 card, #1e2636 border).
+   * Neutral near-black dark palette (WCAG AA contrast + neutral RGB channels).
    */
-  --background: #0b0f17;
-  --section-bg: #080b12;
+  --background: #121213;
+  --section-bg: #0e0e0f;
   --foreground: #e6edf3;
   --foreground-light: #cbd5e1;
-  --foreground-lighter: #94a3b8;
-  --foreground-muted: #7d899c;
+  --foreground-lighter: #a1a1aa;
+  --foreground-muted: #94a3b8;
 
-  --surface-100: #111622;
-  --surface-200: #1a2130;
-  --surface-300: #232c3f;
+  --surface-100: #18181a;
+  --surface-200: #202023;
+  --surface-300: #27272a;
 
-  --card: #111622;
+  --card: #18181a;
   --card-foreground: #e6edf3;
 
-  --popover: #131926;
+  --popover: #1a1a1d;
   --popover-foreground: #e6edf3;
 
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
+  --primary: #60a5fa;
+  --primary-foreground: #090d16;
 
-  --secondary: #1a2130;
+  --secondary: #202023;
   --secondary-foreground: #e6edf3;
 
-  --muted: #151b28;
-  --muted-foreground: #8b949e;
+  --muted: #1c1c1f;
+  --muted-foreground: #94a3b8;
 
-  --accent: #1a2130;
+  --accent: #202023;
   --accent-foreground: #e6edf3;
 
   --destructive: hsl(0, 74%, 42%);

@@ -157,9 +157,9 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
     const editor = page.locator('[data-testid="puck-page-editor"]');
     await expect(editor.locator('.bs-text').first()).toBeVisible();
 
-    // Drag "Text" from the drawer onto the root dropzone (dnd-kit needs
+    // Drag "Basic Text" from the drawer onto the root dropzone (dnd-kit needs
     // real pointer movement — click-to-add is not supported on drawer items).
-    const item = page.getByText('Text', { exact: true }).first();
+    const item = page.getByText('Basic Text', { exact: true }).first();
     const itemBox = await item.boundingBox();
     const dropBox = await editor.locator('[data-testid="dropzone:root:default-zone"]').boundingBox();
     expect(itemBox).toBeTruthy();
@@ -236,6 +236,7 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
     await page.mouse.move(itemBox!.x + itemBox!.width / 2, itemBox!.y + itemBox!.height / 2);
     await page.mouse.down();
     await page.mouse.move(dropBox!.x + dropBox!.width / 2, dropBox!.y + 30, { steps: 12 });
+    await page.mouse.move(dropBox!.x + dropBox!.width / 2, dropBox!.y + Math.min(80, dropBox!.height / 2), { steps: 6 });
     await page.mouse.up();
     await expect(header.getByText('Unsaved changes')).toBeVisible();
 
