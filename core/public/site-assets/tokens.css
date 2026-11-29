@@ -128,10 +128,21 @@ header {
 
 main {
   flex: 1;
-  max-width: 1380px;
   width: 100%;
-  margin: 2.5rem auto;
-  padding: 0 1.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+main > .bs-custom-html,
+main > .bs-collection-loop,
+main > .post-detail,
+main > .posts-grid,
+main > .bs-contact-form {
+  max-width: var(--site-width, 1280px);
+  width: 100%;
+  margin-inline: auto;
+  padding: 2rem 1.5rem;
+  box-sizing: border-box;
 }
 
 footer {

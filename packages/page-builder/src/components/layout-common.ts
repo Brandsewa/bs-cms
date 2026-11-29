@@ -103,7 +103,7 @@ export const defaultContainerSettings: LayoutSettings = {
   justifyContent: 'flex-start',
   flexWrap: 'nowrap',
   width: '100%',
-  maxWidth: '1200px',
+  maxWidth: '1280px',
   margin: { top: '0', right: 'auto', bottom: '0', left: 'auto', unit: 'px' },
   padding: { top: '0', right: '20', bottom: '0', left: '20', unit: 'px' },
   gap: '24',

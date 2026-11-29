@@ -27,7 +27,7 @@
 
 .bs-container {
   width: 100%;
-  max-width: var(--site-width, 1200px);
+  max-width: var(--site-width, 1280px);
   margin-inline: auto;
   box-sizing: border-box;
   position: relative;
@@ -1603,4 +1603,74 @@
 
 .bs-nav-menu__link:hover {
   opacity: 0.78;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Global Header, Footer & Heading Link Normalization                 */
+/* ------------------------------------------------------------------ */
+
+.bs-heading a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bs-heading a:hover {
+  opacity: 0.85;
+}
+
+.bs-global-header {
+  width: 100%;
+  padding: 0;
+}
+
+.bs-global-header .bs-container {
+  max-width: var(--site-width, 1280px);
+  padding-inline: 1.5rem;
+}
+
+.bs-global-header .bs-heading {
+  margin: 0 !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bs-global-header .bs-nav-menu {
+  width: auto;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.bs-global-header .bs-nav-menu__list {
+  justify-content: center;
+}
+
+.bs-global-header .bs-button-wrap {
+  width: auto;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .bs-global-header .bs-container {
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+  .bs-global-header .bs-nav-menu {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+}
+
+.bs-global-footer {
+  width: 100%;
+  padding: 0;
+  border-top: 0;
+  background: transparent;
+  margin-top: auto;
+}
+
+.bs-global-footer .bs-container {
+  max-width: var(--site-width, 1280px);
+  padding-inline: 1.5rem;
 }
