@@ -67,6 +67,9 @@ DirectoryIndex core/public/index.php index.php
     RewriteCond %{DOCUMENT_ROOT}/core/public%{REQUEST_URI} -f
     RewriteRule ^media/(.*)$ core/public/media/$1 [L]
 
+    RewriteCond %{DOCUMENT_ROOT}/core/public%{REQUEST_URI} -f
+    RewriteRule ^site-assets/(.*)$ core/public/site-assets/$1 [L]
+
     # 5. Route all other requests (including /admin, /admin/, and client-side routes) to front controller
     RewriteRule ^ core/public/index.php [L,QSA]
 </IfModule>

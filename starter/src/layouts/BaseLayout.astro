@@ -93,7 +93,11 @@ const robotsContent = [
   </head>
   <body>
     {globalParts.headerHtml ? (
-      <header class="bs-global-header" set:html={globalParts.headerHtml} />
+      globalParts.headerHtml.toLowerCase().includes('<header') ? (
+        <div class="bs-global-header" set:html={globalParts.headerHtml} />
+      ) : (
+        <header class="bs-global-header" set:html={globalParts.headerHtml} />
+      )
     ) : (
       <header>
         <nav class="site-nav" aria-label="Main Navigation">
@@ -129,7 +133,11 @@ const robotsContent = [
     </main>
 
     {globalParts.footerHtml ? (
-      <footer class="bs-global-footer" set:html={globalParts.footerHtml} />
+      globalParts.footerHtml.toLowerCase().includes('<footer') ? (
+        <div class="bs-global-footer" set:html={globalParts.footerHtml} />
+      ) : (
+        <footer class="bs-global-footer" set:html={globalParts.footerHtml} />
+      )
     ) : (
       <footer>
         <div class="footer-grid">
