@@ -18,6 +18,12 @@ export {
   type ImageBlockProps,
   defaultImageField,
 } from './image-block.js';
+export { Button, type ButtonProps } from './button.js';
+export { Video, type VideoProps, extractYouTubeId, extractVimeoId } from './video.js';
+export { Divider, type DividerProps } from './divider.js';
+export { Spacer, type SpacerProps } from './spacer.js';
+export { Accordion, type AccordionProps, type AccordionItem } from './accordion.js';
+export { Tabs, type TabsProps, type TabItem } from './tabs.js';
 export { ContactForm, type ContactFormProps } from './contact-form.js';
 export { CollectionLoop, type CollectionLoopProps } from './collection-loop.js';
 export { CustomHtml, type CustomHtmlProps } from './custom-html.js';
@@ -77,8 +83,14 @@ export const componentTypes = [
   'Heading',
   'Text',
   'RichText',
+  'Button',
   'Icon',
   'ImageBlock',
+  'Video',
+  'Divider',
+  'Spacer',
+  'Accordion',
+  'Tabs',
   'ContactForm',
   'CollectionLoop',
   'CustomHtml',

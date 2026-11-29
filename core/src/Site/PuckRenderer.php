@@ -408,6 +408,183 @@ final class PuckRenderer
             case 'DynamicField':
                 return $this->renderDynamicField($id, $props);
 
+            case 'Button':
+                $text = (string) ($props['text'] ?? 'Click here');
+                $rawLink = (string) ($props['link'] ?? '#');
+                $safeLink = $rawLink !== '' && TiptapRenderer::isSafeUrl($rawLink)
+                    ? htmlspecialchars($rawLink, ENT_QUOTES)
+                    : '#';
+                $target = ($props['linkTarget'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
+                $btnStyle = in_array((string) ($props['style'] ?? 'primary'), ['primary', 'secondary', 'outline', 'ghost'], true)
+                    ? (string) $props['style']
+                    : 'primary';
+                $btnSize = in_array((string) ($props['size'] ?? 'md'), ['sm', 'md', 'lg'], true)
+                    ? (string) $props['size']
+                    : 'md';
+                $btnAlign = in_array((string) ($props['align'] ?? 'left'), ['left', 'center', 'right', 'full'], true)
+                    ? (string) $props['align']
+                    : 'left';
+                $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
+
+                $inlineStyles = [];
+                if (!empty($props['backgroundColor'])) {
+                    $inlineStyles[] = 'background-color:' . htmlspecialchars(trim((string) $props['backgroundColor']), ENT_QUOTES);
+                }
+                if (!empty($props['textColor'])) {
+                    $inlineStyles[] = 'color:' . htmlspecialchars(trim((string) $props['textColor']), ENT_QUOTES);
+                }
+                if (!empty($props['borderRadius'])) {
+                    $inlineStyles[] = 'border-radius:' . htmlspecialchars(trim((string) $props['borderRadius']), ENT_QUOTES);
+                }
+                $styleAttr = !empty($inlineStyles) ? ' style="' . implode(';', $inlineStyles) . '"' : '';
+
+                return "<div{$id} class=\"bs-button-wrap bs-button-wrap--{$btnAlign}{$customClass}\"><a href=\"{$safeLink}\"{$target} class=\"bs-button bs-button--{$btnStyle} bs-button--{$btnSize}\"{$styleAttr}><span>" . TiptapRenderer::escapeHtml($text !== '' ? $text : 'Click here') . '</span></a></div>';
+
+            case 'Video':
+                $sourceType = in_array((string) ($props['sourceType'] ?? 'youtube'), ['youtube', 'vimeo', 'file'], true)
+                    ? (string) $props['sourceType']
+                    : 'youtube';
+                $url = trim((string) ($props['url'] ?? ''));
+                $ratio = in_array((string) ($props['aspectRatio'] ?? '16/9'), ['16/9', '4/3', '1/1', '21/9'], true)
+                    ? (string) $props['aspectRatio']
+                    : '16/9';
+                $controls = ($props['controls'] ?? 'yes') !== 'no';
+                $autoplay = ($props['autoplay'] ?? 'no') === 'yes';
+                $muted = ($props['muted'] ?? 'no') === 'yes' || $autoplay;
+                $loop = ($props['loop'] ?? 'no') === 'yes';
+                $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
+
+                $embedHtml = '';
+                if ($sourceType === 'youtube') {
+                    $ytId = '';
+                    if (preg_match('/^[a-zA-Z0-9_-]{11}$/', $url)) {
+                        $ytId = $url;
+                    } elseif (preg_match('~(?:youtube\.com/(?:watch\?v=|embed/|shorts/|v/)|youtu\.be/)([a-zA-Z0-9_-]{11})~i', $url, $m)) {
+                        $ytId = $m[1];
+                    }
+                    if ($ytId !== '') {
+                        $q = http_build_query(array_filter([
+                            'controls' => $controls ? '1' : '0',
+                            'autoplay' => $autoplay ? '1' : '0',
+                            'mute' => $muted ? '1' : '0',
+                            'loop' => $loop ? '1' : '0',
+                            'rel' => '0',
+                            'playlist' => $loop ? $ytId : null,
+                        ], static fn ($v) => $v !== null));
+                        $embedHtml = "<iframe class=\"bs-video__embed\" src=\"https://www.youtube-nocookie.com/embed/{$ytId}?{$q}\" title=\"YouTube video player\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture\" allowfullscreen loading=\"lazy\"></iframe>";
+                    }
+                } elseif ($sourceType === 'vimeo') {
+                    $vimeoId = '';
+                    if (preg_match('/^\d+$/', $url)) {
+                        $vimeoId = $url;
+                    } elseif (preg_match('~vimeo\.com/(?:video/)?(\d+)~i', $url, $m)) {
+                        $vimeoId = $m[1];
+                    }
+                    if ($vimeoId !== '') {
+                        $q = http_build_query([
+                            'controls' => $controls ? '1' : '0',
+                            'autoplay' => $autoplay ? '1' : '0',
+                            'muted' => $muted ? '1' : '0',
+                            'loop' => $loop ? '1' : '0',
+                        ]);
+                        $embedHtml = "<iframe class=\"bs-video__embed\" src=\"https://player.vimeo.com/video/{$vimeoId}?{$q}\" title=\"Vimeo video player\" allow=\"autoplay; fullscreen; picture-in-picture\" allowfullscreen loading=\"lazy\"></iframe>";
+                    }
+                } elseif ($sourceType === 'file' && $url !== '' && TiptapRenderer::isSafeUrl($url)) {
+                    $safeSrc = htmlspecialchars($url, ENT_QUOTES);
+                    $posterRaw = trim((string) ($props['poster'] ?? ''));
+                    $posterAttr = ($posterRaw !== '' && TiptapRenderer::isSafeUrl($posterRaw))
+                        ? ' poster="' . htmlspecialchars($posterRaw, ENT_QUOTES) . '"'
+                        : '';
+                    $attrs = ($controls ? ' controls' : '')
+                        . ($autoplay ? ' autoplay' : '')
+                        . ($muted ? ' muted' : '')
+                        . ($loop ? ' loop' : '')
+                        . ' playsinline';
+                    $embedHtml = "<video class=\"bs-video__embed\" src=\"{$safeSrc}\"{$posterAttr}{$attrs}></video>";
+                }
+
+                if ($embedHtml === '') {
+                    $embedHtml = '<div class="bs-video__placeholder">Enter a valid ' . TiptapRenderer::escapeHtml($sourceType) . ' video URL to preview</div>';
+                }
+
+                return "<div{$id} class=\"bs-video{$customClass}\" style=\"aspect-ratio:{$ratio}\">{$embedHtml}</div>";
+
+            case 'Divider':
+                $lineStyle = in_array((string) ($props['style'] ?? 'solid'), ['solid', 'dashed', 'dotted', 'double'], true)
+                    ? (string) $props['style']
+                    : 'solid';
+                $color = trim((string) ($props['color'] ?? '#e2e8f0')) ?: '#e2e8f0';
+                $thickness = trim((string) ($props['thickness'] ?? '1px')) ?: '1px';
+                $width = trim((string) ($props['width'] ?? '100%')) ?: '100%';
+                $align = in_array((string) ($props['align'] ?? 'center'), ['left', 'center', 'right'], true)
+                    ? (string) $props['align']
+                    : 'center';
+                $spacing = trim((string) ($props['spacing'] ?? '24px'));
+                $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
+
+                $wrapStyleAttr = $spacing !== ''
+                    ? ' style="padding-top:' . htmlspecialchars($spacing, ENT_QUOTES) . ';padding-bottom:' . htmlspecialchars($spacing, ENT_QUOTES) . '"'
+                    : '';
+                $hrStyle = 'border-top-style:' . $lineStyle
+                    . ';border-top-width:' . htmlspecialchars($thickness, ENT_QUOTES)
+                    . ';border-top-color:' . htmlspecialchars($color, ENT_QUOTES)
+                    . ';width:' . htmlspecialchars($width, ENT_QUOTES);
+
+                return "<div{$id} class=\"bs-divider bs-divider--{$align}{$customClass}\"{$wrapStyleAttr}><hr class=\"bs-divider__line\" style=\"{$hrStyle}\" /></div>";
+
+            case 'Spacer':
+                $height = trim((string) ($props['height'] ?? '40px')) ?: '40px';
+                $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
+                return "<div{$id} class=\"bs-spacer{$customClass}\" style=\"height:" . htmlspecialchars($height, ENT_QUOTES) . '" aria-hidden="true"></div>';
+
+            case 'Accordion':
+                $items = is_array($props['items'] ?? null) ? $props['items'] : [];
+                $firstOpen = ($props['firstOpen'] ?? 'yes') === 'yes';
+                $allowMultiple = ($props['allowMultiple'] ?? 'no') === 'yes';
+                $blockId = (string) ($props['id'] ?? 'accordion');
+                $nameAttr = !$allowMultiple ? ' name="' . TiptapRenderer::escapeHtml($blockId) . '"' : '';
+                $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
+
+                $itemsHtml = '';
+                foreach (array_values($items) as $idx => $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $title = TiptapRenderer::escapeHtml((string) ($item['title'] ?? ('Item ' . ($idx + 1))));
+                    $content = TiptapRenderer::escapeHtml((string) ($item['content'] ?? ''));
+                    $openAttr = ($firstOpen && $idx === 0) ? ' open' : '';
+                    $itemsHtml .= "<details class=\"bs-accordion__item\"{$nameAttr}{$openAttr}><summary class=\"bs-accordion__header\"><span>{$title}</span><span class=\"bs-accordion__icon\" aria-hidden=\"true\"></span></summary><div class=\"bs-accordion__body\">{$content}</div></details>";
+                }
+
+                return "<div{$id} class=\"bs-accordion{$customClass}\">{$itemsHtml}</div>";
+
+            case 'Tabs':
+                $items = is_array($props['items'] ?? null) ? array_values(array_filter($props['items'], 'is_array')) : [];
+                $orientation = ($props['orientation'] ?? 'horizontal') === 'vertical' ? 'vertical' : 'horizontal';
+                $defaultTab = isset($props['defaultTab']) && is_numeric($props['defaultTab']) ? (int) $props['defaultTab'] : 0;
+                $activeIdx = ($defaultTab >= 0 && $defaultTab < count($items)) ? $defaultTab : 0;
+                $blockId = TiptapRenderer::escapeHtml((string) ($props['id'] ?? 'tabs'));
+                $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
+
+                $tabsHtml = '';
+                $panelsHtml = '';
+                foreach ($items as $idx => $item) {
+                    $isActive = $idx === $activeIdx;
+                    $tabId = "{$blockId}-tab-{$idx}";
+                    $panelId = "{$blockId}-panel-{$idx}";
+                    $title = TiptapRenderer::escapeHtml((string) ($item['title'] ?? ('Tab ' . ($idx + 1))));
+                    $content = TiptapRenderer::escapeHtml((string) ($item['content'] ?? ''));
+                    $selected = $isActive ? 'true' : 'false';
+                    $tabIndex = $isActive ? '0' : '-1';
+                    $activeCls = $isActive ? ' is-active' : '';
+                    $hiddenAttr = $isActive ? '' : ' hidden';
+
+                    $tabsHtml .= "<button id=\"{$tabId}\" type=\"button\" role=\"tab\" aria-selected=\"{$selected}\" aria-controls=\"{$panelId}\" tabindex=\"{$tabIndex}\" class=\"bs-tabs__tab{$activeCls}\">{$title}</button>";
+                    $panelsHtml .= "<div id=\"{$panelId}\" role=\"tabpanel\" aria-labelledby=\"{$tabId}\"{$hiddenAttr} class=\"bs-tabs__panel{$activeCls}\">{$content}</div>";
+                }
+
+                return "<div{$id} class=\"bs-tabs bs-tabs--{$orientation}{$customClass}\" data-bs-tabs=\"{$blockId}\"><div class=\"bs-tabs__list\" role=\"tablist\" aria-orientation=\"{$orientation}\">{$tabsHtml}</div><div class=\"bs-tabs__panels\">{$panelsHtml}</div></div>";
+
             default:
                 // Unknown block type — dropped, matching sanitizePuckData.
                 return '';

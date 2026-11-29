@@ -487,6 +487,47 @@
     }
   }
 
+  function initTabs(root) {
+    var doc = root || (typeof document !== 'undefined' ? document : null);
+    if (!doc || typeof doc.querySelectorAll !== 'function') return;
+
+    var tabGroups = doc.querySelectorAll('[data-bs-tabs]');
+    for (var i = 0; i < tabGroups.length; i++) {
+      (function (group) {
+        if (group.getAttribute('data-bs-tabs-initialized')) return;
+        group.setAttribute('data-bs-tabs-initialized', 'true');
+
+        var tabs = group.querySelectorAll('[role="tab"]');
+        var panels = group.querySelectorAll('[role="tabpanel"]');
+
+        for (var j = 0; j < tabs.length; j++) {
+          (function (idx) {
+            tabs[idx].addEventListener('click', function () {
+              for (var k = 0; k < tabs.length; k++) {
+                var active = k === idx;
+                tabs[k].setAttribute('aria-selected', active ? 'true' : 'false');
+                tabs[k].setAttribute('tabindex', active ? '0' : '-1');
+                if (active) {
+                  tabs[k].classList.add('is-active');
+                } else {
+                  tabs[k].classList.remove('is-active');
+                }
+                if (panels[k]) {
+                  panels[k].hidden = !active;
+                  if (active) {
+                    panels[k].classList.add('is-active');
+                  } else {
+                    panels[k].classList.remove('is-active');
+                  }
+                }
+              }
+            });
+          })(j);
+        }
+      })(tabGroups[i]);
+    }
+  }
+
   var BSEmbed = {
     ALLOWED_EMBED_DOMAINS: ALLOWED_EMBED_DOMAINS,
     isAllowedEmbedOrigin: isAllowedEmbedOrigin,
@@ -494,6 +535,7 @@
     initEmbedLoader: initEmbedLoader,
     initContactForms: initContactForms,
     initCollectionLoops: initCollectionLoops,
+    initTabs: initTabs,
   };
 
   // Attach to window / global
@@ -513,11 +555,13 @@
         initEmbedLoader(document);
         initContactForms(document);
         initCollectionLoops(document);
+        initTabs(document);
       });
     } else {
       initEmbedLoader(document);
       initContactForms(document);
       initCollectionLoops(document);
+      initTabs(document);
     }
   }
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

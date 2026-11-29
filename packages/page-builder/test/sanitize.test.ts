@@ -155,9 +155,28 @@ describe('sanitizePuckData', () => {
     expect(html).toContain('<a href="#">click</a>');
   });
 
-  it('covers all twelve page-builder element types and strips unsafe ImageBlock urls', () => {
+  it('covers all eighteen page-builder element types and strips unsafe ImageBlock urls', () => {
     expect([...componentTypes].sort()).toEqual(
-      ['Section', 'Container', 'Block', 'Heading', 'Text', 'RichText', 'Icon', 'ImageBlock', 'ContactForm', 'CollectionLoop', 'CustomHtml', 'DynamicField'].sort(),
+      [
+        'Section',
+        'Container',
+        'Block',
+        'Heading',
+        'Text',
+        'RichText',
+        'Button',
+        'Icon',
+        'ImageBlock',
+        'Video',
+        'Divider',
+        'Spacer',
+        'Accordion',
+        'Tabs',
+        'ContactForm',
+        'CollectionLoop',
+        'CustomHtml',
+        'DynamicField',
+      ].sort(),
     );
 
     const out = sanitizePuckData({
