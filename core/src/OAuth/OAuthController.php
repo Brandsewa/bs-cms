@@ -1368,7 +1368,7 @@ class OAuthController extends BaseController
     /**
      * Render the clean, structured consent screen template with role selector and ai_mode.
      *
-     * @param array{client_id: string, client_name: string, redirect_uri: string, code_challenge: string, state: string, user_name: string, user_id: string, csrf_token: string, available_roles: list<array{id: string, handle: string, name: string, rank: int}>, default_role_id: string, resource: ?string} $viewData
+     * @param array{client_id: string, client_name: string, redirect_uri: string, code_challenge: string, state: string, user_name: string, user_id: string, csrf_token: string, available_roles: list<array{id: string, handle: string, name: string, rank: int}>, default_role_id: string, resource: ?string, csp_nonce?: string, scopes?: list<string>} $viewData
      */
     private function renderConsentScreen(array $viewData): string
     {

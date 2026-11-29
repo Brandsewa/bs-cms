@@ -960,7 +960,7 @@ final class PuckRenderer
         $val = match ($source) {
             'entry.title' => (string) ($entry['title'] ?? ''),
             'entry.summary' => (string) ($entry['summary'] ?? $data['summary'] ?? $entry['excerpt'] ?? $data['excerpt'] ?? ''),
-            'entry.published_at' => !empty($entry['published_at']) ? date('M j, Y', strtotime((string) $entry['published_at'])) : '',
+            'entry.published_at' => !empty($entry['published_at']) && ($ts = strtotime((string) $entry['published_at'])) !== false ? date('M j, Y', $ts) : '',
             'entry.reading_time' => isset($entry['reading_time']) ? ((string) $entry['reading_time'] . ' min read') : '',
             'entry.author' => (string) ($entry['author_name'] ?? $data['author_name'] ?? ''),
             'entry.categories' => is_array($entry['categories'] ?? null) ? implode(', ', array_map('strval', $entry['categories'])) : '',

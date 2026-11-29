@@ -443,7 +443,8 @@ final class Console
         @chmod($storageDir . '/config.php', 0600);
 
         // Reload configuration into the running Application so schemaSeed() uses the new DB
-        $this->app->getConfig()->loadFile($storageDir . '/config.php');
+        $this->app->getConfig()->set('database', $configData['database']);
+        $this->app->getConfig()->set('app', $configData['app']);
 
         // 3. Run migrations
         $conn = new Connection($configData['database']);
