@@ -24,6 +24,7 @@ export { Divider, type DividerProps } from './divider.js';
 export { Spacer, type SpacerProps } from './spacer.js';
 export { Accordion, type AccordionProps, type AccordionItem } from './accordion.js';
 export { Tabs, type TabsProps, type TabItem } from './tabs.js';
+export { NavMenu, type NavMenuProps, type NavMenuItem } from './nav-menu.js';
 export { ContactForm, type ContactFormProps } from './contact-form.js';
 export { CollectionLoop, type CollectionLoopProps } from './collection-loop.js';
 export { CustomHtml, type CustomHtmlProps } from './custom-html.js';
@@ -91,6 +92,7 @@ export const componentTypes = [
   'Spacer',
   'Accordion',
   'Tabs',
+  'NavMenu',
   'ContactForm',
   'CollectionLoop',
   'CustomHtml',

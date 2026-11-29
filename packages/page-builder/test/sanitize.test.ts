@@ -172,6 +172,7 @@ describe('sanitizePuckData', () => {
         'Spacer',
         'Accordion',
         'Tabs',
+        'NavMenu',
         'ContactForm',
         'CollectionLoop',
         'CustomHtml',

@@ -19,12 +19,17 @@ final class PuckRenderer
     /** @var null|array<string, mixed> */
     private ?array $contextEntry = null;
 
+    /** @var array<string, list<array<string, mixed>>> */
+    private array $menus;
+
     /**
      * @param null|callable(string, int, string): list<array<string, mixed>> $collectionLoader
+     * @param null|array<string, list<array<string, mixed>>> $menus
      */
-    public function __construct(?callable $collectionLoader = null)
+    public function __construct(?callable $collectionLoader = null, ?array $menus = null)
     {
         $this->collectionLoader = $collectionLoader;
+        $this->menus = $menus ?? [];
     }
 
     /**
@@ -584,6 +589,47 @@ final class PuckRenderer
                 }
 
                 return "<div{$id} class=\"bs-tabs bs-tabs--{$orientation}{$customClass}\" data-bs-tabs=\"{$blockId}\"><div class=\"bs-tabs__list\" role=\"tablist\" aria-orientation=\"{$orientation}\">{$tabsHtml}</div><div class=\"bs-tabs__panels\">{$panelsHtml}</div></div>";
+
+            case 'NavMenu':
+                $menuHandle = ($props['menuHandle'] ?? 'main') === 'footer' ? 'footer' : 'main';
+                $orientation = ($props['orientation'] ?? 'horizontal') === 'vertical' ? 'vertical' : 'horizontal';
+                $align = in_array((string) ($props['align'] ?? 'left'), ['left', 'center', 'right'], true)
+                    ? (string) $props['align']
+                    : 'left';
+                $gap = trim((string) ($props['gap'] ?? '24px'));
+                $textColor = trim((string) ($props['textColor'] ?? ''));
+                $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
+
+                $menuItems = $this->menus[$menuHandle] ?? ($this->menus['main'] ?? []);
+                if ($menuItems === []) {
+                    $menuItems = [
+                        ['label' => 'Home', 'url' => '/'],
+                        ['label' => 'Blog', 'url' => '/blog/'],
+                    ];
+                }
+
+                $listStyles = [];
+                if ($gap !== '') {
+                    $listStyles[] = 'gap:' . htmlspecialchars($gap, ENT_QUOTES);
+                }
+                if ($textColor !== '') {
+                    $listStyles[] = 'color:' . htmlspecialchars($textColor, ENT_QUOTES);
+                }
+                $listStyleAttr = !empty($listStyles) ? ' style="' . implode(';', $listStyles) . '"' : '';
+
+                $itemsHtml = '';
+                foreach ($menuItems as $mItem) {
+                    $label = TiptapRenderer::escapeHtml((string) ($mItem['label'] ?? ''));
+                    $rawUrl = (string) ($mItem['url'] ?? '#');
+                    $safeUrl = TiptapRenderer::isSafeUrl($rawUrl) ? htmlspecialchars($rawUrl, ENT_QUOTES) : '#';
+                    $targetAttr = (($mItem['target'] ?? '') === '_blank') ? ' target="_blank" rel="noopener noreferrer"' : '';
+                    if ($label !== '') {
+                        $itemsHtml .= "<li class=\"bs-nav-menu__item\"><a href=\"{$safeUrl}\"{$targetAttr} class=\"bs-nav-menu__link\">{$label}</a></li>";
+                    }
+                }
+
+                $ariaLabel = $menuHandle === 'footer' ? 'Footer Navigation' : 'Main Navigation';
+                return "<nav{$id} class=\"bs-nav-menu bs-nav-menu--{$orientation} bs-nav-menu--{$align}{$customClass}\" aria-label=\"{$ariaLabel}\" data-bs-menu=\"{$menuHandle}\"><ul class=\"bs-nav-menu__list\"{$listStyleAttr}>{$itemsHtml}</ul></nav>";
 
             default:
                 // Unknown block type — dropped, matching sanitizePuckData.

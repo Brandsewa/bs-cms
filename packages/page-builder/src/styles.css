@@ -1555,3 +1555,52 @@
   color: var(--color-text, #1e293b);
   white-space: pre-line;
 }
+
+
+/* ------------------------------------------------------------------ */
+/* Interactive Element: NavMenu                                       */
+/* ------------------------------------------------------------------ */
+
+.bs-nav-menu {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bs-nav-menu--left {
+  justify-content: flex-start;
+}
+
+.bs-nav-menu--center {
+  justify-content: center;
+}
+
+.bs-nav-menu--right {
+  justify-content: flex-end;
+}
+
+.bs-nav-menu__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 24px;
+}
+
+.bs-nav-menu--vertical .bs-nav-menu__list {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.bs-nav-menu__link {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+  transition: opacity 150ms ease;
+}
+
+.bs-nav-menu__link:hover {
+  opacity: 0.78;
+}

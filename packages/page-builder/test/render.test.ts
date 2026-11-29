@@ -368,6 +368,19 @@ describe('renderPuckToHtml', () => {
     expect(tabsHtml).toContain('Panel 1');
   });
 
+  it('renders NavMenu with orientation, alignment, and menu handle', () => {
+    const html = renderOne('NavMenu', {
+      id: 'nav-1',
+      menuHandle: 'main',
+      orientation: 'horizontal',
+      align: 'right',
+      gap: '20px',
+    });
+    expect(html).toContain('bs-nav-menu--horizontal bs-nav-menu--right');
+    expect(html).toContain('data-bs-menu="main"');
+    expect(html).toContain('gap:20px');
+  });
+
   it('drops unknown types', () => {
     const html = renderPuckToHtml({
       root: {},
