@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogFooter,
   Badge,
-  Skeleton,
+  Spinner,
   errorToast,
   successToast,
   cn,
@@ -526,17 +526,9 @@ export function TaxonomiesRoute() {
           </div>
 
           {loading ? (
-            <div className="flex-1 space-y-3 p-4">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="flex items-center justify-between border-b border-border/60 pb-3">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-4 w-4 rounded-sm bg-surface-200" />
-                    <Skeleton className="h-4 w-40 rounded bg-surface-200" />
-                    <Skeleton className="h-3 w-24 rounded bg-surface-200" />
-                  </div>
-                  <Skeleton className="h-6 w-16 rounded bg-surface-200" />
-                </div>
-              ))}
+            <div className="flex items-center justify-center gap-2 py-8 text-13 text-foreground-muted" role="status">
+              <Spinner size={18} role="presentation" />
+              <span>Loading…</span>
             </div>
           ) : terms.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-border rounded-md text-center p-12 text-muted-foreground bg-card space-y-2">

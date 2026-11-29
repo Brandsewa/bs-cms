@@ -219,10 +219,10 @@ describe('MetricCard', () => {
     expect(screen.getByText('this month')).toBeInTheDocument();
   });
 
-  it('renders a sized, busy-marked skeleton while loading', async () => {
+  it('renders a busy-marked spinner while loading', async () => {
     const { container } = renderUI(<MetricCard label="Entries" value="" loading />);
     expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
-    expect(container.querySelectorAll('.animate-pulse').length).toBe(3);
+    expect(container.querySelector('.animate-spin')).toBeInTheDocument();
     const results = await runAxe(container);
     expect(results.violations).toEqual([]);
   });

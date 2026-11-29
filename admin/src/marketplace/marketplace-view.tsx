@@ -18,7 +18,7 @@ import {
   Label,
   PageContainer,
   PageHeader,
-  Skeleton,
+  Spinner,
   Switch,
 } from '@bs/ui';
 import {
@@ -172,21 +172,9 @@ export const MarketplaceView: FC = () => {
       />
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i} className="border-border bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <Skeleton className="h-5 w-32 rounded bg-surface-200" />
-                <Skeleton className="h-5 w-16 rounded-full bg-surface-200" />
-              </div>
-              <Skeleton className="h-3.5 w-full rounded bg-surface-200" />
-              <Skeleton className="h-3.5 w-3/4 rounded bg-surface-200" />
-              <div className="pt-2 flex justify-between items-center">
-                <Skeleton className="h-4 w-20 rounded bg-surface-200" />
-                <Skeleton className="h-8 w-24 rounded-md bg-surface-200" />
-              </div>
-            </Card>
-          ))}
+        <div className="flex items-center justify-center gap-2 py-12 text-13 text-foreground-muted" role="status">
+          <Spinner size={18} role="presentation" />
+          <span>Loading…</span>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

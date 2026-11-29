@@ -20,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
   Separator,
-  Skeleton,
   Slider,
   Spinner,
   Switch,
@@ -175,8 +174,6 @@ function AtomsShowcase() {
         <Spinner />
       </div>
       <div className="max-w-xs space-y-2">
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-3/4" />
         <Progress value={40} aria-label="Upload" />
         <Progress aria-label="Indeterminate" />
       </div>
@@ -251,7 +248,7 @@ export const primitivesSection: GallerySection = {
     },
     {
       id: 'atoms',
-      name: 'Badge, Avatar, Separator, Kbd, Spinner, Skeleton, Progress',
+      name: 'Badge, Avatar, Separator, Kbd, Spinner, Progress',
       description: 'Badge status colours; avatar with initials fallback; determinate and indeterminate progress.',
       render: () => <AtomsShowcase />,
       props: [

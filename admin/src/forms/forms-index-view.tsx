@@ -17,7 +17,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
+  Spinner,
   Switch,
   Tabs,
   TabsContent,
@@ -309,16 +309,9 @@ export const FormsIndexView: FC = () => {
         {/* FORMS TAB */}
         <TabsContent value="forms" className="space-y-4">
           {loading ? (
-            <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="flex items-center justify-between border-b border-border/40 pb-3 last:border-0">
-                  <div className="space-y-1">
-                    <Skeleton className="h-4 w-40 rounded bg-surface-200" />
-                    <Skeleton className="h-3 w-56 rounded bg-surface-200" />
-                  </div>
-                  <Skeleton className="h-7 w-20 rounded bg-surface-200" />
-                </div>
-              ))}
+            <div className="flex items-center justify-center gap-2 py-8 text-13 text-foreground-muted" role="status">
+              <Spinner size={18} role="presentation" />
+              <span>Loading…</span>
             </div>
           ) : forms.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
@@ -465,16 +458,9 @@ export const FormsIndexView: FC = () => {
           </div>
 
           {loading ? (
-            <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="flex items-center justify-between border-b border-border/40 pb-3 last:border-0">
-                  <div className="space-y-1">
-                    <Skeleton className="h-4 w-40 rounded bg-surface-200" />
-                    <Skeleton className="h-3 w-56 rounded bg-surface-200" />
-                  </div>
-                  <Skeleton className="h-7 w-20 rounded bg-surface-200" />
-                </div>
-              ))}
+            <div className="flex items-center justify-center gap-2 py-8 text-13 text-foreground-muted" role="status">
+              <Spinner size={18} role="presentation" />
+              <span>Loading…</span>
             </div>
           ) : submissions.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">

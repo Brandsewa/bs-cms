@@ -3,7 +3,7 @@ import { cn } from '../lib/utils';
 import { useI18n } from '../i18n';
 import type { MessageKey } from '../i18n';
 import { Badge } from '../components/badge';
-import { Skeleton } from '../components/skeleton';
+import { Spinner } from '../components/spinner';
 import { Tooltip } from '../components/tooltip';
 
 /** Entry statuses used across lists, badges and filters (docs/02-ui-spec.md 3.4). */
@@ -95,9 +95,11 @@ function MetricCard({ label, value, hint, trend, loading = false, icon, classNam
         className={cn('rounded-md border border-border bg-card p-3.5', className)}
         aria-busy="true"
       >
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="mt-2 h-6 w-16" />
-        <Skeleton className="mt-2 h-3 w-24" />
+        <p className="text-xs font-medium text-foreground-lighter">{label}</p>
+        <div className="mt-2 flex items-center gap-2 text-xs text-foreground-muted">
+          <Spinner size={14} role="presentation" />
+          <span>Loading…</span>
+        </div>
       </div>
     );
   }
