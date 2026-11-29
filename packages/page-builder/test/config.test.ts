@@ -35,6 +35,7 @@ describe('puckConfig', () => {
     expect(config.categories?.['interactive']?.components).toEqual([
       'Accordion',
       'Tabs',
+      'NavMenu',
       'ContactForm',
       'CollectionLoop',
       'CustomHtml',

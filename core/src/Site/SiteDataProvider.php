@@ -43,7 +43,13 @@ final class SiteDataProvider
         } catch (\Throwable) {
         }
 
-        $navigation = $this->navigationItems($prefix);
+        $navigation = $this->navigationItems($prefix, 'header');
+        $footerNavigation = $this->navigationItems($prefix, 'footer');
+        $menus = [
+            'main' => $navigation,
+            'header' => $navigation,
+            'footer' => $footerNavigation !== [] ? $footerNavigation : $navigation,
+        ];
 
         $branding = null;
         try {
@@ -64,6 +70,8 @@ final class SiteDataProvider
         } catch (\Throwable) {
         }
 
+        $globalParts = $this->renderGlobalHeaderFooter($prefix, $menus);
+
         return [
             'site_name' => $siteName,
             'tagline' => $tagline,
@@ -71,12 +79,51 @@ final class SiteDataProvider
             'default_language' => $defaultLanguage,
             'canonical_url' => $canonicalUrl,
             'navigation' => $navigation,
+            'menus' => $menus,
             'branding' => $branding,
+            'header_html' => $globalParts['header'],
+            'footer_html' => $globalParts['footer'],
         ];
     }
 
-    /** @return array<int, array<string, mixed>> */
-    private function navigationItems(string $prefix): array
+    /**
+     * @param array<string, list<array<string, mixed>>> $menus
+     * @return array{header: string, footer: string}
+     */
+    private function renderGlobalHeaderFooter(string $prefix, array $menus): array
+    {
+        $result = ['header' => '', 'footer' => ''];
+        try {
+            $rows = $this->connection->execute(
+                "SELECT `slug`, `data` FROM `{$prefix}c_templates` WHERE `status` = 'published' AND `deleted_at` IS NULL"
+            )->fetchAll();
+            $renderer = new PuckRenderer(null, $menus);
+            foreach ($rows as $row) {
+                $data = is_string($row['data'] ?? null) ? json_decode($row['data'], true) : ($row['data'] ?? []);
+                if (!is_array($data)) {
+                    continue;
+                }
+                $isActive = $data['is_active'] ?? true;
+                if ($isActive === false || $isActive === 0 || $isActive === '0') {
+                    continue;
+                }
+                $tplType = trim((string) ($data['template_type'] ?? ''));
+                if ($tplType !== 'header' && $tplType !== 'footer') {
+                    continue;
+                }
+                $puckContent = $data['content'] ?? null;
+                if (is_array($puckContent) && isset($puckContent['content']) && is_array($puckContent['content']) && $result[$tplType] === '') {
+                    $result[$tplType] = $renderer->render($puckContent);
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        return $result;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function navigationItems(string $prefix, string $menuFilter = 'header'): array
     {
         $items = [];
         try {
@@ -90,7 +137,8 @@ final class SiteDataProvider
                         if (!is_array($item) || empty($item['label']) || empty($item['url'])) {
                             continue;
                         }
-                        if (($item['menu'] ?? 'header') === 'footer') {
+                        $itemMenu = (string) ($item['menu'] ?? 'header');
+                        if ($menuFilter === 'footer' ? $itemMenu !== 'footer' : $itemMenu === 'footer') {
                             continue;
                         }
                         $id = (string) ($item['id'] ?? ('row_' . $i));
@@ -133,7 +181,7 @@ final class SiteDataProvider
         } catch (\Throwable) {
         }
 
-        if ($items === []) {
+        if ($items === [] && $menuFilter === 'header') {
             $items[] = ['label' => 'Home', 'url' => '/', 'target' => null];
             try {
                 $rows = $this->connection->execute(

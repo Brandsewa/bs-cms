@@ -73,6 +73,48 @@ final class PageLayout
         $footerLinksHtml = self::renderFooterLinks($site);
         $year = date('Y');
 
+        $customHeader = trim((string) ($site['header_html'] ?? ''));
+        $customFooter = trim((string) ($site['footer_html'] ?? ''));
+
+        $headerBlock = $customHeader !== ''
+            ? "    <header class=\"bs-global-header\">\n{$customHeader}\n    </header>"
+            : <<<HTML
+    <header>
+      <nav class="site-nav" aria-label="Main Navigation">
+        <a href="/" class="site-brand">
+{$brandHtml}
+        </a>
+        <ul class="nav-links">
+{$navHtml}
+        </ul>
+      </nav>
+    </header>
+HTML;
+
+        $footerBlock = $customFooter !== ''
+            ? "    <footer class=\"bs-global-footer\">\n{$customFooter}\n    </footer>"
+            : <<<HTML
+    <footer>
+      <div class="footer-grid">
+        <div class="footer-brand">
+{$footerBrandHtml}
+        </div>
+        <div class="footer-col">
+          <p class="footer-h">Quick Links</p>
+          <ul>
+{$footerLinksHtml}
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; {$year} {$esc($siteName)}. All rights reserved.</p>
+        <div class="footer-links">
+          <a href="/sitemap.xml">Sitemap</a>
+        </div>
+      </div>
+    </footer>
+HTML;
+
         return <<<HTML
 <!doctype html>
 <html lang="{$esc($lang)}">
@@ -96,40 +138,13 @@ final class PageLayout
     <meta name="twitter:description" content="{$esc($description)}" />
   </head>
   <body>
-    <header>
-      <nav class="site-nav" aria-label="Main Navigation">
-        <a href="/" class="site-brand">
-{$brandHtml}
-        </a>
-        <ul class="nav-links">
-{$navHtml}
-        </ul>
-      </nav>
-    </header>
+{$headerBlock}
 
     <main>
 {$bodyHtml}
     </main>
 
-    <footer>
-      <div class="footer-grid">
-        <div class="footer-brand">
-{$footerBrandHtml}
-        </div>
-        <div class="footer-col">
-          <p class="footer-h">Quick Links</p>
-          <ul>
-{$footerLinksHtml}
-          </ul>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; {$year} {$esc($siteName)}. All rights reserved.</p>
-        <div class="footer-links">
-          <a href="/sitemap.xml">Sitemap</a>
-        </div>
-      </div>
-    </footer>
+{$footerBlock}
 
     <script src="/site-assets/embed.js"></script>
   </body>

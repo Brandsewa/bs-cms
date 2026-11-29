@@ -1,4 +1,5 @@
 import type { EntryItem } from '@bs/client';
+import { renderPuckToHtml } from '@bs/page-builder';
 import { cmsClient } from './bs';
 
 /**
@@ -89,4 +90,39 @@ export async function loadTemplates(): Promise<Record<string, string>> {
 /** Entry context for single-page templates: top-level fields plus computed url. */
 export function singleContext(entry: Record<string, unknown>, url: string): Record<string, unknown> {
   return { ...(entry.data as Record<string, unknown>), ...entry, url };
+}
+
+let cachedGlobalParts: { headerHtml: string; footerHtml: string } | null = null;
+
+/**
+ * Loads active `header` and `footer` Puck templates from the `templates`
+ * collection, returning rendered HTML strings (empty string = use default).
+ */
+export async function loadGlobalHeaderFooter(): Promise<{ headerHtml: string; footerHtml: string }> {
+  if (cachedGlobalParts) return cachedGlobalParts;
+  const result = { headerHtml: '', footerHtml: '' };
+  try {
+    const entries = await cmsClient.fetchAllEntries('templates');
+    for (const entry of entries as Array<EntryItem & Record<string, unknown>>) {
+      const isActive = entry.is_active ?? true;
+      if (isActive === false || isActive === 0 || isActive === '0') continue;
+      const tplType = String(entry.template_type || '').trim();
+      if (tplType !== 'header' && tplType !== 'footer') continue;
+      const puckContent = entry.content;
+      if (
+        puckContent &&
+        typeof puckContent === 'object' &&
+        Array.isArray((puckContent as Record<string, unknown>).content) &&
+        (tplType === 'header' ? result.headerHtml === '' : result.footerHtml === '')
+      ) {
+        const html = renderPuckToHtml(puckContent);
+        if (tplType === 'header') result.headerHtml = html;
+        else result.footerHtml = html;
+      }
+    }
+  } catch {
+    // Non-fatal: fall back to default BaseLayout header/footer
+  }
+  cachedGlobalParts = result;
+  return result;
 }
