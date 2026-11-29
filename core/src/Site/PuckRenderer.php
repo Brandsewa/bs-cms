@@ -619,9 +619,6 @@ final class PuckRenderer
 
                 $itemsHtml = '';
                 foreach ($menuItems as $mItem) {
-                    if (!is_array($mItem)) {
-                        continue;
-                    }
                     $label = TiptapRenderer::escapeHtml((string) ($mItem['label'] ?? ''));
                     $rawUrl = (string) ($mItem['url'] ?? '#');
                     $safeUrl = TiptapRenderer::isSafeUrl($rawUrl) ? htmlspecialchars($rawUrl, ENT_QUOTES) : '#';
