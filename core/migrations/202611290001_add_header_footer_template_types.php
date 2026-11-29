@@ -47,4 +47,8 @@ final class AddHeaderFooterTemplateTypes extends Migration
         $uStmt = $pdo->prepare("UPDATE `{$fields}` SET `config` = ? WHERE `id` = ?");
         $uStmt->execute([json_encode($config), $row['id']]);
     }
+
+    public function down(): void
+    {
+    }
 }
