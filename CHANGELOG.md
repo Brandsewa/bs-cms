@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] — 2026-11-29
+
+### Added
+- **Bricks-style Page Builder Widgets** (`@bs/page-builder` + `PuckRenderer.php` + `embed.js`): added `Button`, `Video` (YouTube, Vimeo, self-hosted MP4/WebM), `Divider`, `Spacer`, `Accordion` (native `<details>`/`<summary>`), `Tabs` (ARIA tablist/tabpanel + `initTabs`), and `NavMenu` (`main`/`footer` menus with live preview in Puck).
+- **Customizable Global Header & Footer Templates**: `SiteDataProvider`, `PageLayout`, and Astro `BaseLayout` now render active published `header` and `footer` Puck templates from `c_templates`, falling back cleanly to the default header/footer when none are published.
+
+### Changed
+- **Admin Loading States**: removed all skeleton loaders across `@bs/ui` (`DataTable`, `MetricCard`, `PageLoadingSkeleton`) and `admin` views/components, replacing them with the shared accessible `<Spinner />` state.
+
+### Fixed
+- **Site Layout, Header/Footer Alignment & Static Assets**:
+  - Added `/site-assets/` rewrite rule to `.htaccess-mode-b` so `tokens.css`, `page-builder.css`, and `embed.js` serve directly in Mode B deployments.
+  - Added `filemtime` cache-busting query strings to `site-assets` links in `PageLayout.php`.
+  - Unified site container width to `1280px` (`--site-width`), made `main` full-width for full-bleed `Section` backgrounds, prevented header `NavMenu`/heading wrapping, prevented nested `<header>`/`<footer>` landmarks, and ensured `.bs-heading a` inherits heading color in dark footers.
+- **CI & Accessibility**: resolved pre-existing ESLint/TypeScript (`PuckModernSelectField`), PHPStan, OpenAPI/client sync, and WCAG AA contrast token issues.
+
 ## [1.2.0] — 2026-11-28
 
 ### Added
