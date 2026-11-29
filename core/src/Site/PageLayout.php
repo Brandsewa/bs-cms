@@ -118,6 +118,15 @@ HTML;
     </footer>
 HTML;
 
+        $assetVer = static function (string $file): string {
+            $path = dirname(__DIR__, 2) . '/public/site-assets/' . $file;
+            $mtime = @filemtime($path);
+            return $mtime !== false ? (string) $mtime : '1';
+        };
+        $tokensVer = $assetVer('tokens.css');
+        $pbVer = $assetVer('page-builder.css');
+        $embedVer = $assetVer('embed.js');
+
         return <<<HTML
 <!doctype html>
 <html lang="{$esc($lang)}">
@@ -128,8 +137,8 @@ HTML;
     <meta name="description" content="{$esc($description)}" />
     <meta name="robots" content="{$robots}" />
     <link rel="canonical" href="{$esc($canonical)}" />{$faviconTag}
-    <link rel="stylesheet" href="/site-assets/tokens.css" />
-    <link rel="stylesheet" href="/site-assets/page-builder.css" />{$hoverCss}
+    <link rel="stylesheet" href="/site-assets/tokens.css?v={$tokensVer}" />
+    <link rel="stylesheet" href="/site-assets/page-builder.css?v={$pbVer}" />{$hoverCss}
     <style>{$brandCss}</style>
 
     <meta property="og:title" content="{$esc($title)}" />
@@ -149,7 +158,7 @@ HTML;
 
 {$footerBlock}
 
-    <script src="/site-assets/embed.js"></script>
+    <script src="/site-assets/embed.js?v={$embedVer}"></script>
   </body>
 </html>
 HTML;

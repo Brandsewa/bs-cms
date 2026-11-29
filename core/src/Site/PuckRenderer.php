@@ -726,7 +726,7 @@ final class PuckRenderer
         if (!empty($s['maxWidth'])) {
             $styles[] = 'max-width:' . htmlspecialchars((string) $s['maxWidth'], ENT_QUOTES);
         } elseif ($kind === 'container') {
-            $styles[] = 'max-width:1200px';
+            $styles[] = 'max-width:1280px';
         }
 
         if (!empty($s['minWidth'])) {
