@@ -21,8 +21,25 @@ describe('puckConfig', () => {
     const config = puckConfig as unknown as SimpleConfig;
     expect(config.categories).toBeDefined();
     expect(config.categories?.['layout']?.components).toEqual(['Section', 'Container', 'Block']);
-    expect(config.categories?.['basic']?.components).toEqual(['Heading', 'Text', 'RichText', 'Icon', 'ImageBlock']);
-    expect(config.categories?.['interactive']?.components).toEqual(['ContactForm', 'CollectionLoop', 'CustomHtml', 'DynamicField']);
+    expect(config.categories?.['basic']?.components).toEqual([
+      'Heading',
+      'Text',
+      'RichText',
+      'Button',
+      'Icon',
+      'ImageBlock',
+      'Video',
+      'Divider',
+      'Spacer',
+    ]);
+    expect(config.categories?.['interactive']?.components).toEqual([
+      'Accordion',
+      'Tabs',
+      'ContactForm',
+      'CollectionLoop',
+      'CustomHtml',
+      'DynamicField',
+    ]);
   });
 
   it('injects custom imageField into ImageBlock when provided', () => {

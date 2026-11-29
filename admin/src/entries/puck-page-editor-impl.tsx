@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import { FieldLabel, Puck, Render } from '@puckeditor/core';
-import type { Field, FieldProps, SelectField } from '@puckeditor/core';
+import type { Field, SelectField } from '@puckeditor/core';
 import { BrxSelect, createPuckConfig, sanitizePuckData } from '@bs/page-builder';
 import type { PuckData } from '@bs/page-builder';
 // Canvas styles for the page components + Puck's own editor chrome.
@@ -108,21 +108,26 @@ const imageField: Field<string> = {
  * Replaces Puck's native `<select>` field with the custom dark-themed
  * `BrxSelect` dropdown so every element's select controls share one modern UI.
  */
+type PuckSelectFieldOverrideProps = Parameters<
+  NonNullable<NonNullable<NonNullable<ComponentProps<typeof Puck>['overrides']>['fieldTypes']>['select']>
+>[0];
+
 function PuckModernSelectField({
   field,
   value,
   onChange,
   readOnly,
   name,
-}: FieldProps<SelectField, any> & { name: string }) {
+}: PuckSelectFieldOverrideProps) {
+  const selectField = field.type === 'select' ? (field as SelectField) : undefined;
   const options = useMemo(
     () =>
-      (field.options ?? []).map((opt) => ({
+      (selectField?.options ?? []).map((opt) => ({
         label: opt.label,
         value: String(opt.value),
         rawValue: opt.value,
       })),
-    [field.options],
+    [selectField?.options],
   );
 
   const currentStr = value === undefined || value === null ? '' : String(value);

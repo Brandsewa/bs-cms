@@ -290,6 +290,84 @@ describe('renderPuckToHtml', () => {
     expect(html).toContain('Featured Hotels');
   });
 
+  it('renders Button with style, size, align, and safe link', () => {
+    const html = renderOne('Button', {
+      id: 'btn-1',
+      text: 'Get Started',
+      link: 'https://example.com',
+      linkTarget: '_blank',
+      style: 'outline',
+      size: 'lg',
+      align: 'center',
+    });
+    expect(html).toContain('bs-button-wrap--center');
+    expect(html).toContain('bs-button--outline bs-button--lg');
+    expect(html).toContain('href="https://example.com"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('Get Started');
+  });
+
+  it('renders Video for YouTube URLs with privacy-enhanced embed', () => {
+    const html = renderOne('Video', {
+      id: 'vid-1',
+      sourceType: 'youtube',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      aspectRatio: '16/9',
+    });
+    expect(html).toContain('class="bs-video"');
+    expect(html).toContain('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+  });
+
+  it('renders Divider and Spacer with configured dimensions', () => {
+    const divHtml = renderOne('Divider', {
+      id: 'div-1',
+      style: 'dashed',
+      color: '#cbd5e1',
+      thickness: '2px',
+      width: '80%',
+      align: 'center',
+      spacing: '16px',
+    });
+    expect(divHtml).toContain('bs-divider--center');
+    expect(divHtml).toContain('border-top-style:dashed');
+    expect(divHtml).toContain('border-top-width:2px');
+
+    const spHtml = renderOne('Spacer', { id: 'sp-1', height: '64px' });
+    expect(spHtml).toContain('class="bs-spacer"');
+    expect(spHtml).toContain('height:64px');
+  });
+
+  it('renders Accordion with native details/summary and Tabs with ARIA roles', () => {
+    const accHtml = renderOne('Accordion', {
+      id: 'acc-1',
+      items: [
+        { title: 'Q1', content: 'A1' },
+        { title: 'Q2', content: 'A2' },
+      ],
+      firstOpen: 'yes',
+      allowMultiple: 'no',
+    });
+    expect(accHtml).toContain('class="bs-accordion"');
+    expect(accHtml).toContain('<details class="bs-accordion__item" name="acc-1" open="">');
+    expect(accHtml).toContain('Q1');
+    expect(accHtml).toContain('A1');
+
+    const tabsHtml = renderOne('Tabs', {
+      id: 'tabs-1',
+      items: [
+        { title: 'First', content: 'Panel 1' },
+        { title: 'Second', content: 'Panel 2' },
+      ],
+      orientation: 'horizontal',
+      defaultTab: 0,
+    });
+    expect(tabsHtml).toContain('role="tablist"');
+    expect(tabsHtml).toContain('role="tab"');
+    expect(tabsHtml).toContain('role="tabpanel"');
+    expect(tabsHtml).toContain('First');
+    expect(tabsHtml).toContain('Panel 1');
+  });
+
   it('drops unknown types', () => {
     const html = renderPuckToHtml({
       root: {},

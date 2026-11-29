@@ -701,7 +701,7 @@ HTML;
      */
     private function seoNoindex(array $entry): bool
     {
-        $site = $this->loadSiteSettings();
+        $site = $this->siteData->get();
         if (!($site['allow_indexing'] ?? false)) {
             return true;
         }
@@ -724,7 +724,7 @@ HTML;
     // Frontend templates (templates collection: tpl_handle + html_code)
     // -----------------------------------------------------------------
 
-    /** @return array<string, string> */
+    /** @return array<string, string|array<string, mixed>> */
     private function loadTemplates(): array
     {
         try {
