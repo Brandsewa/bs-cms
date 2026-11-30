@@ -399,6 +399,7 @@ final class DiscoverabilityAndRedirectsHttpIntegrationTest extends TestCase
             'status_code',
             'match_type',
             'is_auto',
+            'is_enabled',
             'hits',
             'last_hit_at',
             'created_by',
@@ -407,7 +408,7 @@ final class DiscoverabilityAndRedirectsHttpIntegrationTest extends TestCase
         sort($expectedKeys);
         $actualKeys = array_keys($created);
         sort($actualKeys);
-        $this->assertSame($expectedKeys, $actualKeys, 'Redirect creation must return exact canonical 10 keys');
+        $this->assertSame($expectedKeys, $actualKeys, 'Redirect creation must return exact canonical 11 keys');
 
         $this->assertSame('/legacy-about', $created['from_path']);
         $this->assertSame('/about-us', $created['to_path']);

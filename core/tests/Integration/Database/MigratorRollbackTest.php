@@ -159,6 +159,7 @@ final class MigratorRollbackTest extends TestCase
 
         $rolledBack = $migrator->rollback();
         $this->assertSame([
+            'core:202611290015_add_redirect_enabled_and_404_logs',
             'core:202611280014_expand_fulltext_search_indexes',
             'core:202611040013_add_performance_indexes',
             'core:202610310012_replace_pages_blocks_with_puck_content',
@@ -193,6 +194,7 @@ final class MigratorRollbackTest extends TestCase
             'core:202610310012_replace_pages_blocks_with_puck_content',
             'core:202611040013_add_performance_indexes',
             'core:202611280014_expand_fulltext_search_indexes',
+            'core:202611290015_add_redirect_enabled_and_404_logs',
         ], $again);
         $this->assertSame($expected, $this->tables());
     }
@@ -204,6 +206,7 @@ final class MigratorRollbackTest extends TestCase
 
         $preview = $migrator->rollback(1, true);
         $this->assertSame([
+            '[DRY-RUN] rollback core:202611290015_add_redirect_enabled_and_404_logs',
             '[DRY-RUN] rollback core:202611280014_expand_fulltext_search_indexes',
             '[DRY-RUN] rollback core:202611040013_add_performance_indexes',
             '[DRY-RUN] rollback core:202610310012_replace_pages_blocks_with_puck_content',
@@ -220,7 +223,7 @@ final class MigratorRollbackTest extends TestCase
             '[DRY-RUN] rollback core:202610170001_create_core_tables',
         ], $preview);
         $this->assertContains('rb_settings', $this->tables());
-        $this->assertCount(14, $migrator->getAppliedMigrations());
+        $this->assertCount(15, $migrator->getAppliedMigrations());
     }
 
     public function testRollbackWithNothingAppliedReturnsEmptyList(): void
@@ -256,6 +259,7 @@ final class MigratorRollbackTest extends TestCase
         $this->assertSame([
             'plugin:test1:202610180002_create_beta_items',
             'plugin:test1:202610180001_create_alpha_items',
+            'core:202611290015_add_redirect_enabled_and_404_logs',
             'core:202611280014_expand_fulltext_search_indexes',
             'core:202611040013_add_performance_indexes',
             'core:202610310012_replace_pages_blocks_with_puck_content',
@@ -290,7 +294,7 @@ final class MigratorRollbackTest extends TestCase
         }
 
         $this->assertContains('rb_settings', $this->tables());
-        $this->assertCount(14, $migrator->getAppliedMigrations());
+        $this->assertCount(15, $migrator->getAppliedMigrations());
     }
 
 
