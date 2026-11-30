@@ -969,7 +969,7 @@ final class RedirectRepository
             ], $rows);
 
             return [
-                'items' => $items,
+                'items' => array_values($items),
                 'total' => $total,
                 'page' => $page,
                 'per_page' => $perPage,

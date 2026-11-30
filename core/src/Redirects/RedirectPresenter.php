@@ -17,6 +17,7 @@ final class RedirectPresenter
      *     status_code: int,
      *     match_type: string,
      *     is_auto: bool,
+     *     is_enabled: bool,
      *     hits: int,
      *     last_hit_at: ?string,
      *     created_by: ?string,

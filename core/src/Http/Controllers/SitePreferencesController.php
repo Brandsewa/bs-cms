@@ -113,7 +113,7 @@ final class SitePreferencesController extends BaseController
         }
 
         if ($errors !== []) {
-            return $this->problem(422, 'Validation Error', 'Invalid reading settings.', ['errors' => $errors]);
+            return $this->problem(422, 'Validation Error', 'Invalid reading settings.', null, $errors);
         }
 
         $this->settings->set(self::READING_KEY, $current, false, $actor->id);
@@ -197,7 +197,7 @@ final class SitePreferencesController extends BaseController
         }
 
         if ($errors !== []) {
-            return $this->problem(422, 'Validation Error', 'Invalid SEO & social settings.', ['errors' => $errors]);
+            return $this->problem(422, 'Validation Error', 'Invalid SEO & social settings.', null, $errors);
         }
 
         $this->settings->set(self::SEO_SOCIAL_KEY, $current, false, $actor->id);
