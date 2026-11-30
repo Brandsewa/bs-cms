@@ -129,6 +129,7 @@ final class MigratorRollbackTest extends TestCase
             'rb_media_usage',
             'rb_media_variants',
             'rb_migrations',
+            'rb_not_found_logs',
             'rb_notifications',
             'rb_oauth_access_tokens',
             'rb_oauth_authorization_codes',
