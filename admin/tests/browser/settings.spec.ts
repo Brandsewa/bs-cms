@@ -39,6 +39,30 @@ test.describe('Settings Admin Screens (General & Email)', () => {
       }
     });
 
+    // Default Reading Settings mock
+    await page.route('**/api/v1/settings/reading', async (route) => {
+      if (route.request().method() === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            posts_per_page: 10,
+            date_format: 'MMMM d, yyyy',
+            timezone: 'UTC',
+          }),
+        });
+      } else if (route.request().method() === 'PUT') {
+        const body = route.request().postDataJSON();
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(body),
+        });
+      } else {
+        await route.fallback();
+      }
+    });
+
     // Default Email Settings mock
     await page.route('**/api/v1/settings/email', async (route) => {
       if (route.request().method() === 'GET') {
