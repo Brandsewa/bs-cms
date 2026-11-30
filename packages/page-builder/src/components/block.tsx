@@ -45,7 +45,13 @@ export const Block: ComponentConfig<BlockProps> = {
     const rawTag = s.tag || defaultBlockSettings.tag || 'div';
     const Tag: ElementType = rawTag;
     const style = computeLayoutStyles(s, 'block');
-    const classes = ['bs-block', s.customClass].filter(Boolean).join(' ');
+    const classes = [
+      'bs-block',
+      s.revealAnimation === 'fade-up' ? 'bs-reveal-fade-up' : '',
+      s.customClass,
+    ]
+      .filter(Boolean)
+      .join(' ');
     const domId = s.customId || id;
 
     const linkProps =

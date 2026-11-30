@@ -33,6 +33,7 @@ export function IconPickerModal({
   const [visibleCount, setVisibleCount] = useState(ICONS_PER_BATCH);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   // All icon names in kebab-case
   const allNames = useMemo(() => getAllIconNames(), []);
@@ -66,29 +67,24 @@ export function IconPickerModal({
     }
   }, [search, selectedCategory]);
 
-  // Auto-focus search input when opening modal
+  // Sync native <dialog> modal state & auto-focus search input when opening
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     if (open) {
       setSearch('');
       setSelectedCategory('All');
       setVisibleCount(ICONS_PER_BATCH);
+      if (typeof dialog.showModal === 'function' && !dialog.open) {
+        dialog.showModal();
+      }
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
+    } else if (typeof dialog.close === 'function' && dialog.open) {
+      dialog.close();
     }
   }, [open]);
-
-  // Handle escape key
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
 
   // Handle infinite scroll batching
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -107,14 +103,19 @@ export function IconPickerModal({
   const displayedIcons = filteredNames.slice(0, visibleCount);
 
   return (
-    <div className="brx-modal-backdrop" onClick={onClose} role="presentation">
-      <div
-        className="brx-icon-modal"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Select Icon"
-      >
+    <dialog
+      ref={dialogRef}
+      className="brx-icon-modal"
+      aria-label="Select Icon"
+      {...({ closedby: 'any' } as Record<string, string>)}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose();
+      }}
+    >
         {/* Header */}
         <div className="brx-icon-modal__header">
           <div className="brx-icon-modal__title-box">
@@ -264,7 +265,6 @@ export function IconPickerModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </dialog>
   );
 }

@@ -11,6 +11,9 @@ export interface ImageSettings {
   captionType?: 'none' | 'custom';
   caption?: string;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: '' | 'high' | 'low';
+  srcSet?: string;
+  sizes?: string;
   stretch?: boolean;
   popupOverlay?: string;
   linkType?: 'none' | 'media' | 'url';
@@ -198,11 +201,52 @@ export function BricksImageInspector({
               />
             </div>
             <div className="brx-field">
+              <label className="brx-label">Fetch Priority</label>
+              <BrxSelect
+                value={value.fetchPriority || ''}
+                onChange={(v) => {
+                  const fp = v as '' | 'high' | 'low';
+                  update({
+                    fetchPriority: fp,
+                    ...(fp === 'high' ? { loading: 'eager' } : {}),
+                  });
+                }}
+                options={[
+                  { label: 'Default (auto)', value: '' },
+                  { label: 'High (LCP hero)', value: 'high' },
+                  { label: 'Low (hidden / secondary)', value: 'low' },
+                ]}
+              />
+            </div>
+            <div className="brx-field">
               <label className="brx-label">Stretch (100%)</label>
               <input
                 type="checkbox"
                 checked={!!value.stretch}
                 onChange={(e) => update({ stretch: e.target.checked })}
+              />
+            </div>
+          </div>
+
+          <div className="brx-row">
+            <div className="brx-field">
+              <label className="brx-label">Srcset (optional)</label>
+              <input
+                type="text"
+                className="brx-input"
+                value={value.srcSet || ''}
+                onChange={(e) => update({ srcSet: e.target.value })}
+                placeholder="/img-400.webp 400w, /img-800.webp 800w"
+              />
+            </div>
+            <div className="brx-field">
+              <label className="brx-label">Sizes (optional)</label>
+              <input
+                type="text"
+                className="brx-input"
+                value={value.sizes || ''}
+                onChange={(e) => update({ sizes: e.target.value })}
+                placeholder="(max-width: 768px) 100vw, 800px"
               />
             </div>
           </div>

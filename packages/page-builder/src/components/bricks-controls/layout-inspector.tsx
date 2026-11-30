@@ -1053,6 +1053,31 @@ export function BricksLayoutInspector({
                     placeholder="my-custom-card shadow-hover"
                   />
                 </div>
+                {type === 'section' && (
+                  <label className="brx-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12 }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(value.deferRendering)}
+                      onChange={(e) => update({ deferRendering: e.target.checked })}
+                    />
+                    <span>Defer off-screen rendering (below fold)</span>
+                  </label>
+                )}
+                {(type === 'section' || type === 'block') && (
+                  <div className="brx-control-field" style={{ marginTop: 8 }}>
+                    <div className="brx-control-header">
+                      <span className="brx-mini-label">Scroll reveal</span>
+                    </div>
+                    <BrxSelect
+                      value={value.revealAnimation || 'none'}
+                      onChange={(v) => update({ revealAnimation: v as 'none' | 'fade-up' })}
+                      options={[
+                        { label: 'None', value: 'none' },
+                        { label: 'Fade up on scroll (CSS-only)', value: 'fade-up' },
+                      ]}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>

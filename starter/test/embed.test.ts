@@ -85,5 +85,42 @@ describe('embed.js classic script loader', () => {
       expect(iframe).toBeNull();
       expect(xssContainer.querySelector('.embed-load-button')).not.toBeNull();
     });
+
+    it('hydrates [data-bs-tabs] with click, keyboard navigation, and beforematch', () => {
+      const container = document.createElement('div');
+      container.innerHTML = `
+        <div id="t1" class="bs-tabs bs-tabs--horizontal" data-bs-tabs="t1">
+          <div class="bs-tabs__list" role="tablist" aria-orientation="horizontal">
+            <button id="t1-tab-0" type="button" role="tab" aria-selected="true" tabindex="0" class="bs-tabs__tab is-active">Tab 1</button>
+            <button id="t1-tab-1" type="button" role="tab" aria-selected="false" tabindex="-1" class="bs-tabs__tab">Tab 2</button>
+          </div>
+          <div class="bs-tabs__panels">
+            <div id="t1-panel-0" role="tabpanel" tabindex="0" class="bs-tabs__panel is-active"><div class="bs-tabs__panel-inner">Body 1</div></div>
+            <div id="t1-panel-1" role="tabpanel" hidden="until-found" class="bs-tabs__panel"><div class="bs-tabs__panel-inner">Body 2</div></div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(container);
+      window.BSEmbed.initTabs(document);
+
+      const tab0 = document.getElementById('t1-tab-0') as HTMLButtonElement;
+      const tab1 = document.getElementById('t1-tab-1') as HTMLButtonElement;
+      const panel0 = document.getElementById('t1-panel-0') as HTMLElement;
+      const panel1 = document.getElementById('t1-panel-1') as HTMLElement;
+
+      tab1.click();
+      expect(tab1.getAttribute('aria-selected')).toBe('true');
+      expect(tab0.getAttribute('aria-selected')).toBe('false');
+      expect(panel1.hasAttribute('hidden')).toBe(false);
+      expect(panel0.getAttribute('hidden')).toBe('until-found');
+
+      tab1.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      expect(tab0.getAttribute('aria-selected')).toBe('true');
+      expect(panel0.hasAttribute('hidden')).toBe(false);
+
+      panel1.dispatchEvent(new window.Event('beforematch', { bubbles: true }));
+      expect(tab1.getAttribute('aria-selected')).toBe('true');
+      expect(panel1.hasAttribute('hidden')).toBe(false);
+    });
   });
 });

@@ -68,6 +68,13 @@ const robotsContent = [
     <link rel="canonical" href={canonical} />
     {brand?.favicon_url && <link rel="icon" href={brand.favicon_url} />}
     {brandCss && <style is:inline set:html={brandCss} />}
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
     {brand && (
       <style is:inline
         set:html={`.enquire-btn:hover, .footer-btn:hover { background: ${brand.color_primary || 'inherit'}; border-color: ${brand.color_primary || 'inherit'}; color: ${onPrimary}; }`}

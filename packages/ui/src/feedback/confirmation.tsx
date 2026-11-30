@@ -130,6 +130,7 @@ export function TypeToConfirmDialog({
             if (attempted) setAttempted(false);
           }}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === 'Enter' && matches && !loading) {
               void onConfirm();
             }

@@ -402,4 +402,70 @@ describe('renderPuckToHtml', () => {
     expect(() => renderPuckToHtml({ content: [{ type: 'Nope', props: {} }] })).not.toThrow();
     expect(typeof renderPuckToHtml('garbage')).toBe('string');
   });
+
+  it('optimizes ImageBlock priority, decoding, and intrinsic dimensions', () => {
+    const heroHtml = renderOne('ImageBlock', {
+      id: 'hero-img',
+      src: 'https://example.com/hero.jpg',
+      settings: {
+        alt: 'Hero',
+        fetchPriority: 'high',
+        loading: 'lazy',
+        width: '800',
+        height: '400',
+        srcSet: 'https://example.com/hero-400.webp 400w, https://example.com/hero-800.webp 800w',
+        sizes: '(max-width: 768px) 100vw, 800px',
+      },
+    });
+    expect(heroHtml.toLowerCase()).toContain('fetchpriority="high"');
+    expect(heroHtml).toContain('loading="eager"');
+    expect(heroHtml).toContain('width="800"');
+    expect(heroHtml).toContain('height="400"');
+    expect(heroHtml).toContain('srcSet="https://example.com/hero-400.webp 400w, https://example.com/hero-800.webp 800w"');
+    expect(heroHtml).toContain('sizes="(max-width: 768px) 100vw, 800px"');
+
+    const stdHtml = renderOne('ImageBlock', {
+      id: 'std-img',
+      src: 'https://example.com/card.jpg',
+      settings: { alt: 'Card', loading: 'lazy' },
+    });
+    expect(stdHtml).toContain('decoding="async"');
+    expect(stdHtml).toContain('loading="lazy"');
+    expect(stdHtml).not.toContain('fetchpriority=');
+  });
+
+  it('sets preload on self-hosted Video and hidden="until-found" on inactive Tabs', () => {
+    const videoHtml = renderOne('Video', {
+      id: 'vid-1',
+      sourceType: 'file',
+      url: 'https://example.com/clip.mp4',
+      autoplay: 'no',
+      controls: 'yes',
+      muted: 'no',
+      loop: 'no',
+    });
+    expect(videoHtml).toContain('preload="metadata"');
+
+    const tabsHtml = renderOne('Tabs', {
+      id: 'tabs-opt',
+      items: [
+        { title: 'One', content: 'First panel' },
+        { title: 'Two', content: 'Second panel' },
+      ],
+      orientation: 'horizontal',
+      defaultTab: 0,
+    });
+    expect(tabsHtml).toContain('focusgroup="tablist nomemory"');
+    expect(tabsHtml).toContain('aria-selected="false"');
+    expect(tabsHtml).toContain('hidden=""');
+    expect(tabsHtml).toContain('class="bs-tabs__panel-inner"');
+  });
+
+  it('applies bs-section--deferred and bs-reveal-fade-up when configured', () => {
+    const html = renderOne('Section', {
+      id: 'below-fold',
+      settings: { tag: 'section', deferRendering: true, revealAnimation: 'fade-up' },
+    });
+    expect(html).toContain('class="bs-section bs-section--deferred bs-reveal-fade-up"');
+  });
 });

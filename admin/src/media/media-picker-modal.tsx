@@ -326,6 +326,7 @@ export function MediaPickerModal({
                               alt={item.alt || item.original_name || 'media thumbnail'}
                               className="h-full w-full object-cover rounded"
                               loading="lazy"
+                              decoding="async"
                             />
                           ) : (
                             <div className="flex flex-col items-center justify-center p-2 text-center text-muted-foreground">

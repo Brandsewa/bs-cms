@@ -152,6 +152,7 @@ export function AcceptInvitationRoute() {
           <Input
             id="accept-name"
             type="text"
+            autoComplete="name"
             required
             autoFocus
             value={name}

@@ -1,0 +1,224 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCanonicalUrl } from '../lib/bs';
+import { Render } from '@puckeditor/core';
+import { puckConfig, sanitizePuckData } from '@bs/page-builder';
+
+const HERO_SVG = '/widget-test-hero.svg';
+
+const rawPageData = {
+  root: {},
+  content: [
+    {
+      type: 'Section',
+      props: {
+        id: 'hero-section',
+        settings: {
+          tag: 'section',
+          padding: { top: '48', right: '24', bottom: '32', left: '24', unit: 'px' },
+        },
+      },
+    },
+    {
+      type: 'Section',
+      props: {
+        id: 'interactive-section',
+        settings: {
+          tag: 'section',
+          padding: { top: '24', right: '24', bottom: '32', left: '24', unit: 'px' },
+        },
+      },
+    },
+    {
+      type: 'Section',
+      props: {
+        id: 'deferred-section',
+        settings: {
+          tag: 'section',
+          deferRendering: true,
+          revealAnimation: 'fade-up',
+          padding: { top: '24', right: '24', bottom: '48', left: '24', unit: 'px' },
+        },
+      },
+    },
+  ],
+  zones: {
+    'hero-section:default': [
+      {
+        type: 'Container',
+        props: {
+          id: 'hero-container',
+          settings: { maxWidth: '1040px', gap: '16', gapUnit: 'px' },
+        },
+      },
+    ],
+    'hero-container:default': [
+      {
+        type: 'Heading',
+        props: {
+          id: 'hero-heading',
+          text: 'Modern Web Guidance Widget Showcase',
+          tag: 'h1',
+        },
+      },
+      {
+        type: 'Text',
+        props: {
+          id: 'hero-text',
+          settings: {
+            text: 'Every page-builder widget on this page is optimized for Core Web Vitals, accessibility, and modern web platform standards.',
+            tag: 'p',
+          },
+        },
+      },
+      {
+        type: 'ImageBlock',
+        props: {
+          id: 'hero-image',
+          src: HERO_SVG,
+          settings: {
+            alt: 'BS CMS Modern Web Guidance Hero',
+            fetchPriority: 'high',
+            loading: 'eager',
+            width: '800',
+            height: '300',
+            srcSet: '/widget-test-hero.svg 800w',
+            sizes: '(max-width: 768px) 100vw, 800px',
+            stretch: true,
+            borderRadius: '12px',
+          },
+        },
+      },
+    ],
+    'interactive-section:default': [
+      {
+        type: 'Container',
+        props: {
+          id: 'interactive-container',
+          settings: { maxWidth: '1040px', gap: '32', gapUnit: 'px' },
+        },
+      },
+    ],
+    'interactive-container:default': [
+      {
+        type: 'Heading',
+        props: {
+          id: 'tabs-heading',
+          text: 'Accessible Tabs (hidden="until-found" & keyboard navigation)',
+          tag: 'h2',
+        },
+      },
+      {
+        type: 'Tabs',
+        props: {
+          id: 'showcase-tabs',
+          orientation: 'horizontal',
+          defaultTab: 0,
+          items: [
+            {
+              title: 'Overview',
+              content:
+                'Tabs hydrate cleanly on static Astro pages via embed.js, support Arrow/Home/End keys, and use WCAG 1.4.1 pseudo-element underlines.',
+            },
+            {
+              title: 'Find-in-Page',
+              content:
+                'Inactive panels use hidden="until-found" and listen for beforematch so browser Find-in-Page reveals matching hidden tab content.',
+            },
+            {
+              title: 'Performance',
+              content:
+                'Panel padding lives on an inner wrapper so hidden="until-found" never leaves an empty padded strip.',
+            },
+          ],
+        },
+      },
+      {
+        type: 'Heading',
+        props: {
+          id: 'accordion-heading',
+          text: 'Smooth Native Accordion (<details> + ::details-content)',
+          tag: 'h2',
+        },
+      },
+      {
+        type: 'Accordion',
+        props: {
+          id: 'showcase-accordion',
+          firstOpen: 'yes',
+          allowMultiple: 'no',
+          items: [
+            {
+              title: 'How does the Accordion animate?',
+              content:
+                'It uses native <details name="..."> with interpolate-size: allow-keywords and ::details-content transitions gated by prefers-reduced-motion.',
+            },
+            {
+              title: 'Does it work with zero JavaScript?',
+              content:
+                'Yes. Native <details> and <summary> handle disclosure and mutual exclusion in HTML/CSS alone.',
+            },
+            {
+              title: 'Is RTL supported?',
+              content:
+                'Yes. The chevron marker rotates using :dir(rtl) rules and logical properties.',
+            },
+          ],
+        },
+      },
+    ],
+    'deferred-section:default': [
+      {
+        type: 'Container',
+        props: {
+          id: 'deferred-container',
+          settings: { maxWidth: '1040px', gap: '24', gapUnit: 'px' },
+        },
+      },
+    ],
+    'deferred-container:default': [
+      {
+        type: 'Heading',
+        props: {
+          id: 'video-heading',
+          text: 'Lazy Video & Deferred Below-the-Fold Section',
+          tag: 'h2',
+        },
+      },
+      {
+        type: 'Video',
+        props: {
+          id: 'showcase-video',
+          sourceType: 'youtube',
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          aspectRatio: '16/9',
+          controls: 'yes',
+          autoplay: 'no',
+          muted: 'no',
+          loop: 'no',
+        },
+      },
+      {
+        type: 'ContactForm',
+        props: {
+          id: 'showcase-form',
+          formHandle: 'contact-us',
+          heading: 'Contact Form Placeholder',
+          subheading: 'Hydrated by embed.js using replaceChildren() and aria-live status.',
+        },
+      },
+    ],
+  },
+};
+
+const pageData = sanitizePuckData(rawPageData);
+---
+
+<BaseLayout
+  title="Widget Showcase & Test | BS CMS"
+  description="Test page verifying all Modern Web Guidance page-builder widget optimizations."
+  canonical={getCanonicalUrl('/widget-test/')}
+  robots={{ noindex: true, nofollow: true }}
+>
+  <Render config={puckConfig} data={pageData} />
+</BaseLayout>

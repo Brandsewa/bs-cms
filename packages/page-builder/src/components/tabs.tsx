@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 
 export interface TabItem {
@@ -23,9 +23,42 @@ function TabsRenderer({
   const safeDefault =
     items.length > 0 && defaultTab >= 0 && defaultTab < items.length ? defaultTab : 0;
   const [activeIndex, setActiveIndex] = useState<number>(safeDefault);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const currentIndex =
     activeIndex >= 0 && activeIndex < items.length ? activeIndex : 0;
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const onBeforeMatch = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      const panel = target?.closest?.('[role="tabpanel"]');
+      if (!panel || !root.contains(panel)) return;
+      const panels = Array.from(root.querySelectorAll('[role="tabpanel"]'));
+      const idx = panels.indexOf(panel);
+      if (idx !== -1) setActiveIndex(idx);
+    };
+    root.addEventListener('beforematch', onBeforeMatch);
+    return () => root.removeEventListener('beforematch', onBeforeMatch);
+  }, []);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (items.length === 0) return;
+    const isVert = orientation === 'vertical';
+    const prevKey = isVert ? 'ArrowUp' : 'ArrowLeft';
+    const nextKey = isVert ? 'ArrowDown' : 'ArrowRight';
+    let nextIdx: number | null = null;
+    if (e.key === nextKey) nextIdx = (idx + 1) % items.length;
+    else if (e.key === prevKey) nextIdx = (idx - 1 + items.length) % items.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = items.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    setActiveIndex(nextIdx);
+    const btn = rootRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIdx];
+    btn?.focus();
+  };
 
   const className = [
     'bs-tabs',
@@ -36,11 +69,12 @@ function TabsRenderer({
     .join(' ');
 
   return (
-    <div id={id} className={className} data-bs-tabs={id}>
+    <div ref={rootRef} id={id} className={className} data-bs-tabs={id}>
       <div
         className="bs-tabs__list"
         role="tablist"
         aria-orientation={orientation}
+        {...({ focusgroup: 'tablist nomemory' } as Record<string, unknown>)}
       >
         {items.map((item, idx) => {
           const isActive = idx === currentIndex;
@@ -55,8 +89,10 @@ function TabsRenderer({
               aria-selected={isActive}
               aria-controls={panelId}
               tabIndex={isActive ? 0 : -1}
+              {...(isActive ? ({ focusgroupstart: '' } as Record<string, unknown>) : {})}
               className={`bs-tabs__tab${isActive ? ' is-active' : ''}`}
               onClick={() => setActiveIndex(idx)}
+              onKeyDown={(e) => handleKeyDown(e, idx)}
             >
               {item.title || `Tab ${idx + 1}`}
             </button>
@@ -75,10 +111,11 @@ function TabsRenderer({
               id={panelId}
               role="tabpanel"
               aria-labelledby={tabId}
-              hidden={!isActive}
+              tabIndex={isActive ? 0 : undefined}
+              hidden={isActive ? undefined : ('until-found' as unknown as boolean)}
               className={`bs-tabs__panel${isActive ? ' is-active' : ''}`}
             >
-              {item.content || ''}
+              <div className="bs-tabs__panel-inner">{item.content || ''}</div>
             </div>
           );
         })}

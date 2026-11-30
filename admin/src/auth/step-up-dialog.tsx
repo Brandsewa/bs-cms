@@ -93,6 +93,7 @@ export function StepUpDialog({
                 <Input
                   id="step-up-password"
                   type="password"
+                  autoComplete="current-password"
                   autoFocus
                   required
                   value={password}

@@ -373,6 +373,7 @@ export const AiConnectionsView: FC = () => {
               <Input
                 id="stepup_password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="Enter password"
                 value={stepUpPassword}
                 onChange={(e) => setStepUpPassword(e.target.value)}

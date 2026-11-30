@@ -25,6 +25,8 @@ export interface LayoutSettings {
   link?: string;
   linkTarget?: '_self' | '_blank';
   customId?: string;
+  deferRendering?: boolean;
+  revealAnimation?: 'none' | 'fade-up';
 
   // Style Tab - Layout & Flexbox
   display?: 'flex' | 'grid' | 'block' | 'inline-flex' | 'inline-block' | 'none';

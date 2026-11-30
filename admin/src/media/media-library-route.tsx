@@ -411,7 +411,7 @@ export function MediaLibraryRoute() {
                     key={item.id}
                     onClick={() => setDetailItem(item)}
                     className={cn(
-                      'group relative aspect-square rounded-md border text-left overflow-hidden cursor-pointer transition-all bg-card flex flex-col items-center justify-center p-1',
+                      'group relative aspect-square rounded-md border text-left overflow-hidden cursor-pointer transition-all bg-card flex flex-col items-center justify-center p-1 [content-visibility:auto] [contain-intrinsic-size:auto_180px]',
                       isSelected
                         ? 'border-primary ring-2 ring-primary ring-offset-1 ring-offset-background'
                         : 'border-border hover:border-foreground-muted'
@@ -423,6 +423,7 @@ export function MediaLibraryRoute() {
                         alt={item.alt || item.original_name || 'media thumbnail'}
                         className="h-full w-full object-cover rounded"
                         loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <div className="flex flex-col items-center justify-center p-2 text-center text-muted-foreground">

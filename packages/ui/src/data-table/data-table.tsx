@@ -1107,7 +1107,13 @@ export function DataTable<T>({
         ) : (
           <div
             ref={scrollRef}
-            className={cn('overflow-auto rounded-lg border border-border bg-card shadow-xs', shouldVirtualize && 'max-h-96')}
+            tabIndex={0}
+            role="region"
+            aria-label={ariaLabel || 'Data table'}
+            className={cn(
+              'overflow-auto rounded-lg border border-border bg-card shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              shouldVirtualize && 'max-h-96',
+            )}
           >
             <table
               className="w-full border-collapse text-left"

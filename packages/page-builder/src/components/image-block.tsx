@@ -66,8 +66,14 @@ export const ImageBlock: ComponentConfig<ImageBlockProps> = {
     const safeSrc = isSafeMediaUrl(src) ? src : '';
     const alt = s.alt ?? legacy.alt ?? '';
     const caption = s.captionType === 'none' ? '' : (s.caption ?? legacy.caption ?? '');
-    const loading = s.loading || 'lazy';
+    const fetchPriority = s.fetchPriority || '';
+    const loading = fetchPriority === 'high' ? 'eager' : (s.loading || 'lazy');
+    const decoding = fetchPriority === 'high' ? undefined : 'async';
     const Tag = (s.tag === 'div' ? 'div' : 'figure') as 'figure' | 'div';
+    const rawW = s.width || legacy.width;
+    const rawH = s.height || legacy.height;
+    const htmlWidth = rawW && /^\d+(px)?$/.test(rawW.trim()) ? parseInt(rawW, 10) : undefined;
+    const htmlHeight = rawH && /^\d+(px)?$/.test(rawH.trim()) ? parseInt(rawH, 10) : undefined;
 
     let resolvedLink = '';
     if (s.linkType === 'media') {
@@ -110,6 +116,12 @@ export const ImageBlock: ComponentConfig<ImageBlockProps> = {
         alt={alt}
         title={s.showTitle && s.titleAttr ? s.titleAttr : undefined}
         loading={loading}
+        decoding={decoding}
+        width={htmlWidth}
+        height={htmlHeight}
+        srcSet={s.srcSet?.trim() || undefined}
+        sizes={s.sizes?.trim() || undefined}
+        fetchPriority={fetchPriority || undefined}
         style={Object.keys(imgStyle).length > 0 ? imgStyle : undefined}
       />
     ) : null;

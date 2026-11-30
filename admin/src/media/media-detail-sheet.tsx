@@ -174,6 +174,7 @@ export function MediaDetailSheet({
                   src={fileUrl}
                   alt={alt || item.original_name || 'preview'}
                   className="w-full h-full object-contain"
+                  decoding="async"
                 />
                 {/* Focal point indicator */}
                 <div

@@ -209,12 +209,12 @@ export async function loadCollectionEntries(collection: string): Promise<EntryIt
           const full = res && res.data ? res.data : res;
           return full || item;
         } catch (fetchErr) {
-          throw new Error(`[BS Build] Failed to fetch full entry detail for '${item.slug}': ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`);
+          throw new Error(`[BS Build] Failed to fetch full entry detail for '${item.slug}': ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`, { cause: fetchErr });
         }
       })
     );
   } catch (err) {
-    throw new Error(`[BS Build] Fatal error fetching collection '${collection}' from CMS (${CMS_URL}): ${err instanceof Error ? err.message : String(err)}`);
+    throw new Error(`[BS Build] Fatal error fetching collection '${collection}' from CMS (${CMS_URL}): ${err instanceof Error ? err.message : String(err)}`, { cause: err });
   }
 }
 

@@ -21,6 +21,32 @@
   flex-direction: column;
 }
 
+.bs-section--deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 400px;
+}
+
+@keyframes bsRevealFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .bs-reveal-fade-up {
+      animation: bsRevealFadeUp linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Layout Element 2: Container                                        */
 /* ------------------------------------------------------------------ */
@@ -33,6 +59,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
 }
 
 /* ------------------------------------------------------------------ */
@@ -45,6 +72,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
 }
 
 /* ------------------------------------------------------------------ */
@@ -53,6 +81,11 @@
 
 .bs-text {
   box-sizing: border-box;
+  text-wrap: pretty;
+}
+
+.bs-heading {
+  text-wrap: balance;
 }
 
 .bs-text__link {
@@ -1155,6 +1188,7 @@
 
 .bs-collection-loop {
   padding: var(--space-8, 2rem) 1.5rem;
+  container-type: inline-size;
 }
 
 .bs-collection-loop__inner {
@@ -1206,7 +1240,14 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-@media (max-width: 900px) {
+@container (max-width: 899px) {
+  .bs-collection-loop__grid,
+  .bs-collection-loop--cols-4 .bs-collection-loop__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 559px) {
   .bs-collection-loop__grid,
   .bs-collection-loop--cols-2 .bs-collection-loop__grid,
   .bs-collection-loop--cols-4 .bs-collection-loop__grid {
@@ -1461,18 +1502,62 @@
   user-select: none;
 }
 
+.bs-accordion__header:focus-visible {
+  outline: 2px solid var(--color-primary, #1e3d2b);
+  outline-offset: -2px;
+}
+
 .bs-accordion__header::-webkit-details-marker {
   display: none;
 }
 
-.bs-accordion__icon::before {
-  content: '+';
-  font-size: 1.1rem;
-  line-height: 1;
+.bs-accordion__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
 }
 
-.bs-accordion__item[open] .bs-accordion__icon::before {
-  content: '−';
+.bs-accordion__icon::before {
+  content: '';
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+:dir(rtl) .bs-accordion__icon::before {
+  transform: rotate(135deg);
+}
+
+.bs-accordion__item[open] > .bs-accordion__header .bs-accordion__icon::before {
+  transform: rotate(45deg);
+}
+
+.bs-accordion__item::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.bs-accordion__item:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bs-accordion__icon::before {
+    transition: transform 0.2s ease;
+  }
+
+  .bs-accordion__item::details-content {
+    transition:
+      block-size 0.25s ease-in-out,
+      content-visibility 0.25s ease-in-out allow-discrete,
+      display 0.25s ease-in-out allow-discrete;
+  }
 }
 
 .bs-accordion__body {
@@ -1480,6 +1565,7 @@
   color: var(--color-text-secondary, #475569);
   line-height: 1.6;
   white-space: pre-line;
+  text-wrap: pretty;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1491,6 +1577,7 @@
   flex-direction: column;
   width: 100%;
   gap: 0.75rem;
+  container-type: inline-size;
 }
 
 .bs-tabs--vertical {
@@ -1499,9 +1586,26 @@
   gap: 1.25rem;
 }
 
+@container (max-width: 519px) {
+  .bs-tabs--vertical {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bs-tabs--vertical .bs-tabs__list {
+    flex-direction: row;
+    min-width: 0;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+  }
+}
+
 .bs-tabs__list {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
   gap: 0.25rem;
   border-bottom: 1px solid var(--color-border, #e2e8f0);
 }
@@ -1510,50 +1614,69 @@
   flex-direction: column;
   flex-shrink: 0;
   min-width: 180px;
+  overflow-x: visible;
   border-bottom: 0;
   border-right: 1px solid var(--color-border, #e2e8f0);
 }
 
 .bs-tabs__tab {
+  position: relative;
   appearance: none;
   background: transparent;
   border: 0;
-  border-bottom: 2px solid transparent;
   padding: 0.65rem 1rem;
   font: inherit;
   font-weight: 500;
+  white-space: nowrap;
   color: var(--color-text-secondary, #64748b);
   cursor: pointer;
   text-align: left;
-  transition: color 120ms ease, border-color 120ms ease;
+  transition: color 120ms ease;
 }
 
-.bs-tabs--vertical .bs-tabs__tab {
-  border-bottom: 0;
-  border-right: 2px solid transparent;
+.bs-tabs__tab:focus-visible {
+  outline: 2px solid var(--color-primary, #1e3d2b);
+  outline-offset: -2px;
+  border-radius: 4px;
 }
 
+.bs-tabs__tab[aria-selected="true"],
 .bs-tabs__tab.is-active {
   color: var(--color-primary, #1e3d2b);
   font-weight: 600;
-  border-bottom-color: var(--color-primary, #1e3d2b);
 }
 
-.bs-tabs--vertical .bs-tabs__tab.is-active {
-  border-bottom-color: transparent;
-  border-right-color: var(--color-primary, #1e3d2b);
+.bs-tabs__tab[aria-selected="true"]::after,
+.bs-tabs__tab.is-active::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--color-primary, #1e3d2b);
+}
+
+.bs-tabs--vertical .bs-tabs__tab[aria-selected="true"]::after,
+.bs-tabs--vertical .bs-tabs__tab.is-active::after {
+  inset: 0 0 0 auto;
+  border-block-end: 0;
+  border-inline-end: 3px solid var(--color-primary, #1e3d2b);
 }
 
 .bs-tabs__panels {
+  display: grid;
   flex: 1;
   min-width: 0;
 }
 
 .bs-tabs__panel {
-  padding: 0.5rem 0;
+  grid-area: 1 / 1;
   line-height: 1.6;
   color: var(--color-text, #1e293b);
+}
+
+.bs-tabs__panel-inner {
+  padding: 0.5rem 0;
   white-space: pre-line;
+  text-wrap: pretty;
 }
 
 

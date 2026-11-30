@@ -12,7 +12,7 @@ const FRAME_SRC =
 // scripts it processes/bundles; `is:inline` scripts must be pinned here by
 // hand. If you edit search.astro's <script is:inline> block, recompute this
 // hash (test/puck-csp-audit.test.ts fails loudly when it drifts).
-const SEARCH_INLINE_SCRIPT_HASH = 'sha256-GXtIJ74qrOP3vFEBuVMno+/T5Lilt/7hhevnSQAcoBU=';
+const SEARCH_INLINE_SCRIPT_HASH = 'sha256-VigLaIg8CErY7XYYnozYq+HIG+rahui7LrkBAqKvdpE=';
 
 export default defineConfig({
   site: siteUrl,

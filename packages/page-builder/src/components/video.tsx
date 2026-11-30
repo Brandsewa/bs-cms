@@ -217,6 +217,7 @@ export const Video: ComponentConfig<VideoProps> = {
             autoPlay={isAutoplay}
             muted={isMuted}
             loop={isLoop}
+            preload={isAutoplay ? 'auto' : safePoster ? 'none' : 'metadata'}
             playsInline
           />
         );

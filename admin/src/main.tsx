@@ -20,6 +20,11 @@ void buildRouteTree().then((routeTree) => {
     routeTree,
     basepath: '/admin',
     defaultPreload: 'intent',
+    defaultViewTransition:
+      typeof window !== 'undefined' &&
+      typeof document !== 'undefined' &&
+      'startViewTransition' in document &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     defaultNotFoundComponent: () => (
       <ProtectedAdmin>
         <NotFoundRoute />

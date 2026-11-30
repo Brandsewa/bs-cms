@@ -46,7 +46,14 @@ export const Section: ComponentConfig<SectionProps> = {
     const rawTag = s.tag || defaultSectionSettings.tag || 'section';
     const Tag: ElementType = rawTag;
     const style = computeLayoutStyles(s, 'section');
-    const classes = ['bs-section', s.customClass].filter(Boolean).join(' ');
+    const classes = [
+      'bs-section',
+      s.deferRendering ? 'bs-section--deferred' : '',
+      s.revealAnimation === 'fade-up' ? 'bs-reveal-fade-up' : '',
+      s.customClass,
+    ]
+      .filter(Boolean)
+      .join(' ');
     const domId = s.customId || id;
 
     const linkProps =
