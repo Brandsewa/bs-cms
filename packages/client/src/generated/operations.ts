@@ -1232,6 +1232,30 @@ export interface Op_getPublicCollectionsAuthorsEntriesBySlugBySlug {
   response: S.AuthorsEntry;
 }
 
+/** Get singleton branding */
+export interface Op_getSingletonsBranding {
+  method: 'GET';
+  path: "/singletons/branding";
+  params: Record<string, string>;
+  response: S.BrandingEntry;
+}
+
+/** Update singleton branding */
+export interface Op_putSingletonsBranding {
+  method: 'PUT';
+  path: "/singletons/branding";
+  params: Record<string, string>;
+  response: S.BrandingEntry;
+}
+
+/** Partially update singleton branding */
+export interface Op_patchSingletonsBranding {
+  method: 'PATCH';
+  path: "/singletons/branding";
+  params: Record<string, string>;
+  response: S.BrandingEntry;
+}
+
 /** Get singleton navigation */
 export interface Op_getSingletonsNavigation {
   method: 'GET';
@@ -2097,6 +2121,9 @@ export interface Operations {
   "GET /collections/authors/entries/{id}/versions": Op_getCollectionsAuthorsEntriesByIdVersions;
   "GET /public/collections/authors/entries": Op_getPublicCollectionsAuthorsEntries;
   "GET /public/collections/authors/entries/by-slug/{slug}": Op_getPublicCollectionsAuthorsEntriesBySlugBySlug;
+  "GET /singletons/branding": Op_getSingletonsBranding;
+  "PUT /singletons/branding": Op_putSingletonsBranding;
+  "PATCH /singletons/branding": Op_patchSingletonsBranding;
   "GET /singletons/navigation": Op_getSingletonsNavigation;
   "PUT /singletons/navigation": Op_putSingletonsNavigation;
   "PATCH /singletons/navigation": Op_patchSingletonsNavigation;
