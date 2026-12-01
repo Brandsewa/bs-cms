@@ -92,6 +92,29 @@ final class SiteRendererController
         }
     }
 
+    /**
+     * Content-Security-Policy for rendered site pages. `media-src` and `frame-src` allow the
+     * Video widget's sources: MP4/WebM over https and the exact YouTube/Vimeo embed hosts
+     * PuckRenderer emits. Keep in sync with the static-cache CSP in public/.htaccess(-mode-b).
+     */
+    public static function pageCsp(string $scriptSrc): string
+    {
+        return "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src {$scriptSrc}; img-src 'self' data: https:; "
+            . "media-src 'self' https:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; "
+            . "connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    }
+
+    /**
+     * Page-builder renderer with the site's real menus, so NavMenu blocks inside page content
+     * show the header/footer navigation instead of a placeholder.
+     */
+    private function puckRenderer(): PuckRenderer
+    {
+        $menus = $this->siteData->get()['menus'] ?? [];
+
+        return new PuckRenderer($this->buildCollectionLoader(), is_array($menus) ? $menus : []);
+    }
+
     private function noStoreRespond(int $status, string $body, string $contentType = 'text/html; charset=UTF-8'): ResponseInterface
     {
         return new Response($status, [
@@ -101,6 +124,8 @@ final class SiteRendererController
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
+            // Previews must render like the live page (external images, video embeds).
+            'Content-Security-Policy' => self::pageCsp("'self'"),
         ], $body);
     }
 
@@ -281,7 +306,8 @@ final class SiteRendererController
         }
         $content = $htmlCode !== ''
             ? $htmlCode
-            : (new PuckRenderer($this->buildCollectionLoader()))->render($puckData);
+            // Pass the entry so DynamicField (entry.title, …) resolves on pages too, not only in templates.
+            : $this->puckRenderer()->render($puckData, [...$data, ...$entry, 'url' => "{$path}/"]);
 
         if ($content === '') {
             $heading = (string) ($entry['title'] ?? '');
@@ -314,7 +340,7 @@ final class SiteRendererController
         if ($tpl !== null) {
             $ctx = [...$data, ...$entry, 'url' => "{$path}/"];
             $content = is_array($tpl)
-                ? (new PuckRenderer($this->buildCollectionLoader()))->render($tpl, $ctx)
+                ? $this->puckRenderer()->render($tpl, $ctx)
                 : $this->renderTemplate($tpl, $ctx);
         } else {
             $bodyData = $data['body'] ?? $entry['body'] ?? null;
@@ -373,7 +399,7 @@ HTML;
         if ($tpl !== null) {
             $ctx = [...$data, ...$entry, 'url' => "{$path}/"];
             $content = is_array($tpl)
-                ? (new PuckRenderer($this->buildCollectionLoader()))->render($tpl, $ctx)
+                ? $this->puckRenderer()->render($tpl, $ctx)
                 : $this->renderTemplate($tpl, $ctx);
         } else {
             $e = fn ($v) => TiptapRenderer::escapeHtml((string) ($v ?? ''));
@@ -417,7 +443,7 @@ HTML;
                 'date' => $this->formatDate((string) ($entry['published_at'] ?? '')),
             ], $entries);
             $content = is_array($tpl)
-                ? (new PuckRenderer($this->buildCollectionLoader()))->render($tpl, ['title' => $label, 'items' => $items])
+                ? $this->puckRenderer()->render($tpl, ['title' => $label, 'items' => $items])
                 : $this->renderTemplate($tpl, ['label' => $label, 'items' => $items]);
         } else {
             $e = fn ($v) => TiptapRenderer::escapeHtml((string) ($v ?? ''));
@@ -926,7 +952,7 @@ HTML;
             'X-Frame-Options' => 'SAMEORIGIN',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
-            'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src {$scriptSrc}; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+            'Content-Security-Policy' => self::pageCsp($scriptSrc),
             'Cache-Control' => $longCache ? 'public, max-age=300' : ($status === 200 ? 'public, max-age=60' : 'no-store'),
         ];
 

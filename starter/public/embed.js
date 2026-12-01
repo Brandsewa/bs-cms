@@ -308,11 +308,13 @@
             });
           })
           .catch(function (err) {
-            var errBox = document.createElement('div');
-            errBox.style.cssText = 'padding: 1rem; color: #991b1b; background: rgba(248,113,113,0.1); border-radius: 6px; font-size: 0.875rem;';
-            errBox.textContent = 'Unable to load form (' + ((err && err.message) || 'error') + ').';
-            container.textContent = '';
-            container.appendChild(errBox);
+            // Visitors must not see authoring errors (missing/unpublished form, plugin not installed):
+            // hide the whole contact-form section and leave a hint for site admins in the console.
+            if (window.console && console.warn) {
+              console.warn('[BS CMS] Contact form "' + handle + '" could not be loaded: ' + ((err && err.message) || 'error'));
+            }
+            var section = container.closest ? container.closest('.bs-contact-form') : null;
+            (section || container).hidden = true;
           });
       })(containers[i]);
     }

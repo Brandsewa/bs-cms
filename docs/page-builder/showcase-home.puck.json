@@ -1,0 +1,1323 @@
+{
+  "root": {
+    "props": {
+      "title": "Home - Page Builder Showcase (Draft)"
+    }
+  },
+  "content": [
+    {
+      "type": "Section",
+      "props": {
+        "id": "Section-hero",
+        "settings": {
+          "tag": "section",
+          "display": "flex",
+          "flexDirection": "column",
+          "alignItems": "stretch",
+          "justifyContent": "flex-start",
+          "flexWrap": "nowrap",
+          "width": "100%",
+          "margin": {
+            "top": "0",
+            "right": "0",
+            "bottom": "0",
+            "left": "0",
+            "unit": "px"
+          },
+          "padding": {
+            "top": "96",
+            "right": "20",
+            "bottom": "96",
+            "left": "20",
+            "unit": "px"
+          },
+          "gap": "24",
+          "gapUnit": "px",
+          "backgroundColor": "#1e3d2b"
+        }
+      }
+    },
+    {
+      "type": "Spacer",
+      "props": {
+        "id": "Spacer-1",
+        "height": "32px",
+        "customClass": ""
+      }
+    },
+    {
+      "type": "Section",
+      "props": {
+        "id": "Section-features",
+        "settings": {
+          "tag": "section",
+          "display": "flex",
+          "flexDirection": "column",
+          "alignItems": "stretch",
+          "justifyContent": "flex-start",
+          "flexWrap": "nowrap",
+          "width": "100%",
+          "margin": {
+            "top": "0",
+            "right": "0",
+            "bottom": "0",
+            "left": "0",
+            "unit": "px"
+          },
+          "padding": {
+            "top": "72",
+            "right": "20",
+            "bottom": "72",
+            "left": "20",
+            "unit": "px"
+          },
+          "gap": "24",
+          "gapUnit": "px",
+          "backgroundColor": ""
+        }
+      }
+    },
+    {
+      "type": "Divider",
+      "props": {
+        "id": "Divider-1",
+        "style": "dashed",
+        "color": "#c9b37e",
+        "thickness": "2px",
+        "width": "60%",
+        "align": "center",
+        "spacing": "32px",
+        "customClass": ""
+      }
+    },
+    {
+      "type": "Section",
+      "props": {
+        "id": "Section-media",
+        "settings": {
+          "tag": "section",
+          "display": "flex",
+          "flexDirection": "column",
+          "alignItems": "stretch",
+          "justifyContent": "flex-start",
+          "flexWrap": "nowrap",
+          "width": "100%",
+          "margin": {
+            "top": "0",
+            "right": "0",
+            "bottom": "0",
+            "left": "0",
+            "unit": "px"
+          },
+          "padding": {
+            "top": "72",
+            "right": "20",
+            "bottom": "72",
+            "left": "20",
+            "unit": "px"
+          },
+          "gap": "24",
+          "gapUnit": "px",
+          "backgroundColor": "#f7f5ee"
+        }
+      }
+    },
+    {
+      "type": "Section",
+      "props": {
+        "id": "Section-learn",
+        "settings": {
+          "tag": "section",
+          "display": "flex",
+          "flexDirection": "column",
+          "alignItems": "stretch",
+          "justifyContent": "flex-start",
+          "flexWrap": "nowrap",
+          "width": "100%",
+          "margin": {
+            "top": "0",
+            "right": "0",
+            "bottom": "0",
+            "left": "0",
+            "unit": "px"
+          },
+          "padding": {
+            "top": "72",
+            "right": "20",
+            "bottom": "72",
+            "left": "20",
+            "unit": "px"
+          },
+          "gap": "24",
+          "gapUnit": "px",
+          "backgroundColor": ""
+        }
+      }
+    },
+    {
+      "type": "Section",
+      "props": {
+        "id": "Section-journal",
+        "settings": {
+          "tag": "section",
+          "display": "flex",
+          "flexDirection": "column",
+          "alignItems": "stretch",
+          "justifyContent": "flex-start",
+          "flexWrap": "nowrap",
+          "width": "100%",
+          "margin": {
+            "top": "0",
+            "right": "0",
+            "bottom": "0",
+            "left": "0",
+            "unit": "px"
+          },
+          "padding": {
+            "top": "72",
+            "right": "20",
+            "bottom": "72",
+            "left": "20",
+            "unit": "px"
+          },
+          "gap": "24",
+          "gapUnit": "px",
+          "backgroundColor": "#f7f5ee"
+        }
+      }
+    },
+    {
+      "type": "Section",
+      "props": {
+        "id": "Section-contact",
+        "settings": {
+          "tag": "section",
+          "display": "flex",
+          "flexDirection": "column",
+          "alignItems": "stretch",
+          "justifyContent": "flex-start",
+          "flexWrap": "nowrap",
+          "width": "100%",
+          "margin": {
+            "top": "0",
+            "right": "0",
+            "bottom": "0",
+            "left": "0",
+            "unit": "px"
+          },
+          "padding": {
+            "top": "72",
+            "right": "20",
+            "bottom": "72",
+            "left": "20",
+            "unit": "px"
+          },
+          "gap": "24",
+          "gapUnit": "px",
+          "backgroundColor": ""
+        }
+      }
+    }
+  ],
+  "zones": {
+    "Section-hero:default": [
+      {
+        "type": "Container",
+        "props": {
+          "id": "Container-hero",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "100%",
+            "margin": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "20",
+              "bottom": "0",
+              "left": "20",
+              "unit": "px"
+            },
+            "gap": "24",
+            "gapUnit": "px",
+            "maxWidth": "1180px"
+          }
+        }
+      }
+    ],
+    "Container-hero:default": [
+      {
+        "type": "DynamicField",
+        "props": {
+          "id": "DynamicField-1",
+          "source": "entry.title",
+          "fieldKey": "",
+          "tag": "p",
+          "fallback": "Darjeeling Tea Knowledge Hub"
+        }
+      },
+      {
+        "type": "Icon",
+        "props": {
+          "id": "Icon-hero",
+          "settings": {
+            "icon": "leaf",
+            "size": "36px",
+            "color": "#c9b37e",
+            "strokeWidth": 2,
+            "align": "left",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "8",
+              "left": "0",
+              "unit": "px"
+            }
+          }
+        }
+      },
+      {
+        "type": "Heading",
+        "props": {
+          "id": "Heading-hero",
+          "settings": {
+            "text": "The Champagne of Teas, straight from the Himalayan foothills",
+            "tag": "h1",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "700",
+            "lineHeight": "1.2",
+            "textAlign": "left",
+            "separator": "none",
+            "separatorColor": "",
+            "separatorWidth": "48px"
+          }
+        }
+      },
+      {
+        "type": "Text",
+        "props": {
+          "id": "Text-hero",
+          "settings": {
+            "text": "Explore the estates, flushes and brewing rituals that make Darjeeling tea unlike any other, curated by growers and tasters.",
+            "tag": "p",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "400",
+            "lineHeight": "1.65",
+            "textAlign": "left"
+          }
+        }
+      },
+      {
+        "type": "Block",
+        "props": {
+          "id": "Block-hero-cta",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "wrap",
+            "width": "100%",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "gap": "12",
+            "gapUnit": "px"
+          }
+        }
+      }
+    ],
+    "Block-hero-cta:default": [
+      {
+        "type": "Button",
+        "props": {
+          "id": "Button-1",
+          "text": "Explore the estates",
+          "link": "/tea-estates/",
+          "linkTarget": "_self",
+          "style": "primary",
+          "size": "lg",
+          "align": "left",
+          "icon": "arrow-right",
+          "iconPosition": "right",
+          "backgroundColor": "",
+          "textColor": "",
+          "borderRadius": "",
+          "customClass": ""
+        }
+      },
+      {
+        "type": "Button",
+        "props": {
+          "id": "Button-2",
+          "text": "Brewing guide",
+          "link": "/brewing-guide/",
+          "linkTarget": "_self",
+          "style": "outline",
+          "size": "lg",
+          "align": "left",
+          "icon": "",
+          "iconPosition": "right",
+          "backgroundColor": "",
+          "textColor": "",
+          "borderRadius": "",
+          "customClass": ""
+        }
+      }
+    ],
+    "Section-features:default": [
+      {
+        "type": "Container",
+        "props": {
+          "id": "Container-features",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "100%",
+            "margin": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "20",
+              "bottom": "0",
+              "left": "20",
+              "unit": "px"
+            },
+            "gap": "24",
+            "gapUnit": "px",
+            "maxWidth": "1180px"
+          }
+        }
+      }
+    ],
+    "Container-features:default": [
+      {
+        "type": "Heading",
+        "props": {
+          "id": "Heading-features",
+          "settings": {
+            "text": "Why Darjeeling is different",
+            "tag": "h2",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "700",
+            "lineHeight": "1.2",
+            "textAlign": "left",
+            "separator": "line",
+            "separatorColor": "#c9b37e",
+            "separatorWidth": "48px"
+          }
+        }
+      },
+      {
+        "type": "Block",
+        "props": {
+          "id": "Block-features-row",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "wrap",
+            "width": "100%",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "gap": "24",
+            "gapUnit": "px"
+          }
+        }
+      }
+    ],
+    "Block-features-row:default": [
+      {
+        "type": "Block",
+        "props": {
+          "id": "Block-f1",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "30%",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "gap": "16",
+            "gapUnit": "px"
+          }
+        }
+      },
+      {
+        "type": "Block",
+        "props": {
+          "id": "Block-f2",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "30%",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "gap": "16",
+            "gapUnit": "px"
+          }
+        }
+      },
+      {
+        "type": "Block",
+        "props": {
+          "id": "Block-f3",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "30%",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "gap": "16",
+            "gapUnit": "px"
+          }
+        }
+      }
+    ],
+    "Block-f1:default": [
+      {
+        "type": "Icon",
+        "props": {
+          "id": "Icon-f1",
+          "settings": {
+            "icon": "mountain",
+            "size": "36px",
+            "color": "#2f6b45",
+            "strokeWidth": 2,
+            "align": "left",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "8",
+              "left": "0",
+              "unit": "px"
+            }
+          }
+        }
+      },
+      {
+        "type": "Heading",
+        "props": {
+          "id": "Heading-f1",
+          "settings": {
+            "text": "High-altitude gardens",
+            "tag": "h3",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "700",
+            "lineHeight": "1.2",
+            "textAlign": "left",
+            "separator": "none",
+            "separatorColor": "",
+            "separatorWidth": "48px"
+          }
+        }
+      },
+      {
+        "type": "Text",
+        "props": {
+          "id": "Text-f1",
+          "settings": {
+            "text": "Bushes grow at 600 to 2,000 m, where cool mists slow growth and concentrate flavour.",
+            "tag": "p",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "400",
+            "lineHeight": "1.65",
+            "textAlign": "left"
+          }
+        }
+      }
+    ],
+    "Block-f2:default": [
+      {
+        "type": "Icon",
+        "props": {
+          "id": "Icon-f2",
+          "settings": {
+            "icon": "calendar",
+            "size": "36px",
+            "color": "#2f6b45",
+            "strokeWidth": 2,
+            "align": "left",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "8",
+              "left": "0",
+              "unit": "px"
+            }
+          }
+        }
+      },
+      {
+        "type": "Heading",
+        "props": {
+          "id": "Heading-f2",
+          "settings": {
+            "text": "Four distinct flushes",
+            "tag": "h3",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "700",
+            "lineHeight": "1.2",
+            "textAlign": "left",
+            "separator": "none",
+            "separatorColor": "",
+            "separatorWidth": "48px"
+          }
+        }
+      },
+      {
+        "type": "Text",
+        "props": {
+          "id": "Text-f2",
+          "settings": {
+            "text": "Spring, summer, monsoon and autumn harvests each produce a recognisably different cup.",
+            "tag": "p",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "400",
+            "lineHeight": "1.65",
+            "textAlign": "left"
+          }
+        }
+      }
+    ],
+    "Block-f3:default": [
+      {
+        "type": "Icon",
+        "props": {
+          "id": "Icon-f3",
+          "settings": {
+            "icon": "award",
+            "size": "36px",
+            "color": "#2f6b45",
+            "strokeWidth": 2,
+            "align": "left",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "8",
+              "left": "0",
+              "unit": "px"
+            }
+          }
+        }
+      },
+      {
+        "type": "Heading",
+        "props": {
+          "id": "Heading-f3",
+          "settings": {
+            "text": "Protected origin",
+            "tag": "h3",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "700",
+            "lineHeight": "1.2",
+            "textAlign": "left",
+            "separator": "none",
+            "separatorColor": "",
+            "separatorWidth": "48px"
+          }
+        }
+      },
+      {
+        "type": "Text",
+        "props": {
+          "id": "Text-f3",
+          "settings": {
+            "text": "Only tea from registered Darjeeling estates can legally carry the Darjeeling name and logo.",
+            "tag": "p",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "400",
+            "lineHeight": "1.65",
+            "textAlign": "left"
+          }
+        }
+      }
+    ],
+    "Section-media:default": [
+      {
+        "type": "Container",
+        "props": {
+          "id": "Container-media",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "wrap",
+            "width": "100%",
+            "margin": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "20",
+              "bottom": "0",
+              "left": "20",
+              "unit": "px"
+            },
+            "gap": "32",
+            "gapUnit": "px",
+            "maxWidth": "1180px"
+          }
+        }
+      }
+    ],
+    "Container-media:default": [
+      {
+        "type": "Block",
+        "props": {
+          "id": "Block-media-img",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "48%",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "gap": "16",
+            "gapUnit": "px"
+          }
+        }
+      },
+      {
+        "type": "Block",
+        "props": {
+          "id": "Block-media-video",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "48%",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "gap": "16",
+            "gapUnit": "px"
+          }
+        }
+      }
+    ],
+    "Block-media-img:default": [
+      {
+        "type": "ImageBlock",
+        "props": {
+          "id": "ImageBlock-1",
+          "src": "/media/01M8H6N1E3R6J5M8XGPVQNK85C.jpg",
+          "settings": {
+            "tag": "figure",
+            "alt": "Tea leaves from a Darjeeling garden",
+            "captionType": "custom",
+            "caption": "Hand-plucked leaves from a Darjeeling garden",
+            "loading": "lazy",
+            "stretch": false,
+            "linkType": "none",
+            "linkUrl": "",
+            "linkTarget": "_self",
+            "aspectRatio": "4/3",
+            "objectFit": "cover",
+            "objectPosition": "center center",
+            "width": "",
+            "maxWidth": "100%",
+            "height": "",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "16",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "borderStyle": "none",
+            "borderRadius": "12px",
+            "boxShadow": "none",
+            "opacity": "",
+            "cssFilter": "",
+            "customClass": ""
+          }
+        }
+      }
+    ],
+    "Block-media-video:default": [
+      {
+        "type": "Heading",
+        "props": {
+          "id": "Heading-video",
+          "settings": {
+            "text": "From garden to cup",
+            "tag": "h3",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "700",
+            "lineHeight": "1.2",
+            "textAlign": "left",
+            "separator": "none",
+            "separatorColor": "",
+            "separatorWidth": "48px"
+          }
+        }
+      },
+      {
+        "type": "Video",
+        "props": {
+          "id": "Video-1",
+          "sourceType": "file",
+          "url": "https://www.w3schools.com/html/mov_bbb.mp4",
+          "aspectRatio": "16/9",
+          "poster": "/media/01M8H6N1E3R6J5M8XGPVQNK85C.jpg",
+          "controls": "yes",
+          "autoplay": "no",
+          "muted": "no",
+          "loop": "no",
+          "customClass": ""
+        }
+      }
+    ],
+    "Section-learn:default": [
+      {
+        "type": "Container",
+        "props": {
+          "id": "Container-learn",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "100%",
+            "margin": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "20",
+              "bottom": "0",
+              "left": "20",
+              "unit": "px"
+            },
+            "gap": "24",
+            "gapUnit": "px",
+            "maxWidth": "1180px"
+          }
+        }
+      }
+    ],
+    "Container-learn:default": [
+      {
+        "type": "Heading",
+        "props": {
+          "id": "Heading-learn",
+          "settings": {
+            "text": "Understand the flushes",
+            "tag": "h2",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "700",
+            "lineHeight": "1.2",
+            "textAlign": "left",
+            "separator": "none",
+            "separatorColor": "",
+            "separatorWidth": "48px"
+          }
+        }
+      },
+      {
+        "type": "Tabs",
+        "props": {
+          "id": "Tabs-1",
+          "orientation": "horizontal",
+          "defaultTab": 0,
+          "customClass": "",
+          "items": [
+            {
+              "title": "First Flush",
+              "content": "Picked March to April. Light, floral and brisk with a pale golden liquor."
+            },
+            {
+              "title": "Second Flush",
+              "content": "Picked May to June. Fuller body and the famous muscatel character."
+            },
+            {
+              "title": "Autumnal",
+              "content": "Picked October to November. Mellow, woody and coppery in the cup."
+            }
+          ]
+        }
+      },
+      {
+        "type": "RichText",
+        "props": {
+          "id": "RichText-1",
+          "settings": {
+            "text": "<p>Not sure where to start? Our <a href=\"/brewing-guide/\">brewing guide</a> covers:</p><ul><li><strong>Water temperature</strong> for each flush</li><li>Steeping times that avoid bitterness</li><li>How to store loose leaf</li></ul>",
+            "tag": "div",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "16",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "400",
+            "lineHeight": "1.65",
+            "textAlign": "left"
+          }
+        }
+      },
+      {
+        "type": "Heading",
+        "props": {
+          "id": "Heading-faq",
+          "settings": {
+            "text": "Frequently asked questions",
+            "tag": "h2",
+            "margin": {
+              "top": "0",
+              "right": "0",
+              "bottom": "12",
+              "left": "0",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "0",
+              "bottom": "0",
+              "left": "0",
+              "unit": "px"
+            },
+            "fontWeight": "700",
+            "lineHeight": "1.2",
+            "textAlign": "left",
+            "separator": "none",
+            "separatorColor": "",
+            "separatorWidth": "48px"
+          }
+        }
+      },
+      {
+        "type": "Accordion",
+        "props": {
+          "id": "Accordion-1",
+          "firstOpen": "yes",
+          "allowMultiple": "no",
+          "customClass": "",
+          "items": [
+            {
+              "title": "Does Darjeeling tea contain caffeine?",
+              "content": "Yes, typically a little less than a strong black tea, depending on the flush and brew."
+            },
+            {
+              "title": "Should I add milk?",
+              "content": "First flush is best without milk. Second and autumnal flushes can take a splash."
+            },
+            {
+              "title": "How long does loose leaf keep?",
+              "content": "Up to a year in an airtight, opaque container away from heat and strong smells."
+            }
+          ]
+        }
+      }
+    ],
+    "Section-journal:default": [
+      {
+        "type": "Container",
+        "props": {
+          "id": "Container-journal",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "100%",
+            "margin": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "20",
+              "bottom": "0",
+              "left": "20",
+              "unit": "px"
+            },
+            "gap": "24",
+            "gapUnit": "px",
+            "maxWidth": "1180px"
+          }
+        }
+      }
+    ],
+    "Container-journal:default": [
+      {
+        "type": "CollectionLoop",
+        "props": {
+          "id": "CollectionLoop-1",
+          "collection": "posts",
+          "heading": "Latest from the journal",
+          "limit": 3,
+          "columns": "3",
+          "sort": "-published_at",
+          "filterFields": "",
+          "displayFields": "",
+          "enableSearch": false,
+          "emptyText": "No journal posts yet."
+        }
+      },
+      {
+        "type": "CustomHtml",
+        "props": {
+          "id": "CustomHtml-1",
+          "label": "Quote card",
+          "html": "<blockquote class=\"tea-quote\"><p>A good Darjeeling deserves the attention you would give a fine wine.</p><cite>Estate taster</cite></blockquote>",
+          "css": ".tea-quote{margin:24px 0;padding:24px 28px;border-left:4px solid #c9b37e;background:#fff;border-radius:8px}.tea-quote p{font-size:1.15rem;font-style:italic;margin:0 0 8px}.tea-quote cite{color:#5b6b5e}",
+          "js": ""
+        }
+      }
+    ],
+    "Section-contact:default": [
+      {
+        "type": "Container",
+        "props": {
+          "id": "Container-contact",
+          "settings": {
+            "tag": "div",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "justifyContent": "flex-start",
+            "flexWrap": "nowrap",
+            "width": "100%",
+            "margin": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto",
+              "unit": "px"
+            },
+            "padding": {
+              "top": "0",
+              "right": "20",
+              "bottom": "0",
+              "left": "20",
+              "unit": "px"
+            },
+            "gap": "24",
+            "gapUnit": "px",
+            "maxWidth": "1180px"
+          }
+        }
+      }
+    ],
+    "Container-contact:default": [
+      {
+        "type": "NavMenu",
+        "props": {
+          "id": "NavMenu-1",
+          "menuHandle": "main",
+          "orientation": "horizontal",
+          "align": "center",
+          "gap": "24px",
+          "textColor": "",
+          "customClass": ""
+        }
+      },
+      {
+        "type": "ContactForm",
+        "props": {
+          "id": "ContactForm-1",
+          "formHandle": "contact-us",
+          "heading": "Ask a tea expert",
+          "subheading": "Questions about an estate or a flush? We reply within one business day."
+        }
+      }
+    ]
+  }
+}
