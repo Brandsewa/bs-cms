@@ -228,6 +228,13 @@ final class RoleMatrixHttpIntegrationTest extends TestCase
             }
         };
 
+        $contactForm = new \BsCms\Plugins\ContactFormPlugin($this->connection);
+        $pluginManager = new \BsCms\Plugins\PluginManager($this->connection, $contactForm);
+        $pluginManager->install(\BsCms\Plugins\ContactFormPlugin::HANDLE);
+        $pluginManager->toggle(\BsCms\Plugins\ContactFormPlugin::HANDLE, true);
+        $formsCtrl = new \BsCms\Http\Controllers\FormsController($contactForm, $pluginManager, $authorizer);
+        $formSubsCtrl = new \BsCms\Http\Controllers\FormSubmissionsController($contactForm, $pluginManager, $authorizer);
+
         $routes = new RouteCollection();
         ApiRoutes::register(
             $routes,
@@ -244,7 +251,9 @@ final class RoleMatrixHttpIntegrationTest extends TestCase
             publicEntries: $pubCtrl,
             taxonomies: $taxCtrl,
             mediaFolders: $folderCtrl,
-            media: $mediaCtrl
+            media: $mediaCtrl,
+            forms: $formsCtrl,
+            formSubmissions: $formSubsCtrl
         );
         $router = new Router($routes);
 
@@ -455,6 +464,27 @@ final class RoleMatrixHttpIntegrationTest extends TestCase
 
             $create = $this->request('POST', '/api/v1/collections', ['handle' => 'evil_' . $role, 'name' => 'Evil'], $this->roleTokens[$role]);
             $this->assertSame(403, $create->getStatusCode(), "Role '{$role}' must not create collections.");
+        }
+    }
+
+    /**
+     * Contact-form submissions contain visitors' personal data: only editor level and above
+     * (or plugin managers) may read them; viewers, authors, contributors and AI actors may not.
+     */
+    public function testFormSubmissionsRoleMatrix(): void
+    {
+        foreach (['owner', 'admin', 'developer', 'editor'] as $role) {
+            $forms = $this->request('GET', '/api/v1/plugins/contact-form/forms', null, $this->roleTokens[$role]);
+            $this->assertSame(200, $forms->getStatusCode(), "Role '{$role}' must list forms: " . (string) $forms->getBody());
+            $subs = $this->request('GET', '/api/v1/plugins/contact-form/submissions', null, $this->roleTokens[$role]);
+            $this->assertSame(200, $subs->getStatusCode(), "Role '{$role}' must list submissions: " . (string) $subs->getBody());
+        }
+
+        foreach (['viewer', 'author', 'contributor', 'ai_draft', 'ai_publisher'] as $role) {
+            $subs = $this->request('GET', '/api/v1/plugins/contact-form/submissions', null, $this->roleTokens[$role]);
+            $this->assertSame(403, $subs->getStatusCode(), "Role '{$role}' must not read form submissions.");
+            $forms = $this->request('GET', '/api/v1/plugins/contact-form/forms', null, $this->roleTokens[$role]);
+            $this->assertSame(403, $forms->getStatusCode(), "Role '{$role}' must not manage forms.");
         }
     }
 

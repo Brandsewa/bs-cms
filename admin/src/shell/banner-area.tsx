@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Banner, BannerArea, Button } from '@bs/ui';
+import { useSession } from '../auth/session-context';
 
 export interface GlobalBannerItem {
   id: string;
@@ -39,15 +40,23 @@ interface FrontendStatusResponse {
 
 export function ShellBannerArea({ banners: controlledBanners, onDismiss }: ShellBannerAreaProps) {
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set());
+  const { session, hasPermission } = useSession();
+
+  // Only ask for statuses this user may see; otherwise every page load logs 403s.
+  // AI status: admins/owners only (AiController). Frontend status: dashboard or settings readers.
+  const roleHandles = session?.roleHandles ?? [];
+  const isAdmin = roleHandles.includes('owner') || roleHandles.includes('admin');
+  const canSeeAiStatus = isAdmin;
+  const canSeeFrontendStatus = isAdmin || hasPermission('settings', 'read') || hasPermission('dashboard', 'read');
 
   // Cached status fetch (1 minute fresh) to eliminate redundant requests across page navigations
   const { data: internalBanners = [] } = useQuery<GlobalBannerItem[]>({
-    queryKey: ['shell-banner-status'],
+    queryKey: ['shell-banner-status', canSeeAiStatus, canSeeFrontendStatus],
     queryFn: async () => {
       const items: GlobalBannerItem[] = [];
 
       // 1. Fetch AI status from GET /api/v1/ai/status
-      try {
+      if (canSeeAiStatus) try {
         const aiRes = await fetch('/api/v1/ai/status', {
           headers: { Accept: 'application/json' },
         });
@@ -83,7 +92,7 @@ export function ShellBannerArea({ banners: controlledBanners, onDismiss }: Shell
       }
 
       // 2. Fetch frontend deployment status from GET /api/v1/frontend/status
-      try {
+      if (canSeeFrontendStatus) try {
         const feRes = await fetch('/api/v1/frontend/status', {
           headers: { Accept: 'application/json' },
         });

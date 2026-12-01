@@ -247,6 +247,7 @@ export function MediaLibraryRoute() {
               Folders
             </span>
             <Button
+              aria-label="Refresh folders"
               size="sm"
               variant="ghost"
               onClick={loadFolders}

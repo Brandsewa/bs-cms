@@ -10,6 +10,14 @@
  *   percent-encoded dots/slashes in the path portion (%2e%2e, %2f), and directory traversal attempts.
  * - Default fallback is `/admin`.
  */
+/**
+ * The dashboard's canonical URL is `/admin/`; navigating to bare `/admin` costs a 301 in production
+ * and 404s on the Vite dev server. Use this when navigating, not for validation.
+ */
+export function toNavigableReturnTo(returnTo: string): string {
+  return returnTo === '/admin' ? '/admin/' : returnTo.startsWith('/admin?') ? `/admin/${returnTo.slice(6)}` : returnTo;
+}
+
 export function sanitizeReturnTo(
   returnTo: string | null | undefined,
   baseOrigin?: string

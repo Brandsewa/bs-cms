@@ -30,6 +30,17 @@ final class BrandingTokensTest extends TestCase
         $this->assertStringContainsString('#654321', $css);
     }
 
+    public function testRobotsSitemapLinesBecomeAbsoluteWithoutTouchingOtherLines(): void
+    {
+        $robots = "User-agent: *\nAllow: /\n\nSitemap: /sitemap.xml\nSitemap: https://cdn.example.com/s.xml\n";
+        $out = \BsCms\Site\SiteRendererController::absolutizeSitemapLines($robots, 'https://example.com/');
+
+        $this->assertSame(
+            "User-agent: *\nAllow: /\n\nSitemap: https://example.com/sitemap.xml\nSitemap: https://cdn.example.com/s.xml\n",
+            $out
+        );
+    }
+
     /**
      * Every key the admin Branding screen can save must be defined in the built-in
      * `branding` singleton, otherwise saves are rejected with "Unknown field" (422).

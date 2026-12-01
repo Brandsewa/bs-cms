@@ -21,7 +21,8 @@ RELEASE_ZIP="${REPO_ROOT}/build/${ZIP_NAME}"
 
 echo "Building BS CMS release ${VERSION}..."
 
-rm -rf "${REPO_ROOT}/build"
+# Clean only this build's staging area and this version's outputs; other releases in build/ are kept.
+rm -rf "${BUILD_DIR}" "${RELEASE_ZIP}" "${REPO_ROOT}/build/bs-cms-${VERSION}-shared.zip"
 mkdir -p "${BUILD_DIR}/core/public"
 mkdir -p "${BUILD_DIR}/core/storage/cache"
 mkdir -p "${BUILD_DIR}/core/storage/logs"

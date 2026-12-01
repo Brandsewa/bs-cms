@@ -32,6 +32,7 @@ final class SiteRendererController
         private readonly \BsCms\Publishing\PreviewTokenService $previewTokens,
         private readonly \BsCms\Content\EntryRepository $entries,
         private readonly ?CollectionRegistry $collections = null,
+        private readonly ?\BsCms\CrawlerPolicy\CrawlerPolicyService $crawlerPolicy = null,
     ) {
     }
 
@@ -114,6 +115,40 @@ final class SiteRendererController
 
             return ['status' => 404, 'body' => $this->notFoundHtml($request, '/')];
         });
+    }
+
+    /**
+     * Route: GET /robots.txt — serves the active crawler policy from the dashboard
+     * (previously generated and stored but never served, so /robots.txt was a 404).
+     */
+    public function robots(ServerRequestInterface $request): ResponseInterface
+    {
+        $robots = '';
+        try {
+            $robots = (string) ($this->crawlerPolicy?->getActiveVersion()['robots_txt'] ?? '');
+        } catch (\Throwable) {
+            // Fall through to the safe default below.
+        }
+        if (trim($robots) === '') {
+            $robots = "User-agent: *\nAllow: /\nDisallow: /preview/\n\nSitemap: /sitemap.xml\n";
+        }
+
+        return $this->respond([
+            'status' => 200,
+            'body' => self::absolutizeSitemapLines($robots, $this->siteBaseUrl()),
+            'content_type' => 'text/plain; charset=UTF-8',
+        ], '/robots.txt', true);
+    }
+
+    /** robots.txt requires absolute Sitemap URLs; policies may store a site-relative path. */
+    public static function absolutizeSitemapLines(string $robots, string $baseUrl): string
+    {
+        $base = rtrim($baseUrl, '/');
+        return (string) preg_replace_callback(
+            '/^(Sitemap:[ \t]*)(\/\S*)[ \t]*$/mi',
+            static fn (array $m): string => $m[1] . $base . $m[2],
+            $robots
+        );
     }
 
     /** Route: GET /sitemap.xml */

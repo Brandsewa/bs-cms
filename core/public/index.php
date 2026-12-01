@@ -265,6 +265,7 @@ $routes->get('/', [$siteRenderer, 'home']);
 $routes->get('/preview', [$siteRenderer, 'preview']);
 $routes->get('/preview/', [$siteRenderer, 'preview']);
 $routes->get('/sitemap.xml', [$siteRenderer, 'sitemap']);
+$routes->get('/robots.txt', [$siteRenderer, 'robots']);
 $routes->get('/rss.xml', [$siteRenderer, 'rss']);
 $routes->get('/blog', [$siteRenderer, 'blogArchive']);
 $routes->get('/blog/{slug}', [$siteRenderer, 'blogPost']);

@@ -641,6 +641,7 @@ function MenuTreeItem({
 
           <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
             <Button
+              aria-label={`Edit ${item.label}`}
               size="sm"
               variant="outline"
               onClick={() => onEdit(item)}
@@ -649,6 +650,7 @@ function MenuTreeItem({
               <Edit2 className="h-3 w-3" />
             </Button>
             <Button
+              aria-label={`Delete ${item.label}`}
               size="sm"
               variant="ghost"
               onClick={() => onDelete(item.id)}

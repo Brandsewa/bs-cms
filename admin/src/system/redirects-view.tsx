@@ -492,6 +492,7 @@ export const RedirectsView: FC = () => {
             Edit
           </Button>
           <Button
+            aria-label={`Delete redirect ${row.from_path}`}
             variant="ghost"
             size="sm"
             className="text-destructive hover:bg-destructive/10"

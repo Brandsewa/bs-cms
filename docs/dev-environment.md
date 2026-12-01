@@ -149,7 +149,10 @@ Ensure a local simulation instance is running (default port 8081 / HTTPS 8481):
 ```powershell
 .\dev\sim.ps1 up dev 8081 mariadb11
 ```
-Build a release zip and deploy it once so core database tables and seed users exist:
+Build a release zip and deploy it once so core database tables and seed users exist.
+> **Windows:** in PowerShell, `bash` may resolve to WSL's bash, which silently produces no zip. Run the
+> build from Git Bash, or call it explicitly: `& "C:\Program Files\Gitinash.exe" tools/build-release 0.1.0`.
+> The sim HTTP suite (`sim.ps1 test`) mutates site settings, so `reset` the instance before re-running it.
 ```powershell
 bash tools/build-release 0.1.0
 .\dev\sim.ps1 deploy dev build\bs-cms-0.1.0.zip
