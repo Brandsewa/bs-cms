@@ -24,6 +24,10 @@ test('boots the app from a deep link with no failed asset requests', async ({ pa
   // The app must boot; an unknown path renders the router's not-found view
   // (the real NotFound state component arrives with the M2 layout work).
   await expect(page.locator('#root > *').first()).toBeVisible({ timeout: 15_000 });
+  // The unauthenticated app may still redirect to /admin/login (a full navigation); wait for the
+  // page to settle so the DOM inspection below doesn't race it ("Execution context was destroyed").
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('#root > *').first()).toBeVisible({ timeout: 15_000 });
 
   // The built index.html must reference base-absolute assets.
   const sources = await page.evaluate(() =>
