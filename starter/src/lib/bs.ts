@@ -264,6 +264,7 @@ export interface BrandingTokens {
   color_background?: string;
   color_surface?: string;
   color_text?: string;
+  color_body_text?: string;
   color_heading?: string;
   site_width?: string;
   font_heading?: string;

@@ -423,6 +423,42 @@ final class RoleMatrixHttpIntegrationTest extends TestCase
     }
 
     /**
+     * Collection definitions are needed to render the entry editor, so every content role
+     * must be able to read them (regression: authors/contributors/editors were locked out of
+     * the editor because definitions required `schema` read). Schema *changes* stay restricted.
+     */
+    public function testCollectionDefinitionsReadableByContentRoles(): void
+    {
+        $this->request('POST', '/api/v1/collections', [
+            'handle' => 'articles',
+            'name' => 'Articles',
+            'fields' => [['handle' => 'body', 'name' => 'Body', 'type' => 'text']],
+        ], $this->roleTokens['owner']);
+        $this->assertNotFalse(
+            $this->connection->execute("SELECT 1 FROM `{$this->connection->prefixTable('collections')}` WHERE `handle` = 'articles'")->fetchColumn(),
+            'Fixture collection must exist.'
+        );
+
+        foreach (['owner', 'admin', 'developer', 'editor', 'author', 'contributor', 'viewer', 'ai_draft', 'ai_publisher'] as $role) {
+            $show = $this->request('GET', '/api/v1/collections/articles', null, $this->roleTokens[$role]);
+            $this->assertSame(200, $show->getStatusCode(), "Role '{$role}' must read the 'articles' definition: " . (string) $show->getBody());
+
+            $list = $this->request('GET', '/api/v1/collections', null, $this->roleTokens[$role]);
+            $this->assertSame(200, $list->getStatusCode(), "Role '{$role}' must list collections: " . (string) $list->getBody());
+            $handles = array_column((array) json_decode((string) $list->getBody(), true), 'handle');
+            $this->assertContains('articles', $handles, "Role '{$role}' must see 'articles' in the collection list.");
+        }
+
+        foreach (['editor', 'author', 'contributor', 'viewer'] as $role) {
+            $changes = $this->request('GET', '/api/v1/schema/changes', null, $this->roleTokens[$role]);
+            $this->assertContains($changes->getStatusCode(), [403, 404], "Role '{$role}' must not read schema change history.");
+
+            $create = $this->request('POST', '/api/v1/collections', ['handle' => 'evil_' . $role, 'name' => 'Evil'], $this->roleTokens[$role]);
+            $this->assertSame(403, $create->getStatusCode(), "Role '{$role}' must not create collections.");
+        }
+    }
+
+    /**
      * Media Folders:
      * Owners, Admins, Developers, and Editors can create media folders.
      * Viewers cannot (403).

@@ -14,8 +14,14 @@ $dbPass = $argv[7] ?? 'bs_password';
 
 echo "=== Automating BS CMS Web Installation against {$url} (site_url: {$siteUrl}) ===\n";
 
+// The installer binds its CSRF token to a `bs_install_csrf` cookie, so keep a cookie jar across requests.
+$cookieJar = tempnam(sys_get_temp_dir(), 'bs_install_cookies_');
+
 function request(string $method, string $targetUrl, array $data = []): array {
+    global $cookieJar;
     $ch = curl_init();
+    curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieJar);
+    curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieJar);
     curl_setopt($ch, CURLOPT_URL, $targetUrl);
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
