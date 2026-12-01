@@ -142,7 +142,10 @@ jobs:
           # Rsync changed files with strict excludes protecting CMS core files from deletion:
           # Note: -c (--checksum) skips files based on 128-bit checksum instead of mtime/size,
           # ensuring clean zero-delta transfer for files with identical contents across fresh checkouts.
+          # --chmod: -a preserves the runner's modes, which left deployed files world-writable (666)
+          # on the shared host. Directories 755 / files 644 is all a static site needs.
           rsync -avzc --delete \
+            --chmod=D755,F644 \
             --exclude='/index.php' \
             --exclude='/core/' \
             --exclude='/media/' \
