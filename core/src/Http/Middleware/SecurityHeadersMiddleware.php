@@ -21,7 +21,7 @@ final class SecurityHeadersMiddleware implements MiddlewareInterface
         'X-Frame-Options' => 'DENY',
         'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
         'X-Robots-Tag' => 'noindex, nofollow',
-        'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; media-src 'self' https:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
         'Cache-Control' => 'no-store',
     ];
 

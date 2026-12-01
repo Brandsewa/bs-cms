@@ -162,7 +162,7 @@ final class PuckRenderer
 
             case 'Icon':
                 $s = is_array($props['settings'] ?? null) ? $props['settings'] : $props;
-                $iconName = strtolower((string) ($s['icon'] ?? 'star'));
+                $iconName = self::normalizeIconName((string) ($s['icon'] ?? 'star')) ?: 'star';
                 $size = isset($s['size']) ? (int) preg_replace('/[^0-9]/', '', (string) $s['size']) : 32;
                 if ($size <= 0) {
                     $size = 32;
@@ -342,7 +342,7 @@ final class PuckRenderer
                     ? "\n      <p class=\"bs-contact-form__subheading\">" . TiptapRenderer::escapeHtml($subRaw) . '</p>'
                     : '';
 
-                return "<section{$id} class=\"bs-contact-form\">\n    <div class=\"bs-contact-form__inner\">{$heading}{$sub}\n      <div class=\"bs-contact-form__placeholder\" data-bs-form=\"{$handleAttr}\">\n        <p class=\"bs-contact-form__placeholder-title\">Contact form</p>\n        <p class=\"bs-contact-form__placeholder-handle\">Embeds the published form &ldquo;{$handleAttr}&rdquo;</p>\n      </div>\n    </div>\n  </section>";
+                return "<section{$id} class=\"bs-contact-form\">\n    <div class=\"bs-contact-form__inner\">{$heading}{$sub}\n      <div class=\"bs-contact-form__placeholder\" data-bs-form=\"{$handleAttr}\" aria-live=\"polite\"></div>\n    </div>\n  </section>";
 
             case 'CollectionLoop':
                 $collection = trim((string) ($props['collection'] ?? 'posts'));
@@ -350,9 +350,10 @@ final class PuckRenderer
                     $collection = 'posts';
                 }
                 $limit = max(1, min(50, (int) ($props['limit'] ?? 12)));
-                $cols = in_array((string) ($props['columns'] ?? '3'), ['1', '2', '3', '4'], true)
-                    ? (string) $props['columns']
-                    : '3';
+                $cols = (string) ($props['columns'] ?? '3');
+                if (!in_array($cols, ['1', '2', '3', '4'], true)) {
+                    $cols = '3';
+                }
                 $sort = trim((string) ($props['sort'] ?? '-published_at'));
                 if ($sort === '') {
                     $sort = '-published_at';
@@ -420,15 +421,18 @@ final class PuckRenderer
                     ? htmlspecialchars($rawLink, ENT_QUOTES)
                     : '#';
                 $target = ($props['linkTarget'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
-                $btnStyle = in_array((string) ($props['style'] ?? 'primary'), ['primary', 'secondary', 'outline', 'ghost'], true)
-                    ? (string) $props['style']
-                    : 'primary';
-                $btnSize = in_array((string) ($props['size'] ?? 'md'), ['sm', 'md', 'lg'], true)
-                    ? (string) $props['size']
-                    : 'md';
-                $btnAlign = in_array((string) ($props['align'] ?? 'left'), ['left', 'center', 'right', 'full'], true)
-                    ? (string) $props['align']
-                    : 'left';
+                $btnStyle = (string) ($props['style'] ?? 'primary');
+                if (!in_array($btnStyle, ['primary', 'secondary', 'outline', 'ghost'], true)) {
+                    $btnStyle = 'primary';
+                }
+                $btnSize = (string) ($props['size'] ?? 'md');
+                if (!in_array($btnSize, ['sm', 'md', 'lg'], true)) {
+                    $btnSize = 'md';
+                }
+                $btnAlign = (string) ($props['align'] ?? 'left');
+                if (!in_array($btnAlign, ['left', 'center', 'right', 'full'], true)) {
+                    $btnAlign = 'left';
+                }
                 $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
 
                 $inlineStyles = [];
@@ -443,16 +447,28 @@ final class PuckRenderer
                 }
                 $styleAttr = !empty($inlineStyles) ? ' style="' . implode(';', $inlineStyles) . '"' : '';
 
-                return "<div{$id} class=\"bs-button-wrap bs-button-wrap--{$btnAlign}{$customClass}\"><a href=\"{$safeLink}\"{$target} class=\"bs-button bs-button--{$btnStyle} bs-button--{$btnSize}\"{$styleAttr}><span>" . TiptapRenderer::escapeHtml($text !== '' ? $text : 'Click here') . '</span></a></div>';
+                // Optional Lucide icon, same size/position rules as the editor's Button component.
+                $btnIconName = self::normalizeIconName((string) ($props['icon'] ?? ''));
+                $btnIcon = '';
+                if ($btnIconName !== '') {
+                    $iconSize = $btnSize === 'sm' ? 14 : ($btnSize === 'lg' ? 18 : 16);
+                    $btnIcon = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{$iconSize}\" height=\"{$iconSize}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-{$btnIconName}\" aria-hidden=\"true\">" . $this->getLucideSvgPaths($btnIconName) . '</svg>';
+                }
+                $label = '<span>' . TiptapRenderer::escapeHtml($text !== '' ? $text : 'Click here') . '</span>';
+                $btnInner = ($props['iconPosition'] ?? 'left') === 'right' ? $label . $btnIcon : $btnIcon . $label;
+
+                return "<div{$id} class=\"bs-button-wrap bs-button-wrap--{$btnAlign}{$customClass}\"><a href=\"{$safeLink}\"{$target} class=\"bs-button bs-button--{$btnStyle} bs-button--{$btnSize}\"{$styleAttr}>{$btnInner}</a></div>";
 
             case 'Video':
-                $sourceType = in_array((string) ($props['sourceType'] ?? 'youtube'), ['youtube', 'vimeo', 'file'], true)
-                    ? (string) $props['sourceType']
-                    : 'youtube';
+                $sourceType = (string) ($props['sourceType'] ?? 'youtube');
+                if (!in_array($sourceType, ['youtube', 'vimeo', 'file'], true)) {
+                    $sourceType = 'youtube';
+                }
                 $url = trim((string) ($props['url'] ?? ''));
-                $ratio = in_array((string) ($props['aspectRatio'] ?? '16/9'), ['16/9', '4/3', '1/1', '21/9'], true)
-                    ? (string) $props['aspectRatio']
-                    : '16/9';
+                $ratio = (string) ($props['aspectRatio'] ?? '16/9');
+                if (!in_array($ratio, ['16/9', '4/3', '1/1', '21/9'], true)) {
+                    $ratio = '16/9';
+                }
                 $controls = ($props['controls'] ?? 'yes') !== 'no';
                 $autoplay = ($props['autoplay'] ?? 'no') === 'yes';
                 $muted = ($props['muted'] ?? 'no') === 'yes' || $autoplay;
@@ -494,7 +510,7 @@ final class PuckRenderer
                         ]);
                         $embedHtml = "<iframe class=\"bs-video__embed\" src=\"https://player.vimeo.com/video/{$vimeoId}?{$q}\" title=\"Vimeo video player\" allow=\"autoplay; fullscreen; picture-in-picture\" allowfullscreen loading=\"lazy\"></iframe>";
                     }
-                } elseif ($sourceType === 'file' && $url !== '' && TiptapRenderer::isSafeUrl($url)) {
+                } elseif ($url !== '' && TiptapRenderer::isSafeUrl($url)) { // sourceType 'file'
                     $safeSrc = htmlspecialchars($url, ENT_QUOTES);
                     $posterRaw = trim((string) ($props['poster'] ?? ''));
                     $posterAttr = ($posterRaw !== '' && TiptapRenderer::isSafeUrl($posterRaw))
@@ -509,21 +525,25 @@ final class PuckRenderer
                 }
 
                 if ($embedHtml === '') {
-                    $embedHtml = '<div class="bs-video__placeholder">Enter a valid ' . TiptapRenderer::escapeHtml($sourceType) . ' video URL to preview</div>';
+                    // No usable source: visitors get nothing rather than authoring instructions.
+                    // (The editor shows its own "enter a URL" placeholder.)
+                    return '';
                 }
 
                 return "<div{$id} class=\"bs-video{$customClass}\" style=\"aspect-ratio:{$ratio}\">{$embedHtml}</div>";
 
             case 'Divider':
-                $lineStyle = in_array((string) ($props['style'] ?? 'solid'), ['solid', 'dashed', 'dotted', 'double'], true)
-                    ? (string) $props['style']
-                    : 'solid';
+                $lineStyle = (string) ($props['style'] ?? 'solid');
+                if (!in_array($lineStyle, ['solid', 'dashed', 'dotted', 'double'], true)) {
+                    $lineStyle = 'solid';
+                }
                 $color = trim((string) ($props['color'] ?? '#e2e8f0')) ?: '#e2e8f0';
                 $thickness = trim((string) ($props['thickness'] ?? '1px')) ?: '1px';
                 $width = trim((string) ($props['width'] ?? '100%')) ?: '100%';
-                $align = in_array((string) ($props['align'] ?? 'center'), ['left', 'center', 'right'], true)
-                    ? (string) $props['align']
-                    : 'center';
+                $align = (string) ($props['align'] ?? 'center');
+                if (!in_array($align, ['left', 'center', 'right'], true)) {
+                    $align = 'center';
+                }
                 $spacing = trim((string) ($props['spacing'] ?? '24px'));
                 $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
 
@@ -591,21 +611,21 @@ final class PuckRenderer
                 return "<div{$id} class=\"bs-tabs bs-tabs--{$orientation}{$customClass}\" data-bs-tabs=\"{$blockId}\"><div class=\"bs-tabs__list\" role=\"tablist\" aria-orientation=\"{$orientation}\">{$tabsHtml}</div><div class=\"bs-tabs__panels\">{$panelsHtml}</div></div>";
 
             case 'NavMenu':
+                // 'main' and 'header' are the same (header) menu; the site stores header items as 'header'.
                 $menuHandle = ($props['menuHandle'] ?? 'main') === 'footer' ? 'footer' : 'main';
                 $orientation = ($props['orientation'] ?? 'horizontal') === 'vertical' ? 'vertical' : 'horizontal';
-                $align = in_array((string) ($props['align'] ?? 'left'), ['left', 'center', 'right'], true)
-                    ? (string) $props['align']
-                    : 'left';
+                $align = (string) ($props['align'] ?? 'left');
+                if (!in_array($align, ['left', 'center', 'right'], true)) {
+                    $align = 'left';
+                }
                 $gap = trim((string) ($props['gap'] ?? '24px'));
                 $textColor = trim((string) ($props['textColor'] ?? ''));
                 $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
 
-                $menuItems = $this->menus[$menuHandle] ?? ($this->menus['main'] ?? []);
+                $menuItems = $this->menus[$menuHandle] ?? ($menuHandle === 'main' ? ($this->menus['header'] ?? []) : []);
                 if ($menuItems === []) {
-                    $menuItems = [
-                        ['label' => 'Home', 'url' => '/'],
-                        ['label' => 'Blog', 'url' => '/blog/'],
-                    ];
+                    // No items in this menu: render nothing rather than made-up links.
+                    return '';
                 }
 
                 $listStyles = [];
@@ -872,24 +892,29 @@ final class PuckRenderer
         return htmlspecialchars($trimmed, ENT_QUOTES);
     }
 
+    /** @var array<string, string>|null Lazily loaded Lucide icon table (see tools/generate-lucide-icons.mjs). */
+    private static ?array $lucideIcons = null;
+
+    /** Icon names are kebab-case Lucide identifiers; anything else is dropped (also keeps them attribute-safe). */
+    private static function normalizeIconName(string $name): string
+    {
+        return (string) preg_replace('/[^a-z0-9-]/', '', strtolower(trim($name)));
+    }
+
+    /**
+     * Inner SVG markup for a Lucide icon. Uses the full icon set the editor's picker offers,
+     * generated from lucide-react into resources/icons/lucide.php, so visitors see the icon
+     * the author picked. Unknown names fall back to a neutral circle-plus.
+     */
     private function getLucideSvgPaths(string $name): string
     {
-        $map = [
-            'star' => '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
-            'heart' => '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>',
-            'check' => '<polyline points="20 6 9 17 4 12"></polyline>',
-            'arrow-right' => '<line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>',
-            'arrow-left' => '<line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline>',
-            'user' => '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>',
-            'settings' => '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle>',
-            'search' => '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>',
-            'phone' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>',
-            'mail' => '<rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>',
-            'bell' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>',
-            'shopping-cart' => '<circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>',
-        ];
+        if (self::$lucideIcons === null) {
+            $file = dirname(__DIR__, 2) . '/resources/icons/lucide.php';
+            $loaded = is_file($file) ? require $file : [];
+            self::$lucideIcons = is_array($loaded) ? $loaded : [];
+        }
 
-        return $map[$name] ?? '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path>';
+        return self::$lucideIcons[$name] ?? '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path>';
     }
 
     /**

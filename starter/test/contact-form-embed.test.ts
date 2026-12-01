@@ -119,4 +119,30 @@ describe('Contact Form Embed in embed.js', () => {
     expect(container.querySelector('label').textContent).toContain('<script>alert(1)</script>');
     expect(container.querySelector('button[type="submit"]').textContent).toBe('<img src=x onerror=alert(1)>');
   });
+
+  it('hides the whole contact-form section when the form cannot load (no error shown to visitors)', async () => {
+    const dom = new JSDOM(
+      `<!DOCTYPE html>
+      <html>
+        <head><script>${embedJsCode}</script></head>
+        <body>
+          <section class="bs-contact-form"><h2>Ask us</h2><div data-bs-form="missing-form"></div></section>
+        </body>
+      </html>`,
+      { runScripts: 'dangerously', url: 'https://example.com/' }
+    );
+    const win = dom.window as any;
+    const warn = vi.fn();
+    win.console.warn = warn;
+    win.fetch = vi.fn().mockResolvedValue({ ok: false, status: 404, json: () => Promise.resolve({}) });
+
+    win.BSEmbed.initContactForms(win.document);
+    await new Promise((r) => setTimeout(r, 20));
+
+    const section = win.document.querySelector('section.bs-contact-form');
+    expect(section.hidden).toBe(true);
+    expect(win.document.body.textContent).not.toMatch(/Unable to load form/);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('missing-form'));
+  });
 });
+

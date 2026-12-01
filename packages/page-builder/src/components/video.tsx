@@ -131,7 +131,8 @@ export const Video: ComponentConfig<VideoProps> = {
   },
   defaultProps: {
     sourceType: 'youtube',
-    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    // Empty by default: authors paste their own link (the editor shows a placeholder until then).
+    url: '',
     aspectRatio: '16/9',
     poster: '',
     controls: 'yes',

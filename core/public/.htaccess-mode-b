@@ -82,5 +82,5 @@ DirectoryIndex core/public/index.php index.php
     # HSTS for static pages served without PHP (PHP responses already send it). Browsers ignore it over plain HTTP.
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
     Header set Cache-Control "public, max-age=60" env=STATIC_HTML_CACHE
-    Header set Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" env=STATIC_HTML_CACHE
+    Header set Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; media-src 'self' https:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" env=STATIC_HTML_CACHE
 </IfModule>

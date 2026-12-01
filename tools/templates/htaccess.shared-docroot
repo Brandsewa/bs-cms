@@ -95,7 +95,7 @@ DirectorySlash Off
 # Per-page CSP lives in each static page's <meta> tag (script hashes); this
 # header only adds what the meta policy cannot express.
 <IfModule mod_headers.c>
-    Header set Content-Security-Policy "frame-ancestors 'self'; img-src 'self' data: https:; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://open.spotify.com https://w.soundcloud.com https://codepen.io https://platform.twitter.com https://x.com https://twitter.com; connect-src 'self' https://bskickstarter.com;"
+    Header set Content-Security-Policy "frame-ancestors 'self'; img-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://open.spotify.com https://w.soundcloud.com https://codepen.io https://platform.twitter.com https://x.com https://twitter.com; connect-src 'self' https://bskickstarter.com;"
 </IfModule>
 
 <IfModule mod_expires.c>
