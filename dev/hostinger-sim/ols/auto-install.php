@@ -14,8 +14,14 @@ $dbPass = $argv[7] ?? 'bs_password';
 
 echo "=== Automating BS CMS Web Installation against {$url} (site_url: {$siteUrl}) ===\n";
 
+// The installer binds its CSRF token to a `bs_install_csrf` cookie, so keep a cookie jar across requests.
+$cookieJar = tempnam(sys_get_temp_dir(), 'bs_install_cookies_');
+
 function request(string $method, string $targetUrl, array $data = []): array {
+    global $cookieJar;
     $ch = curl_init();
+    curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieJar);
+    curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieJar);
     curl_setopt($ch, CURLOPT_URL, $targetUrl);
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -25,6 +31,12 @@ function request(string $method, string $targetUrl, array $data = []): array {
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
     }
     $res = curl_exec($ch);
+    if (!is_string($res)) {
+        // No HTTP response at all (e.g. the web server is still restarting).
+        $error = curl_error($ch);
+        curl_close($ch);
+        return ['status' => 0, 'headers' => '', 'body' => $error];
+    }
     $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
     $headers = substr($res, 0, $headerSize);
@@ -33,8 +45,17 @@ function request(string $method, string $targetUrl, array $data = []): array {
     return ['status' => $status, 'headers' => $headers, 'body' => $body];
 }
 
-// 1. Fetch requirements page to get CSRF token
-$step1 = request('GET', "{$url}/install");
+// 1. Fetch requirements page to get CSRF token. The deploy step restarts OpenLiteSpeed right
+//    before this runs, so wait (up to ~30s) for it to answer instead of failing on the first try.
+for ($attempt = 1; $attempt <= 30; $attempt++) {
+    $step1 = request('GET', "{$url}/install");
+    if ($step1['status'] !== 0) {
+        break;
+    }
+    echo "  [WAIT] Web server not answering yet (attempt {$attempt}/30): {$step1['body']}
+";
+    sleep(1);
+}
 if ($step1['status'] !== 200) {
     fwrite(STDERR, "[FAIL] /install returned {$step1['status']}: {$step1['body']}\n");
     exit(1);

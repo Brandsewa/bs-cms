@@ -51,7 +51,7 @@ function themeVars(t: BrandingTokens, theme: 'light' | 'dark'): string[] {
         accent: 'color_accent',
         background: 'color_background',
         heading: 'color_heading',
-        body_text: 'color_text',
+        body_text: 'color_body_text',
         button_bg: 'color_button_bg',
         button_text: 'color_button_text',
         card_bg: 'color_card_bg',
@@ -69,7 +69,10 @@ function themeVars(t: BrandingTokens, theme: 'light' | 'dark'): string[] {
         card_bg: 'dark_card_bg',
         card_text: 'dark_card_text',
       };
-  const get = (name: string): string => val(t[k[name] as keyof BrandingTokens] as string);
+  // The admin saves light body text as `color_body_text`; `color_text` is the legacy key.
+  const get = (name: string): string =>
+    val(t[k[name] as keyof BrandingTokens] as string) ||
+    (theme === 'light' && name === 'body_text' ? val(t.color_text) : '');
   const lines: string[] = [];
   const push = (name: string, value: string, transform?: (v: string) => string) => {
     if (!value) return;

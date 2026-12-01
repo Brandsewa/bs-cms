@@ -100,7 +100,8 @@ export const ADMIN_SIDEBAR_GROUPS: AdminSidebarGroup[] = [
       {
         id: 'forms',
         label: 'Forms & Inquiries',
-        permission: 'collection:read',
+        // Inquiries hold visitors' personal data: editor level and above (matches FormsController).
+        permission: 'collection:publish',
         icon: Mail,
         to: '/admin/forms',
       },

@@ -433,7 +433,7 @@ export const formsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/forms',
   component: () => (
-    <RequirePermission permission="collection:read">
+    <RequirePermission permission="collection:publish">
       <RouteSuspense fallback={<TablePageSkeleton title="Forms & Inquiries" description="Manage contact forms and inquiries." />}>
         <FormsIndexView />
       </RouteSuspense>

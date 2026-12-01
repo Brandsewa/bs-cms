@@ -4,7 +4,9 @@ import path from 'node:path';
 
 (async () => {
   const browser = await chromium.launch();
-  const artifactDir = 'C:/Users/razzd/.gemini/antigravity/brain/9ccce393-897e-4d38-ab01-afed63094ca4';
+  // Output folder: AUDIT_SCREENSHOT_DIR, or test-results/audit-screenshots (gitignored).
+  const artifactDir = process.env.AUDIT_SCREENSHOT_DIR || path.join('test-results', 'audit-screenshots');
+  fs.mkdirSync(artifactDir, { recursive: true });
 
   // Desktop context
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });

@@ -23,6 +23,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  EmptyState,
 } from '@bs/ui';
 import {
   Plus,
@@ -109,15 +110,25 @@ export const FormsIndexView: FC = () => {
   // Submission detail modal
   const [viewingSub, setViewingSub] = useState<SubmissionItem | null>(null);
 
-  const fetchForms = useCallback(async () => {
+  // null = unknown yet; false = the Contact Form plugin is not installed/enabled (API answers 404).
+  const [pluginEnabled, setPluginEnabled] = useState<boolean | null>(null);
+
+  /** Returns false when the plugin is unavailable, so callers can skip dependent requests. */
+  const fetchForms = useCallback(async (): Promise<boolean> => {
     try {
       const res = await apiClient.request<{ data: FormItem[] }>('GET', '/plugins/contact-form/forms');
+      if (!res.ok && res.status === 404) {
+        setPluginEnabled(false);
+        return false;
+      }
+      setPluginEnabled(true);
       if (res.ok && res.data && Array.isArray(res.data.data)) {
         setForms(res.data.data);
       }
     } catch {
       // Keep state
     }
+    return true;
   }, []);
 
   const fetchSubmissions = useCallback(async () => {
@@ -141,7 +152,9 @@ export const FormsIndexView: FC = () => {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    await Promise.all([fetchForms(), fetchSubmissions()]);
+    if (await fetchForms()) {
+      await fetchSubmissions();
+    }
     setLoading(false);
   }, [fetchForms, fetchSubmissions]);
 
@@ -263,6 +276,28 @@ export const FormsIndexView: FC = () => {
   };
 
   const totalUnread = forms.reduce((acc, f) => acc + (f.unread_count || 0), 0);
+
+  if (pluginEnabled === false) {
+    return (
+      <PageContainer width="full" className="space-y-6">
+        <Breadcrumbs items={[{ label: 'Admin', href: '/admin/' }, { label: 'Forms & Inquiries' }]} />
+        <PageHeader
+          title="Forms & Submissions"
+          description="Design responsive dynamic forms, embed them anywhere on your site, and view incoming inquiries."
+        />
+        <EmptyState
+          icon={<Mail className="h-8 w-8" />}
+          title="The Contact Form plugin isn't installed"
+          description="Install and enable it from the Marketplace to build forms and receive inquiries."
+          action={
+            <Button asChild size="sm">
+              <a href="/admin/marketplace">Open Marketplace</a>
+            </Button>
+          }
+        />
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer width="full" className="space-y-6">
@@ -401,6 +436,7 @@ export const FormsIndexView: FC = () => {
                             Edit
                           </Button>
                           <Button
+                            aria-label={`Delete form ${form.title}`}
                             variant="ghost"
                             size="sm"
                             className="text-destructive hover:bg-destructive/10"
@@ -533,6 +569,7 @@ export const FormsIndexView: FC = () => {
                               Inspect
                             </Button>
                             <Button
+                              aria-label="Delete inquiry"
                               variant="ghost"
                               size="sm"
                               className="text-destructive hover:bg-destructive/10"
@@ -675,6 +712,7 @@ export const FormsIndexView: FC = () => {
                       </Label>
                     </div>
                     <Button
+                      aria-label={`Remove field ${field.label || idx + 1}`}
                       variant="ghost"
                       size="sm"
                       className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
@@ -763,6 +801,7 @@ export const FormsIndexView: FC = () => {
                 <div className="flex items-center justify-between rounded-md border bg-muted/40 p-2.5 font-mono text-12">
                   <span>{`<div data-bs-form="${snippetForm.handle}"></div>`}</span>
                   <Button
+                    aria-label={copiedSnippet ? 'Snippet copied' : 'Copy embed snippet'}
                     variant="ghost"
                     size="sm"
                     className="h-7 px-2"

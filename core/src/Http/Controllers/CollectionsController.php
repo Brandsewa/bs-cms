@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BsCms\Http\Controllers;
 
 use BsCms\Audit\AuditLogger;
+use BsCms\Auth\Actor;
 use BsCms\Authz\Authorizer;
 use BsCms\Authz\Subject;
 use BsCms\Database\Connection;
@@ -34,12 +35,26 @@ class CollectionsController extends BaseController
 
     public function list(ServerRequestInterface $request): ResponseInterface
     {
-        $permError = $this->requirePermission($this->authorizer, $request, 'read', new Subject('schema', '*'));
-        if ($permError !== null) {
-            return $permError;
+        $authError = $this->requireAuth($request);
+        if ($authError !== null) {
+            return $authError;
         }
 
+        $actor = $this->getActor($request);
         $collections = $this->registry->all();
+
+        // Schema readers see every collection; content roles see the collections they can work with.
+        if (!$this->authorizer->can($actor, 'read', new Subject('schema', '*'))->allowed) {
+            $collections = array_filter(
+                $collections,
+                fn (array $collection, string $handle): bool => $this->canReadDefinition($actor, (string) ($collection['handle'] ?? $handle)),
+                ARRAY_FILTER_USE_BOTH
+            );
+            if ($collections === []) {
+                return $this->problem(403, 'Forbidden', 'You do not have permission to read any collection.');
+            }
+        }
+
         return $this->json(array_values($collections));
     }
 
@@ -49,9 +64,13 @@ class CollectionsController extends BaseController
     public function get(ServerRequestInterface $request, array $args = []): ResponseInterface
     {
         $handle = (string) ($args['handle'] ?? $request->getAttribute('handle', ''));
-        $permError = $this->requirePermission($this->authorizer, $request, 'read', new Subject('schema', $handle));
-        if ($permError !== null) {
-            return $permError;
+        $authError = $this->requireAuth($request);
+        if ($authError !== null) {
+            return $authError;
+        }
+
+        if (!$this->canReadDefinition($this->getActor($request), $handle)) {
+            return $this->problem(403, 'Forbidden', "You do not have permission to read collection '{$handle}'.");
         }
 
         if (!$this->registry->has($handle)) {
@@ -390,6 +409,31 @@ class CollectionsController extends BaseController
             $msg = ($e instanceof \PDOException) ? 'A database error occurred while applying schema change.' : $e->getMessage();
             return $this->problem(500, 'Apply Error', $msg);
         }
+    }
+
+    /**
+     * A collection's definition (fields, labels) is needed to list and edit its entries,
+     * so anyone who may work with the collection's content may read it — not only schema readers.
+     * Content rules are often conditional (e.g. contributor: own drafts only), so they are checked
+     * against a hypothetical draft owned by the actor: "could they touch at least their own drafts here?"
+     */
+    private function canReadDefinition(Actor $actor, string $handle): bool
+    {
+        if ($handle === '') {
+            return false;
+        }
+        if ($this->authorizer->can($actor, 'read', new Subject('schema', $handle))->allowed) {
+            return true;
+        }
+
+        $ownDraft = ['created_by' => $actor->onBehalfOf ?? $actor->id, 'status' => 'draft'];
+        foreach (['read', 'create', 'update'] as $action) {
+            if ($this->authorizer->can($actor, $action, Subject::collection($handle), $ownDraft)->allowed) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function changes(ServerRequestInterface $request): ResponseInterface

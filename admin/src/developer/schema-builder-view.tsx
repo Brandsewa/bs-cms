@@ -749,6 +749,7 @@ export const SchemaBuilderView: FC = () => {
                               </div>
 
                               <Button
+                                aria-label={`Remove field ${field.label}`}
                                 variant="ghost"
                                 size="sm"
                                 className="text-destructive hover:bg-destructive/10"

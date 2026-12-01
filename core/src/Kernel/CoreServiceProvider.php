@@ -396,7 +396,8 @@ final class CoreServiceProvider implements ServiceProvider
                 $c->get(\BsCms\Site\SiteDataProvider::class),
                 $c->get(\BsCms\Publishing\PreviewTokenService::class),
                 $c->get(\BsCms\Content\EntryRepository::class),
-                $c->get(\BsCms\Schema\CollectionRegistry::class)
+                $c->get(\BsCms\Schema\CollectionRegistry::class),
+                $c->get(\BsCms\CrawlerPolicy\CrawlerPolicyService::class)
             );
         });
 

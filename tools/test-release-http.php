@@ -1292,8 +1292,17 @@ if (!str_contains($resDeepLink['body'], '<div id="root"></div>')) {
 assertAdminHeaders($resDeepLink, 'GET /admin/entries/posts', false);
 passTest("17b. Deep link GET /admin/entries/posts falls back to SPA index with 200, strict CSP, and security headers");
 
-// 17c. /admin (without trailing slash) returns 301 or 200 with security headers
-$resAdminBare = httpRequest('GET', "{$baseUrl}/admin");
+// 17c. /admin (without trailing slash) returns 301 or 200 with security headers.
+// OpenLiteSpeed (the local simulator) intermittently answers an existing directory with its own
+// header-less slash redirect before .htaccess/PHP run; LiteSpeed Enterprise on the real host does not.
+// Retry a few times so the check fails only if PHP never serves the request.
+for ($attempt = 1; $attempt <= 5; $attempt++) {
+    $resAdminBare = httpRequest('GET', "{$baseUrl}/admin");
+    if ($resAdminBare['status'] !== 301 || isset($resAdminBare['headers']['x-frame-options'])) {
+        break;
+    }
+    usleep(200_000);
+}
 if ($resAdminBare['status'] !== 301 && $resAdminBare['status'] !== 200) {
     failTest("GET /admin expected 301 or 200, got {$resAdminBare['status']}: {$resAdminBare['body']}");
 }

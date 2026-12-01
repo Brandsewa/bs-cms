@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeReturnTo } from './return-to';
+import { sanitizeReturnTo, toNavigableReturnTo } from './return-to';
 
 describe('sanitizeReturnTo', () => {
   const origin = 'https://bskickstarter.com';
@@ -101,5 +101,12 @@ describe('sanitizeReturnTo', () => {
     expect(sanitizeReturnTo('/administrator', origin)).toBe('/admin');
     expect(sanitizeReturnTo('javascript:alert(1)', origin)).toBe('/admin');
     expect(sanitizeReturnTo('data:text/html,...', origin)).toBe('/admin');
+  });
+
+  it('navigates to the canonical /admin/ instead of bare /admin', () => {
+    expect(toNavigableReturnTo('/admin')).toBe('/admin/');
+    expect(toNavigableReturnTo('/admin?preview=true')).toBe('/admin/?preview=true');
+    expect(toNavigableReturnTo('/admin/entries')).toBe('/admin/entries');
+    expect(toNavigableReturnTo('/oauth/authorize?client_id=x')).toBe('/oauth/authorize?client_id=x');
   });
 });

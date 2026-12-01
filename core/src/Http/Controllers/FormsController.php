@@ -165,9 +165,10 @@ final class FormsController extends BaseController
             return null;
         }
 
-        // Fallback: check collection permission
-        $fallback = $this->authorizer->can($actor, $action, new Subject('collection', 'forms'));
-        if ($fallback->allowed) {
+        // Fallback for content staff without plugin rights: editor level (unconditional `publish` on
+        // collection:forms). Submissions contain visitors' personal data, so plain collection readers
+        // (viewer, author, contributor) and AI actors are not admitted.
+        if (!self::isAiAgent($actor) && $this->authorizer->can($actor, 'publish', new Subject('collection', 'forms'))->allowed) {
             return null;
         }
 
@@ -189,5 +190,14 @@ final class FormsController extends BaseController
         }
         $data = json_decode($raw, true);
         return is_array($data) ? $data : [];
+    }
+
+    /** AI clients, OAuth sessions and tokens holding an AI role (ordinary staff API tokens are not AI agents here). */
+    private static function isAiAgent(\BsCms\Auth\Actor $actor): bool
+    {
+        return $actor->type === \BsCms\Auth\Actor::TYPE_AI_CLIENT
+            || $actor->type === \BsCms\Auth\Actor::TYPE_OAUTH
+            || $actor->hasRole(\BsCms\Auth\SystemRoles::ROLE_AI_DRAFT)
+            || $actor->hasRole(\BsCms\Auth\SystemRoles::ROLE_AI_PUBLISHER);
     }
 }

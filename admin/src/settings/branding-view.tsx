@@ -97,6 +97,83 @@ const LOGO_FIELDS: Array<{ key: string; label: string }> = [
 
 type LogoKey = 'logo' | 'logo_dark' | 'favicon';
 
+/**
+ * Every key this screen edits (mirrors core/resources/schema/branding.json). The singleton
+ * GET returns entry system columns (id, slug, created_at, …) alongside these; sending those
+ * back is rejected as "Unknown field", so load and save only these keys.
+ */
+export const BRANDING_KEYS: ReadonlySet<string> = new Set([
+  'site_width',
+  'logo_alt',
+  'font_heading',
+  'font_body',
+  'color_text',
+  'dark_card_border',
+  ...LOGO_FIELDS.map((f) => f.key),
+  ...[1, 2, 3, 4, 5, 6].flatMap((level) => DEVICES.map((d) => `fs_h${level}_${d.key}`)),
+  ...THEME_ROWS.rows.flatMap((r) => r.fields),
+  ...DARK_ROWS.rows.flatMap((r) => r.fields),
+  ...BORDER_BLOCKS.flatMap((b) => [b.radius, b.bw, b.bc]),
+]);
+
+const pickBrandingKeys = (source: Record<string, unknown>): BrandingState => {
+  const out: BrandingState = {};
+  for (const [k, v] of Object.entries(source)) {
+    if (!BRANDING_KEYS.has(k)) continue;
+    if (typeof v === 'string') out[k] = v;
+    else if (typeof v === 'number') out[k] = String(v);
+  }
+  return out;
+};
+
+/* ------------------------------------------------------------------ */
+/* Colour inputs                                                       */
+/* Module-level on purpose: declaring these inside BrandingView made   */
+/* React remount them on every keystroke, dropping input focus.        */
+/* ------------------------------------------------------------------ */
+
+interface ColorFieldProps {
+  field: string;
+  label: string;
+  state: BrandingState;
+  set: (key: string, value: string) => void;
+}
+
+const ColorField: FC<ColorFieldProps> = ({ field, label, state, set }) => (
+  <div className="space-y-1.5">
+    <Label htmlFor={`br_${field}`}>{label}</Label>
+    <div className="flex items-center gap-2">
+      <input
+        type="color"
+        aria-label={`${label} swatch`}
+        value={/^#[0-9a-fA-F]{6}$/.test(state[field] || '') ? state[field] : '#000000'}
+        onChange={(e) => set(field, e.target.value)}
+        className="h-9 w-10 cursor-pointer rounded border border-border bg-transparent p-0.5"
+      />
+      <Input
+        id={`br_${field}`}
+        value={state[field] || ''}
+        onChange={(e) => set(field, e.target.value)}
+        placeholder="auto"
+        className="font-mono text-12"
+      />
+    </div>
+  </div>
+);
+
+const ColorRowBlock: FC<{ fields: string[]; labels: string[]; state: BrandingState; set: ColorFieldProps['set'] }> = ({
+  fields,
+  labels,
+  state,
+  set,
+}) => (
+  <div className={`grid gap-4 ${fields.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+    {fields.map((f, idx) => (
+      <ColorField key={f} field={f} label={labels[idx] as string} state={state} set={set} />
+    ))}
+  </div>
+);
+
 export const BrandingView: FC = () => {
   const [state, setState] = useState<BrandingState>(EMPTY);
   const [mediaNames, setMediaNames] = useState<Record<string, string>>({});
@@ -122,11 +199,7 @@ export const BrandingView: FC = () => {
         if (res.ok && res.data) {
           const d = res.data as Record<string, unknown>;
           const data = (d.data && typeof d.data === 'object' ? d.data : d) as Record<string, unknown>;
-          const next: BrandingState = {};
-          for (const [k, v] of Object.entries(data)) {
-            if (typeof v === 'string') next[k] = v;
-            else if (typeof v === 'number') next[k] = String(v);
-          }
+          const next = pickBrandingKeys(data);
           setState(next);
           setVersion(typeof d.version === 'number' ? d.version : null);
           const ids = LOGO_FIELDS.map((f) => next[f.key]).filter((v): v is string => Boolean(v));
@@ -165,7 +238,7 @@ export const BrandingView: FC = () => {
     setSaving(true);
     try {
       const res = await apiClient.request<unknown>('PUT', '/singletons/branding', {
-        body: { ...state },
+        body: pickBrandingKeys(state),
         headers: version ? { 'If-Match': `"${version}"` } : undefined,
       });
       if (res.ok) {
@@ -188,33 +261,6 @@ export const BrandingView: FC = () => {
 
   const mediaUrl = (id: string) => mediaUrls[id] || '';
 
-  const ColorField = ({ field, label }: { field: string; label: string }) => (
-    <div className="space-y-1.5">
-      <Label htmlFor={`br_${field}`}>{label}</Label>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          aria-label={`${label} swatch`}
-          value={/^#[0-9a-fA-F]{6}$/.test(state[field] || '') ? state[field] : '#000000'}
-          onChange={(e) => set(field, e.target.value)}
-          className="h-9 w-10 cursor-pointer rounded border border-border bg-transparent p-0.5"
-        />
-        <Input
-          id={`br_${field}`}
-          value={state[field] || ''}
-          onChange={(e) => set(field, e.target.value)}
-          placeholder="auto"
-          className="font-mono text-12"
-        />
-      </div>
-    </div>
-  );
-
-  const ColorRowBlock = ({ fields, labels }: { fields: string[]; labels: string[] }) => (
-    <div className={`grid gap-4 ${fields.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-      {fields.map((f, idx) => <ColorField key={f} field={f} label={labels[idx] as string} />)}
-    </div>
-  );
 
   const [brandingTab, setBrandingTab] = useState('general');
   const themeRows = themeTab === 'light' ? THEME_ROWS.rows : DARK_ROWS.rows;
@@ -355,7 +401,7 @@ export const BrandingView: FC = () => {
                 </div>
 
                 {themeRows.map((row) => (
-                  <ColorRowBlock key={row.fields.join('|')} fields={row.fields} labels={row.labels} />
+                  <ColorRowBlock key={row.fields.join('|')} fields={row.fields} labels={row.labels} state={state} set={set} />
                 ))}
               </CardContent>
             </Card>
@@ -391,7 +437,7 @@ export const BrandingView: FC = () => {
                           className="font-mono text-12"
                         />
                       </div>
-                      <ColorField field={block.bc} label="Border Color" />
+                      <ColorField field={block.bc} label="Border Color" state={state} set={set} />
                     </div>
                   </div>
                 ))}

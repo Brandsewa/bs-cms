@@ -1,0 +1,580 @@
+{
+    "handle": "branding",
+    "kind": "single",
+    "label_singular": "Branding",
+    "label_plural": "Branding",
+    "description": "Logo, colour themes, typography and shape tokens applied to the public site",
+    "icon": "palette",
+    "is_system": true,
+    "has_public_pages": false,
+    "route_pattern": null,
+    "list_route_pattern": null,
+    "features": {
+        "versions": true
+    },
+    "title_field": "title",
+    "slug_source": "title",
+    "default_sort": "title",
+    "fields": {
+        "site_width": {
+            "handle": "site_width",
+            "label": "Site Width",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 64
+            }
+        },
+        "logo": {
+            "handle": "logo",
+            "label": "Primary Logo (media ID)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 64
+            }
+        },
+        "logo_dark": {
+            "handle": "logo_dark",
+            "label": "Dark Logo (media ID)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 64
+            }
+        },
+        "favicon": {
+            "handle": "favicon",
+            "label": "Favicon (media ID)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 64
+            }
+        },
+        "logo_alt": {
+            "handle": "logo_alt",
+            "label": "Logo Alt Text",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 255
+            }
+        },
+        "font_heading": {
+            "handle": "font_heading",
+            "label": "Heading Font",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 64
+            }
+        },
+        "font_body": {
+            "handle": "font_body",
+            "label": "Body Font",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 64
+            }
+        },
+        "fs_h1_desktop": {
+            "handle": "fs_h1_desktop",
+            "label": "H1 Size (desktop)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h2_desktop": {
+            "handle": "fs_h2_desktop",
+            "label": "H2 Size (desktop)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h3_desktop": {
+            "handle": "fs_h3_desktop",
+            "label": "H3 Size (desktop)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h4_desktop": {
+            "handle": "fs_h4_desktop",
+            "label": "H4 Size (desktop)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h5_desktop": {
+            "handle": "fs_h5_desktop",
+            "label": "H5 Size (desktop)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h6_desktop": {
+            "handle": "fs_h6_desktop",
+            "label": "H6 Size (desktop)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h1_tablet": {
+            "handle": "fs_h1_tablet",
+            "label": "H1 Size (tablet)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h2_tablet": {
+            "handle": "fs_h2_tablet",
+            "label": "H2 Size (tablet)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h3_tablet": {
+            "handle": "fs_h3_tablet",
+            "label": "H3 Size (tablet)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h4_tablet": {
+            "handle": "fs_h4_tablet",
+            "label": "H4 Size (tablet)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h5_tablet": {
+            "handle": "fs_h5_tablet",
+            "label": "H5 Size (tablet)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h6_tablet": {
+            "handle": "fs_h6_tablet",
+            "label": "H6 Size (tablet)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h1_mobile": {
+            "handle": "fs_h1_mobile",
+            "label": "H1 Size (mobile)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h2_mobile": {
+            "handle": "fs_h2_mobile",
+            "label": "H2 Size (mobile)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h3_mobile": {
+            "handle": "fs_h3_mobile",
+            "label": "H3 Size (mobile)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h4_mobile": {
+            "handle": "fs_h4_mobile",
+            "label": "H4 Size (mobile)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h5_mobile": {
+            "handle": "fs_h5_mobile",
+            "label": "H5 Size (mobile)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "fs_h6_mobile": {
+            "handle": "fs_h6_mobile",
+            "label": "H6 Size (mobile)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_primary": {
+            "handle": "color_primary",
+            "label": "Light primary",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_secondary": {
+            "handle": "color_secondary",
+            "label": "Light secondary",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_accent": {
+            "handle": "color_accent",
+            "label": "Light accent",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_background": {
+            "handle": "color_background",
+            "label": "Light background",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_heading": {
+            "handle": "color_heading",
+            "label": "Light heading",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_body_text": {
+            "handle": "color_body_text",
+            "label": "Light body text",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_button_bg": {
+            "handle": "color_button_bg",
+            "label": "Light button bg",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_button_text": {
+            "handle": "color_button_text",
+            "label": "Light button text",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_card_bg": {
+            "handle": "color_card_bg",
+            "label": "Light card bg",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_card_text": {
+            "handle": "color_card_text",
+            "label": "Light card text",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "color_text": {
+            "handle": "color_text",
+            "label": "Light body text (legacy key)",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_primary": {
+            "handle": "dark_primary",
+            "label": "Dark primary",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_secondary": {
+            "handle": "dark_secondary",
+            "label": "Dark secondary",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_accent": {
+            "handle": "dark_accent",
+            "label": "Dark accent",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_background": {
+            "handle": "dark_background",
+            "label": "Dark background",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_heading": {
+            "handle": "dark_heading",
+            "label": "Dark heading",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_body_text": {
+            "handle": "dark_body_text",
+            "label": "Dark body text",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_button_bg": {
+            "handle": "dark_button_bg",
+            "label": "Dark button bg",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_button_text": {
+            "handle": "dark_button_text",
+            "label": "Dark button text",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_card_bg": {
+            "handle": "dark_card_bg",
+            "label": "Dark card bg",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_card_text": {
+            "handle": "dark_card_text",
+            "label": "Dark card text",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "dark_card_border": {
+            "handle": "dark_card_border",
+            "label": "Dark card border",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "button_radius": {
+            "handle": "button_radius",
+            "label": "button radius",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 16
+            }
+        },
+        "button_border_width": {
+            "handle": "button_border_width",
+            "label": "button border width",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 16
+            }
+        },
+        "button_border_color": {
+            "handle": "button_border_color",
+            "label": "button border colour",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "card_radius": {
+            "handle": "card_radius",
+            "label": "card radius",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 16
+            }
+        },
+        "card_border_width": {
+            "handle": "card_border_width",
+            "label": "card border width",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 16
+            }
+        },
+        "card_border_color": {
+            "handle": "card_border_color",
+            "label": "card border colour",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        },
+        "image_radius": {
+            "handle": "image_radius",
+            "label": "image radius",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 16
+            }
+        },
+        "image_border_width": {
+            "handle": "image_border_width",
+            "label": "image border width",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 16
+            }
+        },
+        "image_border_color": {
+            "handle": "image_border_color",
+            "label": "image border colour",
+            "type": "text",
+            "required": false,
+            "show_in_list": false,
+            "config": {
+                "max_length": 32
+            }
+        }
+    }
+}

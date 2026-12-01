@@ -48,6 +48,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { useSession } from '../auth/session-context';
 import { apiClient } from '../lib/api';
 import { MediaPickerModal, type MediaItem } from '../media/media-picker-modal';
 
@@ -526,8 +527,12 @@ export interface AuthorPanelProps {
 
 export function AuthorPanel({ authorId, onAuthorChange }: AuthorPanelProps) {
   const [users, setUsers] = useState<AuthorUser[]>([]);
+  const { session, hasPermission } = useSession();
+  const canReadUsers =
+    (session?.roleHandles ?? []).some((r) => r === 'owner' || r === 'admin') || hasPermission('users', 'read');
 
   useEffect(() => {
+    if (!canReadUsers) return; // `/users` is forbidden for this role; avoid a guaranteed 403.
     async function loadUsers() {
       try {
         const res = await apiClient.request<AuthorUser[] | { data: AuthorUser[] }>('GET', '/users');
@@ -549,7 +554,7 @@ export function AuthorPanel({ authorId, onAuthorChange }: AuthorPanelProps) {
       }
     }
     loadUsers();
-  }, []);
+  }, [canReadUsers]);
 
   return (
     <Card className="border-border bg-card">

@@ -78,8 +78,11 @@ export function CollectionListRoute({ collectionHandle = 'posts' }: CollectionLi
   const canUpdate = !isViewer && (isOwner || hasPermission('collection', 'update'));
 
   // Load users map for resolving author IDs to human names (cached for 5 minutes)
+  // Only users with `users:read` may list users; others fall back to the author info on each entry.
+  const canReadUsers = isOwner || hasPermission('users', 'read');
   const { data: userMap = {} } = useQuery<Record<string, string>>({
     queryKey: ['users-map'],
+    enabled: canReadUsers,
     queryFn: async () => {
       try {
         const res = await apiClient.request<{ items?: Array<{ id: string; name: string }>; data?: { items?: Array<{ id: string; name: string }> } }>('GET', '/users');

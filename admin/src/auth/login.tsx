@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Input, Label } from '@bs/ui';
 import { apiClient } from '../lib/api';
-import { sanitizeReturnTo } from '../lib/return-to';
+import { sanitizeReturnTo, toNavigableReturnTo } from '../lib/return-to';
 import { AuthCard } from './auth-card';
 import { TwoFactorChallenge } from './two-factor-challenge';
 
@@ -63,7 +63,7 @@ export function LoginRoute() {
         apiClient.setCsrfToken(sessionRes.data.csrf_token);
       }
 
-      window.location.assign(returnTo);
+      window.location.assign(toNavigableReturnTo(returnTo));
     } catch {
       setErrorMessage('A network error occurred. Please try again.');
     } finally {

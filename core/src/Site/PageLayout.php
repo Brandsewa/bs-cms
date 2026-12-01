@@ -328,7 +328,7 @@ CSS;
         foreach (['desktop' => null, 'tablet' => '1024px', 'mobile' => '640px'] as $device => $maxWidth) {
             $lines = [];
             if ($maxWidth !== null) {
-                $lines[] = "@media (max-width: {$maxWidth}px) {";
+                $lines[] = "@media (max-width: {$maxWidth}) {";
             }
             for ($i = 1; $i <= 6; $i++) {
                 $size = self::sanitizeCssValue((string) ($brand["fs_h{$i}_{$device}"] ?? ''));
@@ -361,10 +361,13 @@ CSS;
                'button_bg' => 'dark_button_bg', 'button_text' => 'dark_button_text',
                'card_bg' => 'dark_card_bg', 'card_text' => 'dark_card_text']
             : ['primary' => 'color_primary', 'secondary' => 'color_secondary', 'accent' => 'color_accent',
-               'background' => 'color_background', 'heading' => 'color_heading', 'text' => 'color_text',
+               'background' => 'color_background', 'heading' => 'color_heading', 'text' => 'color_body_text',
                'button_bg' => 'color_button_bg', 'button_text' => 'color_button_text',
                'card_bg' => 'color_card_bg', 'card_text' => 'color_card_text'];
-        $get = fn (string $key): string => self::sanitizeCssValue((string) ($brand[$keys[$key]] ?? ''));
+        // The admin saves light body text as `color_body_text`; `color_text` is the legacy key.
+        $get = fn (string $key): string => self::sanitizeCssValue((string) (
+            ($brand[$keys[$key]] ?? '') !== '' ? $brand[$keys[$key]] : (!$dark && $key === 'text' ? ($brand['color_text'] ?? '') : '')
+        ));
         $lines = [];
         $push = function (string $name, string $value, ?\Closure $transform = null) use (&$lines): void {
             if ($value === '') {
