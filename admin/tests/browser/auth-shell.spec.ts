@@ -201,8 +201,8 @@ test.describe('Admin Auth & Shell Suite', () => {
     await page.getByLabel('Password').fill('Secret123!');
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    // Must navigate to safe /admin, not evil.com
-    await page.waitForURL('**/admin');
+    // Must navigate to the safe dashboard (canonical /admin/), not evil.com
+    await page.waitForURL('**/admin/');
     expect(page.url()).toContain('/admin');
     expect(page.url()).not.toContain('evil.com');
   });
