@@ -367,7 +367,7 @@ export const BrandingView: FC = () => {
                 ))}
                 <div className="space-y-1.5">
                   <Label htmlFor="brand_alt">Logo Alt Text</Label>
-                  <Input id="brand_alt" value={state.logo_alt || ''} onChange={(e) => set('logo_alt', e.target.value)} placeholder="e.g. Himalayan Florica logo" />
+                  <Input id="brand_alt" value={state.logo_alt || ''} onChange={(e) => set('logo_alt', e.target.value)} placeholder="e.g. Acme Studio logo" />
                 </div>
               </CardContent>
             </Card>
@@ -545,16 +545,16 @@ export const BrandingView: FC = () => {
                   </div>
                   <div className="px-4 py-6">
                     <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: themeTab === 'dark' ? `${state.dark_body_text || '#94a3b8'}` : `${text}99` }}>
-                      Horticulture · Seeds
+                      Section label
                     </p>
                     <p className="mt-2 text-2xl font-semibold leading-tight" style={{
                       color: themeTab === 'dark' ? (state.dark_heading || '#fff') : text,
                       fontFamily: headingFont,
                     }}>
-                      Better varieties.<br />Stronger growing.
+                      Your headline<br />in your brand style.
                     </p>
                     <p className="mt-3 text-12 leading-relaxed" style={{ color: themeTab === 'dark' ? `${state.dark_body_text || '#94a3b8'}cc` : `${text}b3` }}>
-                      Quality seeds and planting material styled with your brand tokens.
+                      Sample body text showing your colours, typography and shapes.
                     </p>
                     <div className="mt-4 grid grid-cols-2 gap-2">
                       <div className="border p-2.5" style={{

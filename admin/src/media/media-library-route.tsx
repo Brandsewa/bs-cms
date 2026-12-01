@@ -34,6 +34,7 @@ import {
   Trash2,
   FolderPlus,
 } from 'lucide-react';
+import { formatFileSize } from '../lib/file-size';
 import { apiClient } from '../lib/api';
 import { uploadChunked } from '@bs/client';
 import { MediaDetailSheet } from './media-detail-sheet';
@@ -452,7 +453,7 @@ export function MediaLibraryRoute() {
                     <div className="absolute inset-x-0 bottom-0 bg-background/85 backdrop-blur-xs p-1.5 text-[10px] truncate opacity-0 group-hover:opacity-100 transition-opacity flex justify-between items-center">
                       <span className="truncate">{item.name || item.original_name}</span>
                       <span className="font-mono text-muted-foreground">
-                        {item.size ? `${Math.round(item.size / 1024)} KB` : ''}
+                        {item.size !== undefined && item.size !== null ? formatFileSize(item.size) : ''}
                       </span>
                     </div>
                   </div>
@@ -507,7 +508,7 @@ export function MediaLibraryRoute() {
                         </td>
                         <td className="p-2.5 text-muted-foreground font-mono">{item.mime_type}</td>
                         <td className="p-2.5 text-muted-foreground font-mono">
-                          {item.size ? `${Math.round(item.size / 1024)} KB` : '—'}
+                          {item.size !== undefined && item.size !== null ? formatFileSize(item.size) : '—'}
                         </td>
                         <td className="p-2.5 text-muted-foreground truncate max-w-xs">
                           {item.alt || <span className="italic text-amber-500">Missing alt text</span>}
