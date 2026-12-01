@@ -458,6 +458,28 @@ final class DashboardHttpIntegrationTest extends TestCase
         $this->assertStringNotContainsString('/var/', $statusString);
     }
 
+    /** The greeting shows the admin-controlled Site Settings environment, not just app.env. */
+    public function testGreetingEnvironmentComesFromSiteSettings(): void
+    {
+        $table = $this->connection->prefixTable('c_site_settings');
+        $exists = $this->connection->execute(
+            'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+            [$table]
+        )->fetchColumn();
+        if ((int) $exists === 0) {
+            // Built-in collections are not seeded in this test DB; a minimal singleton table suffices.
+            $this->connection->execute("CREATE TABLE `{$table}` (`id` CHAR(26) PRIMARY KEY, `data` JSON NULL, `deleted_at` DATETIME NULL)");
+            $this->connection->execute("INSERT INTO `{$table}` (`id`, `data`) VALUES ('01SITESETTINGS000000000000', ?)", [json_encode(['environment' => 'staging'])]);
+        } else {
+            $this->connection->execute("UPDATE `{$table}` SET `data` = JSON_SET(COALESCE(`data`, '{}'), '$.environment', 'staging')");
+        }
+
+        $response = $this->sendRequest('GET', '/api/v1/dashboard', $this->actors['owner']['token']);
+        $this->assertSame(200, $response->getStatusCode());
+        $json = json_decode((string) $response->getBody(), true);
+        $this->assertSame('staging', $json['greeting']['environment']);
+    }
+
     public function testEditorReceivesContentQueuesWithoutAuditOrSystemTelemetry(): void
     {
         $response = $this->sendRequest('GET', '/api/v1/dashboard', $this->actors['editor']['token']);

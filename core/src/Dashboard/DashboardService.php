@@ -26,6 +26,25 @@ final class DashboardService
     ) {
     }
 
+    /**
+     * The admin-controlled Site Settings environment (production/staging), which also drives
+     * robots.txt. `app.env` is set to "production" by the installer on every host, so it alone
+     * can't tell admins which site they are looking at.
+     */
+    private function siteEnvironment(string $prefix): ?string
+    {
+        try {
+            $row = $this->connection->execute(
+                "SELECT `data` FROM `{$prefix}c_site_settings` WHERE `deleted_at` IS NULL LIMIT 1"
+            )->fetch();
+            $data = is_array($row) && is_string($row['data'] ?? null) ? json_decode($row['data'], true) : null;
+            $env = is_array($data) ? trim((string) ($data['environment'] ?? '')) : '';
+            return $env !== '' ? $env : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function formatIsoDateTime(?string $dateTime): string
     {
         if ($dateTime === null || $dateTime === '') {
@@ -133,7 +152,7 @@ final class DashboardService
             $userName = $actor->label !== '' ? $actor->label : 'Administrator';
         }
 
-        $environment = (string) $this->config->get('app.env', 'production');
+        $environment = $this->siteEnvironment($prefix) ?? (string) $this->config->get('app.env', 'production');
 
         $result = [
             'greeting' => [

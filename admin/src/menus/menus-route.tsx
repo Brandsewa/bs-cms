@@ -301,8 +301,21 @@ export function MenusRoute() {
       list
         .filter((it) => it.id !== id)
         .map((it) => (it.children ? { ...it, children: deleteRecursive(it.children) } : it));
+    const findLabel = (list: MenuItem[]): string | undefined => {
+      for (const it of list) {
+        if (it.id === id) return it.label;
+        const nested = it.children ? findLabel(it.children) : undefined;
+        if (nested) return nested;
+      }
+      return undefined;
+    };
 
-    setMenuItems((prev) => deleteRecursive(prev));
+    // Removal is staged until "Save Menu Changes"; offer a one-click undo instead of a blocking confirm.
+    const snapshot = menuItems;
+    setMenuItems(deleteRecursive(snapshot));
+    successToast(`Removed "${findLabel(snapshot) ?? 'menu item'}". Save menu changes to apply.`, {
+      action: { label: 'Undo', onClick: () => setMenuItems(snapshot) },
+    });
   };
 
   // ---- Nested drag & drop (dnd-kit) ----

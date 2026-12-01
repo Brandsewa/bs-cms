@@ -81,6 +81,8 @@ export function TiptapArticleEditor({
         heading: {
           levels: [2, 3, 4], // H1 is reserved for the post title
         },
+        // Tiptap v3's StarterKit bundles Link; we register our own configured Link below.
+        link: false,
       }),
       Link.configure({
         openOnClick: false,

@@ -506,7 +506,7 @@ export const RedirectsView: FC = () => {
         </div>
       ),
     },
-  ], [loops, chains, handleDelete]);
+  ], [loops, chains, handleDelete, handleToggleEnabled]);
 
   const filterDefs: DataTableFilter[] = [
     {
