@@ -48,102 +48,95 @@ final class InstallerController
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         if ($this->isInstalled()) {
-            return $this->htmlResponse(404, InstallerViews::errorPage('Already Installed', '<p>BS CMS is already installed on this host.</p><p>You can access the <a style=\'color:var(--primary)\' href=\'/admin\'>admin dashboard</a>.</p>', 404, '/admin', '4'));
+            return $this->htmlResponse(404, InstallerViews::errorPage('Already Installed', '<strong>BS CMS is already installed on this host.</strong>', '/admin', 4, 'Open the dashboard'));
         }
 
-        $tokenError = $this->verifySetupToken($request);
-        if ($tokenError !== null) {
-            return $tokenError;
+        $expectedToken = $this->expectedSetupToken();
+        if ($expectedToken !== '' && !$this->hasSetupToken($request, $expectedToken)) {
+            return $this->tokenRequired($request);
         }
 
-        $path = $request->getUri()->getPath();
+        $response = $this->route($request);
+
+        // Remember a valid token, so the wizard's links and forms keep working after "?token=…".
+        if ($expectedToken !== '') {
+            $secure = $request->getUri()->getScheme() === 'https' ? '; Secure' : '';
+            $response = $response->withAddedHeader('Set-Cookie', 'bs_install_token=' . rawurlencode($expectedToken) . '; Path=/; HttpOnly; SameSite=Strict' . $secure);
+        }
+
+        return $response;
+    }
+
+    private function route(ServerRequestInterface $request): ResponseInterface
+    {
+        $path = rtrim($request->getUri()->getPath(), '/');
         $method = $request->getMethod();
 
-        if ($path === '/install' || $path === '/install/' || $path === '/install/requirements') {
+        if ($path === '' && $method === 'GET') {
+            return new Response(302, ['Location' => '/install', 'Cache-Control' => 'no-store']);
+        }
+
+        if ($path === '/install' || $path === '/install/requirements') {
             return $this->showRequirements($request);
         }
 
-        if ($path === '/install/database' && $method === 'POST') {
-            return $this->processDatabase($request);
+        if ($path === '/install/database') {
+            return $method === 'POST' ? $this->processDatabase($request) : $this->showDatabase($request);
         }
 
         if ($path === '/install/execute' && $method === 'POST') {
             return $this->executeInstallation($request);
         }
 
-        return $this->htmlResponse(404, '<h1>404 Not Found</h1>');
+        return $this->htmlResponse(404, InstallerViews::errorPage('Page Not Found', '<strong>There is no setup page at this address.</strong>', '/install', 1, 'Start setup'));
     }
 
     public function showRequirements(ServerRequestInterface $request): ResponseInterface
     {
+        $checks = Requirements::check($this->storageDir, $request->getUri()->getScheme() === 'https');
+
+        return $this->htmlResponse(200, InstallerViews::requirements($checks));
+    }
+
+    /**
+     * @param array<string, mixed> $submitted values to keep after a failed attempt (never the password)
+     */
+    public function showDatabase(ServerRequestInterface $request, array $submitted = [], string $error = '', string $errorHint = '', int $status = 200): ResponseInterface
+    {
         $isHttps = $request->getUri()->getScheme() === 'https';
-        $checks = Requirements::check($this->storageDir, $isHttps);
-        $cliPhp = Requirements::detectCliPhpBinary();
-        [$csrfToken, $csrfCookie] = $this->issueCsrfToken($request);
-        $extraHeaders = ['Set-Cookie' => $this->buildCsrfCookieHeader($csrfCookie, $isHttps)];
+        if (!Requirements::check($this->storageDir, $isHttps)['can_install']) {
+            return new Response(302, ['Location' => '/install', 'Cache-Control' => 'no-store']);
+        }
+
         $uri = $request->getUri();
         $scheme = $uri->getScheme() !== '' ? $uri->getScheme() : 'http';
-        $host = $uri->getHost() !== '' ? $uri->getHost() : 'localhost';
+        $siteUrl = $scheme . '://' . ($uri->getHost() !== '' ? $uri->getHost() : 'localhost');
         $port = $uri->getPort();
-        $defaultUrl = $scheme . '://' . $host;
         if ($port !== null && !(($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443))) {
-            $defaultUrl .= ':' . $port;
+            $siteUrl .= ':' . $port;
         }
 
-        $content = '';
-        $content .= '<ul class="checklist">';
-        $phpPass = $checks['php_version']['status'] === 'pass';
-        $content .= '<li><span class="st ' . ($phpPass ? 'pass' : 'fail') . '">' . ($phpPass ? '&#10003;' : '&#10007;') . '</span><span>PHP Version <strong style="color:var(--text)">' . htmlspecialchars($checks['php_version']['current']) . '</strong></span></li>';
-        $storW = (bool) $checks['storage_writable']['writable'];
-        $content .= '<li><span class="st ' . ($storW ? 'pass' : 'fail') . '">' . ($storW ? '&#10003;' : '&#10007;') . '</span><span>Storage writable <strong style="color:var(--text)">' . ($storW ? 'Yes' : 'No') . '</strong></span></li>';
-        foreach ($checks['extensions'] as $ext => $res) {
-            $loaded = (bool) $res['loaded'];
-            $required = (bool) $res['required'];
-            $cls = $loaded ? 'pass' : ($required ? 'fail' : 'warn');
-            $mark = $loaded ? '&#10003;' : ($required ? '&#10007;' : '!') ;
-            $statusText = $loaded ? 'Loaded' : ($required ? 'Missing (Required)' : 'Missing (Optional)');
-            $content .= '<li><span class="st ' . $cls . '">' . $mark . '</span><span>Extension ' . htmlspecialchars($ext) . ' <span style="color:var(--muted)">' . htmlspecialchars($statusText) . '</span>';
-            if ($res['hint'] !== null) {
-                $content .= '<span class="hint">' . htmlspecialchars($res['hint']) . '</span>';
+        $cliPhp = Requirements::detectCliPhpBinary();
+        $values = [
+            'site_url' => $siteUrl,
+            'db_host' => '127.0.0.1',
+            'db_port' => '3306',
+            'db_name' => '',
+            'db_user' => '',
+            'db_prefix' => 'bs_',
+            'cli_php' => $cliPhp['path'],
+        ];
+        foreach (array_keys($values) as $key) {
+            if (isset($submitted[$key]) && is_scalar($submitted[$key])) {
+                $values[$key] = (string) $submitted[$key];
             }
-            $content .= '</span></li>';
-        }
-        $content .= '</ul>';
-        $content .= '<h3>CLI PHP Detection</h3><p style="font-size:.9rem;margin:4px 0 0">Detected PHP binary: <code>' . htmlspecialchars($cliPhp['path']) . '</code> (' . htmlspecialchars($cliPhp['type']) . ')</p>';
-        if ($cliPhp['warning'] !== null) {
-            $content .= '<p class="warn" style="font-size:.85rem">' . htmlspecialchars($cliPhp['warning']) . '</p>';
         }
 
-        if (!$checks['can_install']) {
-            $content .= '<div class="alert error"><strong>Requirements not met</strong><div class="alertbody">Please resolve the issues above, then refresh this page to continue the installation.</div></div>';
-            return $this->htmlResponse(200, InstallerViews::shell(1, 'System Requirements', $content), $extraHeaders);
-        }
+        [$csrfToken, $csrfCookie] = $this->issueCsrfToken($request);
 
-        $form = '<form method="POST" action="/install/database">';
-        $form .= '<input type="hidden" name="_csrf" value="' . htmlspecialchars($csrfToken) . '">';
-        $form .= '<label>Site URL (Admin &amp; API Base)</label><input name="site_url" value="' . htmlspecialchars($defaultUrl) . '" required>';
-        $form .= '<label>Database Host</label><input name="db_host" value="127.0.0.1" required>';
-        $form .= '<label>Database Port</label><input name="db_port" value="3306" required>';
-        $form .= '<label>Database Name</label><input name="db_name" placeholder="e.g. bs_cms" required>';
-        $form .= '<label>Database User</label><input name="db_user" placeholder="e.g. bs_user" required>';
-        $form .= '<label>Database Password</label><input type="password" name="db_password">';
-        $form .= '<label>Table Prefix</label><input name="db_prefix" value="bs_" required>';
-        $form .= '<label>CLI PHP Binary Override</label><input name="cli_php" value="' . htmlspecialchars($cliPhp['path']) . '">';
-        $form .= '<div class="actions"><button type="submit" class="btn">Verify Database &amp; Continue &rarr;</button></div>';
-        $form .= '</form>';
-        $content .= '<h2>Site &amp; Database Configuration</h2>';
-        $content .= $form;
-
-        $bodyEnd = '<script>'
-            . 'var f = document.querySelector("form");'
-            . 'if (f) { f.addEventListener("submit", function() {'
-            . '  var b = f.querySelector("button[type=submit]");'
-            . '  if (b) { b.disabled = true; b.innerHTML = "<span class=spin></span> Verifying database connection..."; }'
-            . '}); }'
-            . '</script>';
-
-        return $this->htmlResponse(200, InstallerViews::shell(2, 'Site & Database Configuration', $content, ['bodyEnd' => $bodyEnd]), $extraHeaders);
-
+        return $this->htmlResponse($status, InstallerViews::database($csrfToken, $values, $cliPhp, $error, $errorHint), [
+            'Set-Cookie' => $this->buildCsrfCookieHeader($csrfCookie, $isHttps),
+        ]);
     }
 
     public function processDatabase(ServerRequestInterface $request): ResponseInterface
@@ -167,8 +160,7 @@ final class InstallerController
             $exposedList .= '</ul>';
             return $this->htmlResponse(403, InstallerViews::errorPage(
                 'Private Files Exposed',
-                '<p>The automated private-path probe discovered that private files are accessible via HTTP. Installation cannot proceed until private directories are protected.</p>' . $exposedList . '<p>Point your document root to <code>public/</code> (Mode A) or apply the Mode B hardened <code>.htaccess</code>.</p>',
-                403
+                '<strong>Private files can be reached over the web, so setup cannot continue.</strong>' . $exposedList . '<p>Point your document root to <code>public/</code>, or apply the hardened <code>.htaccess</code>.</p>'
             ));
         }
 
@@ -198,9 +190,10 @@ final class InstallerController
             $testTable = $conn->prefixTable('install_test');
             $conn->getPdo()->exec("CREATE TABLE IF NOT EXISTS `{$testTable}` (`id` INT) ENGINE=InnoDB;");
             $conn->getPdo()->exec("DROP TABLE IF EXISTS `{$testTable}`;");
+        } catch (\InvalidArgumentException $e) {
+            return $this->showDatabase($request, $body, 'Please check the form', $e->getMessage(), 400);
         } catch (Throwable $e) {
-            $msg = htmlspecialchars($e->getMessage());
-            return $this->htmlResponse(400, "<h1>Database Connection Failed</h1><p>{$msg}</p><p><a href=\"/install\">Back</a></p>");
+            return $this->showDatabase($request, $body, 'Could not connect to the database', $this->databaseHint($e->getMessage()), 400);
         }
 
         // Store credentials server-side in a short-lived temp file (never echo password back to HTML)
@@ -222,57 +215,43 @@ final class InstallerController
         file_put_contents($tmpDir . '/install_stage.tmp', Json::encode($stageData), LOCK_EX);
         @chmod($tmpDir . '/install_stage.tmp', 0600);
 
-        $isHttps = $request->getUri()->getScheme() === 'https';
+        return $this->ownerScreen($request, '', '', [
+            'Server' => $conn->getServerType() . ' ' . $conn->getServerVersion(),
+            'Database' => $dbname,
+            'Site' => $siteUrl,
+        ]);
+    }
+
+    private function databaseHint(string $message): string
+    {
+        return match (true) {
+            str_contains($message, '[1045]') => 'The database user or password was not accepted. Check both in your hosting panel.',
+            str_contains($message, '[1049]') => 'There is no database with that name. Create it in your hosting panel first.',
+            str_contains($message, '[1044]') => 'This user has no access to that database. Add the user to the database with all privileges.',
+            str_contains($message, '[2002]') => 'The database server did not answer. Check the host and port; try "localhost".',
+            str_contains($message, '[1142]') => 'This user may not create tables. Give it all privileges on the database.',
+            default => $message,
+        };
+    }
+
+    /** @param array<string, string> $summary */
+    private function ownerScreen(ServerRequestInterface $request, string $name, string $email, array $summary = [], string $error = '', int $status = 200): ResponseInterface
+    {
         [$csrfToken, $csrfCookie] = $this->issueCsrfToken($request);
 
-        // Step 3: Owner Account creation form without echoing DB password
-        $vpanel = '<div class="vpanel">'
-            . '<div class="vrow"><span class="k">Server</span><span class="v">' . htmlspecialchars($conn->getServerType()) . ' ' . htmlspecialchars($conn->getServerVersion()) . '</span><span class="st pass">&#10003; Connected</span></div>'
-            . '<div class="vrow"><span class="k">Database</span><span class="v">' . htmlspecialchars($dbname) . '</span></div>'
-            . '<div class="vrow"><span class="k">Host / User</span><span class="v">' . htmlspecialchars($host) . ' / ' . htmlspecialchars($user) . '</span></div>'
-            . '<div class="vrow"><span class="k">Site URL</span><span class="v">' . htmlspecialchars($siteUrl) . '</span></div>'
-            . '<div class="vrow"><span class="k">Private Path Probe</span><span class="st pass">&#10003; PASSED</span></div>'
-            . '</div>';
+        return $this->htmlResponse($status, InstallerViews::owner($csrfToken, $name, $email, $summary, $error), [
+            'Set-Cookie' => $this->buildCsrfCookieHeader($csrfCookie, $request->getUri()->getScheme() === 'https'),
+        ]);
+    }
 
-        $form = '<form method="POST" action="/install/execute">';
-        $form .= '<input type="hidden" name="_csrf" value="' . htmlspecialchars($csrfToken) . '">';
-        $form .= '<label>Owner Name</label><input name="owner_name" value="Administrator" required>';
-        $form .= '<label>Owner Email</label><input type="email" name="owner_email" placeholder="owner@example.com" required>';
-        $form .= '<label>Owner Password</label><input type="password" name="owner_password" id="owner_password" required minlength="12" maxlength="256">';
-        $form .= '<div id="strength-meter" class="meter">Password policy: At least 12 characters. Common passwords are blocked.</div>';
-        $form .= '<div class="actions"><button type="submit" class="btn">Run Migrations &amp; Finish Installation &rarr;</button></div>';
-        $form .= '</form>';
+    /** Browsers get the form back with the problem; other clients get problem details. */
+    private function ownerError(ServerRequestInterface $request, string $name, string $email, string $message): ResponseInterface
+    {
+        if (str_contains($request->getHeaderLine('Accept'), 'text/html')) {
+            return $this->ownerScreen($request, $name, $email, [], $message, 400);
+        }
 
-        $bodyEnd = '<script>'
-            . 'var pwd = document.getElementById("owner_password");'
-            . 'var meter = document.getElementById("strength-meter");'
-            . 'if (pwd && meter) {'
-            . '  pwd.addEventListener("input", function() {'
-            . '    var val = pwd.value;'
-            . '    if (val.length === 0) {'
-            . '      meter.textContent = "Password policy: At least 12 characters. Common passwords are blocked.";'
-            . '      meter.style.color = "var(--muted)";'
-            . '    } else if (val.length < 12) {'
-            . '      meter.textContent = "Too short (" + val.length + "/12 characters)";'
-            . '      meter.style.color = "var(--err)";'
-            . '    } else {'
-            . '      meter.textContent = "Length acceptable (" + val.length + " chars). Unique passphrase recommended.";'
-            . '      meter.style.color = "var(--ok)";'
-            . '    }'
-            . '  });'
-            . '}'
-            . 'var f = document.querySelector("form");'
-            . 'if (f) { f.addEventListener("submit", function() {'
-            . '  var b = f.querySelector("button[type=submit]");'
-            . '  if (b) { b.disabled = true; b.innerHTML = "<span class=spin></span> Running migrations & seeding..."; }'
-            . '}); }'
-            . '</script>';
-
-        return $this->htmlResponse(200, InstallerViews::shell(3, 'Create Owner Account', $vpanel . '<h2>Owner Account</h2>' . $form, [
-            'back' => 'javascript:history.back()',
-            'bodyEnd' => $bodyEnd,
-        ]), ['Set-Cookie' => $this->buildCsrfCookieHeader($csrfCookie, $isHttps)]);
-
+        return ProblemDetails::create(400, 'Bad Request', $message)->toResponse();
     }
 
     public function executeInstallation(ServerRequestInterface $request): ResponseInterface
@@ -289,7 +268,7 @@ final class InstallerController
         // 2. Perform automated private-path probe again to guarantee safety
         $probeResult = $this->probePrivatePaths($request);
         if (!$probeResult['passed']) {
-            return $this->htmlResponse(403, InstallerViews::errorPage('Security Probe Failed', '<p>Private paths are exposed via HTTP. Installation aborted.</p>', 403));
+            return $this->htmlResponse(403, InstallerViews::errorPage('Security Probe Failed', '<strong>Private paths are exposed over the web. Installation stopped.</strong>'));
         }
 
         // Validate owner inputs
@@ -298,21 +277,28 @@ final class InstallerController
         $ownerPassword = (string) ($body['owner_password'] ?? '');
 
         if ($ownerName === '') {
-            return ProblemDetails::create(400, 'Bad Request', 'Owner name cannot be empty.')->toResponse();
+            return $this->ownerError($request, $ownerName, $ownerEmail, 'Owner name cannot be empty.');
         }
         if (!filter_var($ownerEmail, FILTER_VALIDATE_EMAIL)) {
-            return ProblemDetails::create(400, 'Bad Request', 'A valid owner email address is required.')->toResponse();
+            return $this->ownerError($request, $ownerName, $ownerEmail, 'A valid owner email address is required.');
         }
 
         $hasher = new \BsCms\Auth\PasswordHasher();
         $policyViolation = $hasher->validatePolicy($ownerPassword);
         if ($policyViolation !== null) {
-            return ProblemDetails::create(400, 'Bad Request', $policyViolation)->toResponse();
+            return $this->ownerError($request, $ownerName, $ownerEmail, $policyViolation);
+        }
+        if (isset($body['owner_password_confirm']) && $body['owner_password_confirm'] !== $ownerPassword) {
+            return $this->ownerError($request, $ownerName, $ownerEmail, 'The passwords do not match.');
         }
 
         // Read staging data from short-lived server-side file
         $stageFile = $this->storageDir . '/tmp/install_stage.tmp';
         if (!is_file($stageFile)) {
+            if (str_contains($request->getHeaderLine('Accept'), 'text/html')) {
+                return $this->htmlResponse(400, InstallerViews::errorPage('Session Expired', '<strong>Please enter your database details again.</strong>', '/install/database', 3, 'Back to database'));
+            }
+
             return ProblemDetails::create(
                 400,
                 'Bad Request',
@@ -468,45 +454,20 @@ final class InstallerController
             @unlink($this->storageDir . '/install.token');
 
             // 8. Show completion screen with cron command and owner confirmation
-            $cliPhp = htmlspecialchars($config['app']['cli_php']);
-            $cronLine = "* * * * * {$cliPhp} {$this->rootDir}/bin/bs jobs:run >> /dev/null 2>&1";
+            $cronLine = "* * * * * {$config['app']['cli_php']} {$this->rootDir}/bin/bs jobs:run >> /dev/null 2>&1";
 
-            $cronEsc = htmlspecialchars($cronLine);
-            $successContent = '<div class="success-hero">'
-                . '<div class="big">&#10003;</div>'
-                . '<p style="margin:0 0 6px;font-size:1.05rem;font-weight:600">BS CMS is installed and ready.</p>'
-                . '<p style="margin:0;font-size:.88rem;color:var(--muted)">Owner account <strong style="color:var(--text)">' . htmlspecialchars($ownerEmail) . '</strong> created with role <strong>Owner</strong>.</p>'
-                . '</div>'
-                . '<p class="note" style="text-align:center">Email verification is deferred until SMTP is configured in Settings &rarr; Email.</p>'
-                . '<h3 style="text-align:center">Automate background jobs</h3>'
-                . '<p class="note" style="text-align:center">Add this line to your hosting cron schedule (run every minute):</p>'
-                . '<pre id="cronline">' . $cronEsc . '</pre>'
-                . '<p style="text-align:center"><button type="button" class="btn ghost" id="copycron">Copy cron command</button></p>';
-
-            $bodyEnd = '<script>'
-                . 'var b = document.getElementById("copycron");'
-                . 'if (b) { b.addEventListener("click", function() {'
-                . '  var line = document.getElementById("cronline").textContent;'
-                . '  if (navigator.clipboard) { navigator.clipboard.writeText(line); b.textContent = "Copied!"; setTimeout(function(){ b.textContent = "Copy cron command"; }, 2000); }'
-                . '}); }'
-                . '</script>';
-
-            return $this->htmlResponse(200, InstallerViews::shell(4, 'Installation Complete', $successContent, [
-                'back' => '/admin',
-                'bodyEnd' => $bodyEnd,
-            ]));
+            return $this->htmlResponse(200, InstallerViews::finish($ownerEmail, $cronLine));
 
         } catch (Throwable $e) {
             $msg = htmlspecialchars($e->getMessage());
             $hint = (strpos($e->getMessage(), '1062') !== false)
                 ? '<p>The owner email or data already exists from a previous installation. Reuse the original owner account or choose a different email address.</p>'
-                : '<p>If a previous installation attempt left partial data, restore the database (or drop its tables) and run the installer again.</p>';
+                : '<p>If an earlier attempt left partial data, use an empty database (or drop its tables) and run setup again.</p>';
             return $this->htmlResponse(500, InstallerViews::errorPage(
                 'Installation Failed',
-                '<p>' . $msg . '</p>' . $hint,
-                500,
-                '/install',
-                '3',
+                '<strong>' . $msg . '</strong>' . $hint,
+                '/install/database',
+                3
             ));
         }
     }
@@ -555,50 +516,52 @@ final class InstallerController
         ];
     }
 
-    private function verifySetupToken(ServerRequestInterface $request): ?ResponseInterface
+    private function expectedSetupToken(): string
     {
-        $expectedToken = '';
         $envToken = getenv('BS_INSTALL_TOKEN');
         if (is_string($envToken) && trim($envToken) !== '') {
-            $expectedToken = trim($envToken);
-        } elseif (isset($_ENV['BS_INSTALL_TOKEN']) && is_string($_ENV['BS_INSTALL_TOKEN']) && trim($_ENV['BS_INSTALL_TOKEN']) !== '') {
-            $expectedToken = trim($_ENV['BS_INSTALL_TOKEN']);
-        } else {
-            $tokenFile = $this->storageDir . '/install.token';
-            if (is_file($tokenFile)) {
-                $expectedToken = trim((string) file_get_contents($tokenFile));
+            return trim($envToken);
+        }
+        if (isset($_ENV['BS_INSTALL_TOKEN']) && is_string($_ENV['BS_INSTALL_TOKEN']) && trim($_ENV['BS_INSTALL_TOKEN']) !== '') {
+            return trim($_ENV['BS_INSTALL_TOKEN']);
+        }
+        $tokenFile = $this->storageDir . '/install.token';
+
+        return is_file($tokenFile) ? trim((string) file_get_contents($tokenFile)) : '';
+    }
+
+    private function hasSetupToken(ServerRequestInterface $request, string $expected): bool
+    {
+        $body = (array) ($request->getParsedBody() ?? []);
+        $candidates = [
+            $request->getHeaderLine('X-Install-Token'),
+            $request->getQueryParams()['token'] ?? null,
+            $body['_setup_token'] ?? null,
+            $request->getCookieParams()['bs_install_token'] ?? null,
+        ];
+        // Any one matching source is enough: a stale cookie must not defeat a correct link.
+        foreach ($candidates as $provided) {
+            if (is_string($provided) && $provided !== '' && hash_equals($expected, $provided)) {
+                return true;
             }
         }
 
-        if ($expectedToken === '') {
-            return null;
+        return false;
+    }
+
+    private function tokenRequired(ServerRequestInterface $request): ResponseInterface
+    {
+        $detail = 'A valid setup token (X-Install-Token or ?token=) is required to access the installer.';
+        if (str_contains($request->getHeaderLine('Accept'), 'text/html')) {
+            return $this->htmlResponse(403, InstallerViews::errorPage(
+                'Setup Token Required',
+                '<strong>' . htmlspecialchars($detail) . '</strong><p>Open <code>/install?token=YOUR-TOKEN</code>. The token is in <code>storage/install.token</code>.</p>',
+                '/install',
+                1
+            ));
         }
 
-        $body = (array) ($request->getParsedBody() ?? []);
-        $cookies = $request->getCookieParams();
-        $query = $request->getQueryParams();
-
-        $provided = $request->getHeaderLine('X-Install-Token');
-        if ($provided === '' && isset($query['token']) && is_string($query['token'])) {
-            $provided = $query['token'];
-        }
-        if ($provided === '' && isset($body['_setup_token']) && is_string($body['_setup_token'])) {
-            $provided = $body['_setup_token'];
-        }
-        if ($provided === '' && isset($cookies['bs_install_token']) && is_string($cookies['bs_install_token'])) {
-            $provided = $cookies['bs_install_token'];
-        }
-
-        if ($provided === '' || !hash_equals($expectedToken, $provided)) {
-            return ProblemDetails::create(
-                403,
-                'Forbidden',
-                'A valid setup token (X-Install-Token or ?token=) is required to access the installer.',
-                'https://errors.bscms.org/forbidden'
-            )->toResponse();
-        }
-
-        return null;
+        return ProblemDetails::create(403, 'Forbidden', $detail, 'https://errors.bscms.org/forbidden')->toResponse();
     }
 
     private function validateInstallDatabaseInputs(string $host, int $port, string $dbname, string $siteUrl, string $cliPhp): void

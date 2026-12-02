@@ -94,8 +94,8 @@ final class InstallerEndToEndIntegrationTest extends TestCase
         $rootDir = dirname(__DIR__, 3);
         $installer = new InstallerController($rootDir, $this->tempStorageDir);
 
-        // 1. Obtain per-client CSRF token and cookie from GET /install/requirements
-        $getRes = $installer->handle(new ServerRequest('GET', '/install/requirements'));
+        // 1. Obtain per-client CSRF token and cookie from GET /install/database
+        $getRes = $installer->handle(new ServerRequest('GET', '/install/database'));
         preg_match('/name="_csrf"\s+value="([^"]+)"/', (string) $getRes->getBody(), $tm);
         preg_match('/bs_install_csrf=([^;]+)/', $getRes->getHeaderLine('Set-Cookie'), $cm);
         $csrfToken = $tm[1] ?? '';
