@@ -128,7 +128,11 @@ printf 'remote-deploy %s %s\n' "$SHA" "$TS" >"$LOCK_DIR/owner"
 say "== 1. Check for changes made directly on the server"
 snapshot >"$STATE/live-now.sha256"
 if [ -f "$MANIFEST" ]; then
-  if ! diff <(cat "$MANIFEST") "$STATE/live-now.sha256" >"$STATE/drift.diff"; then
+  # Plain files only: shared hosts may have no /dev/fd, so no process substitution here.
+  differs=0
+  diff "$MANIFEST" "$STATE/live-now.sha256" >"$STATE/drift.diff" || differs=$?
+  [ "$differs" -le 1 ] || die "could not compare the live files with the last deploy"
+  if [ "$differs" = 1 ]; then
     say "Files differ from what the last deploy left:"
     awk '/^[<>]/ {print $3}' "$STATE/drift.diff" | LC_ALL=C sort -u | head -40 | sed 's/^/  /'
     [ "$ADOPT" = 1 ] || die "live files were changed outside the pipeline. Save that work in git first, or re-run with adopt_current."

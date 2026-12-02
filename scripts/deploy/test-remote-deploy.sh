@@ -81,6 +81,10 @@ check "a file added on the server stops the deploy" '[ $status != 0 ] && grep -q
 run ADOPT=1; status=$?
 check "adopt_current overrides the drift stop" '[ $status = 0 ] && is core/src/App.php "code newer"'
 
+reset; run ADOPT=1; run; status=$?
+check "an untouched site deploys again without adopt_current" '[ $status = 0 ] && grep -q "live files match" "$T/out"'
+check "no process substitution (shared hosts lack /dev/fd)" '! grep -qE "[<>]\(" "$SCRIPT"'
+
 reset; run ADOPT=1 SYNC_THEME=1
 check "sync_theme replaces the theme" 'is core/public/site-assets/tokens.css "theme new"'
 
