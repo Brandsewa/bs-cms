@@ -14,7 +14,7 @@
 
 ## 3. GitHub & Production Deployment
 - **Repository**: `https://github.com/Brandsewa/bs-cms.git` (default branch: `main`)
-- **Static Frontend Deploy**: Triggered via `.github/workflows/deploy.yml` (`gh workflow run deploy.yml --ref main`), which builds `starter/` against live CMS content and deploys `starter/dist/` to Hostinger.
+- **CMS Deploy**: Manual workflow `.github/workflows/deploy-core.yml` (`gh workflow run deploy-core.yml -f mode=dry-run`, then `mode=deploy`); see `docs/deploy-pipeline.md`. The live site is PHP-rendered, so published pages need no deploy.
 - **Hostinger SSH Target**:
   - Host: `145.79.58.57`
   - Port: `65002`

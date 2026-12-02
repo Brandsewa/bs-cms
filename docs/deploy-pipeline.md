@@ -5,15 +5,15 @@ local (dev/sim) -> branch -> pull request -> CI -> merge to main -> "Deploy CMS"
 ```
 
 The workflow is `.github/workflows/deploy-core.yml`; the server-side logic is
-`scripts/deploy/remote-deploy.sh`. `deploy.yml` (static Astro site) is unrelated and does not
-update the CMS.
+`scripts/deploy/remote-deploy.sh`. This deploys the CMS itself. The admin's Settings → Publishing
+panel is separate and optional: it only asks an external static site to rebuild.
 
 ## One-time setup
 
 1. **Repository variables** (Settings → Secrets and variables → Actions → Variables):
    - `PRODUCTION_PATH`: folder that contains `core/`, relative to the SSH user's home.
    - `SITE_URL`: e.g. `https://example.com` (no trailing slash).
-2. **Secrets** (already used by the static deploy): `HOSTINGER_SSH_HOST`, `HOSTINGER_SSH_PORT`,
+2. **Secrets** (repository secrets): `HOSTINGER_SSH_HOST`, `HOSTINGER_SSH_PORT`,
    `HOSTINGER_SSH_USER`, `HOSTINGER_SSH_PRIVATE_KEY`, `HOSTINGER_SSH_KNOWN_HOSTS`.
 3. Recommended: protect `main` (require a pull request and passing checks), and add required
    reviewers to the `production` environment if your GitHub plan supports it.
