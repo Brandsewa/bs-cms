@@ -11,7 +11,7 @@ use BsCms\Support\Clock;
  */
 final class Application
 {
-    public const VERSION = '1.5.1';
+    public const VERSION = '1.6.0';
 
     private string $basePath;
     private ?string $storagePath = null;

@@ -145,10 +145,13 @@ export function AppSidebar({
         ) : null}
         {!collapsed ? <span className="truncate">{item.label}</span> : null}
         {!collapsed && item.badge != null ? <span className="ml-auto">{item.badge}</span> : null}
+        {collapsed && item.badge != null ? (
+          <span data-badge-dot className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+        ) : null}
       </>
     );
     const itemClassName = cn(
-      'group flex items-center gap-2 rounded-md px-2 py-1 text-[12.5px] text-foreground-light transition-colors cursor-pointer',
+      'group relative flex items-center gap-2 rounded-md px-2 py-1 text-[12.5px] text-foreground-light transition-colors cursor-pointer',
       'hover:bg-surface-200/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
       isActive && 'bg-surface-200 text-foreground font-medium shadow-xs',
       collapsed && 'h-8 w-8 justify-center px-0 mx-auto'

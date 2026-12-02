@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
   Badge,
   Button,
   Card,
   CardContent,
   PageContainer,
   PageHeader,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   Spinner,
 } from '@bs/ui';
-import { ArrowUpCircle, CheckCircle2 } from 'lucide-react';
+import { ArrowUpCircle, CheckCircle2, ChevronRight } from 'lucide-react';
 import { apiClient } from '../lib/api';
 import { formatAdminDate } from '../lib/datetime';
 import { UpdateInstall } from '../shell/update-install';
@@ -37,11 +38,19 @@ interface History {
 
 const HISTORY_KEY = ['system-updates-releases'];
 
+const summary = (release: Release) => {
+  const changes = countChanges(release.notes);
+  const when = release.published_at ? ` · ${formatAdminDate(release.published_at)}` : '';
+  return `${changes} ${changes === 1 ? 'change' : 'changes'}${when}`;
+};
+
 const isNewer = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }) > 0;
 
 export function UpdatesView() {
   const queryClient = useQueryClient();
   const [checking, setChecking] = useState(false);
+  const [selected, setSelected] = useState<Release | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const status = useUpdateStatus();
   const history = useQuery({
     queryKey: HISTORY_KEY,
@@ -84,13 +93,13 @@ export function UpdatesView() {
       />
 
       <Card>
-        <CardContent className="space-y-4 p-5">
+        <CardContent className="p-5">
           {status.isPending ? (
             <Spinner />
           ) : !data ? (
             <p role="alert" className="text-13 text-foreground">The update status could not be loaded.</p>
           ) : (
-            <>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex items-start gap-3">
                 {available ? (
                   <ArrowUpCircle className="mt-0.5 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
@@ -105,6 +114,11 @@ export function UpdatesView() {
                     Installed version {current}
                     {data.checked_at ? ` · Last checked ${formatAdminDate(data.checked_at)}` : ''}
                   </p>
+                  {available ? (
+                    <p className="text-13 text-muted-foreground">
+                      Updating shows visitors a maintenance page for a short while. The database is backed up first.
+                    </p>
+                  ) : null}
                   {data.check_failed ? (
                     <p className="text-13 text-foreground">The last check could not reach the release server.</p>
                   ) : null}
@@ -112,19 +126,15 @@ export function UpdatesView() {
               </div>
 
               {available ? (
-                <div className="space-y-3 border-t border-border pt-4">
-                  <p className="text-13 text-muted-foreground">
-                    Updating shows visitors a maintenance page for a short while. The database is backed up first.
-                  </p>
-                  <UpdateInstall version={latest!.version} />
+                <UpdateInstall version={latest!.version}>
                   {latest!.download_url ? (
-                    <a className="text-13 underline" href={latest!.download_url} rel="noreferrer noopener">
+                    <a className="text-12 underline" href={latest!.download_url} rel="noreferrer noopener">
                       Download the release to update by hand
                     </a>
                   ) : null}
-                </div>
+                </UpdateInstall>
               ) : null}
-            </>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -145,34 +155,53 @@ export function UpdatesView() {
 
         {releases.length > 0 ? (
           <Card>
-            <CardContent className="px-5 py-0">
-              <Accordion type="multiple" defaultValue={releases.slice(0, 1).map((r) => r.version)}>
-                {releases.map((release) => {
-                  const changes = countChanges(release.notes);
-                  return (
-                    <AccordionItem key={release.version} value={release.version} className="last:border-b-0">
-                      <AccordionTrigger>
-                        <span className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-                          <span>Version {release.version}</span>
-                          {release.version === current ? <Badge>Installed</Badge> : null}
-                          {isNewer(release.version, current) ? <Badge variant="outline">New</Badge> : null}
-                          <span className="ml-auto text-12 font-normal text-muted-foreground">
-                            {changes} {changes === 1 ? 'change' : 'changes'}
-                            {release.published_at ? ` · ${formatAdminDate(release.published_at)}` : ''}
-                          </span>
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent>
-                        <ReleaseNotes notes={release.notes} />
-                      </AccordionContent>
-                    </AccordionItem>
-                  );
-                })}
-              </Accordion>
+            <CardContent className="p-0">
+              <ul className="divide-y divide-border">
+                {releases.map((release) => (
+                  <li key={release.version}>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setSelected(release);
+                        setDrawerOpen(true);
+                      }}
+                      className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-left text-13 font-medium text-foreground cursor-pointer hover:bg-surface-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <span>Version {release.version}</span>
+                      {release.version === current ? <Badge>Installed</Badge> : null}
+                      {isNewer(release.version, current) ? <Badge variant="outline">New</Badge> : null}
+                      <span className="ml-auto text-12 font-normal text-muted-foreground">{summary(release)}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </CardContent>
           </Card>
         ) : null}
       </section>
+
+      <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <SheetContent className="w-full max-w-none sm:w-[30vw] sm:min-w-[420px] sm:max-w-none">
+          {selected ? (
+            <>
+              <SheetHeader>
+                <SheetTitle>Version {selected.version}</SheetTitle>
+                <SheetDescription>{summary(selected)}</SheetDescription>
+              </SheetHeader>
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Release notes"
+                className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <ReleaseNotes notes={selected.notes} />
+              </div>
+            </>
+          ) : null}
+        </SheetContent>
+      </Sheet>
     </PageContainer>
   );
 }

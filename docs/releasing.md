@@ -1,7 +1,7 @@
 # Releasing
 
 Installed sites compare their own version (`Application::VERSION`) with the latest GitHub release
-and show owners and admins an **Update available** item in the sidebar. They check at most every
+and show owners and admins a **New** badge on the **Updates** menu item. They check at most every
 six hours, and only send the request for the latest release with a generic user agent.
 
 ## Signing key (one-time)
