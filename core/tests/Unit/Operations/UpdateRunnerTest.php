@@ -101,6 +101,40 @@ final class UpdateRunnerTest extends TestCase
         file_put_contents($file, (string) json_encode(['deadline' => time() - 1] + $state));
     }
 
+    private function leaveDownload(): string
+    {
+        $dir = $this->dir . '/site/core/storage/update/releases/1.2.0-old/release/core';
+        mkdir($dir, 0700, true);
+        file_put_contents($dir . '/big.bin', 'x');
+
+        return $this->dir . '/site/core/storage/update/releases';
+    }
+
+    public function testDownloadsAreRemovedOnceAnUpdateIsAccepted(): void
+    {
+        $token = $this->runner()->start('1.4.0')['token'];
+        $releases = $this->leaveDownload();
+
+        $this->runner('1.4.0')->finalize($token);
+
+        $this->assertDirectoryDoesNotExist($releases);
+        $this->assertSame('new', $this->code());
+    }
+
+    public function testDownloadsAreRemovedWhenAnUpdateIsRefused(): void
+    {
+        $releases = $this->leaveDownload();
+
+        try {
+            $this->runner(unsafe: 'not safe')->start('1.4.0');
+            $this->fail('The update should have been refused.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('not safe', $e->getMessage());
+        }
+
+        $this->assertDirectoryDoesNotExist($releases);
+    }
+
     public function testStartSwapsTheCodeUnderMaintenanceAndFinalizeAcceptsIt(): void
     {
         $result = $this->runner()->start('1.4.0');
