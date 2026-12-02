@@ -434,6 +434,7 @@ final class ApiRoutes
         }
         if ($maintenance !== null) {
             $routes->get('/api/v1/system/maintenance', [$maintenance, 'status']);
+            $routes->get('/api/v1/system/updates', [$maintenance, 'updates']);
             $routes->post('/api/v1/system/maintenance/enable', [$maintenance, 'enable']);
             $routes->post('/api/v1/system/maintenance/disable', [$maintenance, 'disable']);
             $routes->post('/api/v1/system/backup', [$maintenance, 'createBackup']);

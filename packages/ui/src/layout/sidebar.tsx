@@ -51,7 +51,7 @@ export interface AppSidebarProps {
   /** Optional top slot for site switcher / branding */
   header?: ReactNode;
   /** Optional bottom slot for user profile / status */
-  footer?: ReactNode;
+  footer?: ReactNode | ((collapsed: boolean) => ReactNode);
   /** Whether to show the collapse toggle button (default true). Set to false on mobile drawers. */
   showCollapseButton?: boolean;
 }
@@ -256,7 +256,7 @@ export function AppSidebar({
       ))}
 
       <div className="mt-auto space-y-2 pt-2">
-        {footer ? footer : null}
+        {typeof footer === 'function' ? footer(collapsed) : footer}
         {showCollapseButton ? (
           <>
             <button
