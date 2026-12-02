@@ -966,12 +966,14 @@ final class CoreServiceProvider implements ServiceProvider
             $repository = (string) $app->getConfig()->get('updates.repository', \BsCms\Operations\UpdateCheckService::DEFAULT_REPOSITORY);
 
             // Built on demand: only the update steps need it.
-            $runner = static function () use ($c, $app, $keyFile, $repository): \BsCms\Operations\UpdateRunner {
+            $runner = static function () use ($c, $app, $repository): \BsCms\Operations\UpdateRunner {
                 // Releases are larger than the usual cap and take longer to fetch.
                 $http = new \BsCms\Security\HttpClient(120, 40 * 1024 * 1024);
-                $stager = new \BsCms\Operations\ReleaseStager(
-                    $app->storagePath('update/releases'),
-                    $keyFile,
+
+                return \BsCms\Operations\UpdateRunnerFactory::create(
+                    $app,
+                    $c->get(Connection::class),
+                    $c->get(\BsCms\Operations\DatabaseBackupService::class),
                     $c->get(\BsCms\Operations\SelfUpdaterService::class),
                     static function (string $url) use ($http): string {
                         $response = $http->get($url, ['User-Agent' => 'BS-CMS']);
@@ -982,17 +984,6 @@ final class CoreServiceProvider implements ServiceProvider
                         return $response['body'];
                     },
                     $repository
-                );
-                $tasks = new \BsCms\Operations\UpdateTasks($app, $c->get(Connection::class));
-
-                return new \BsCms\Operations\UpdateRunner(
-                    $app->storagePath(),
-                    Application::VERSION,
-                    new \BsCms\Operations\UpdateInstaller($app->basePath(), $app->storagePath('update')),
-                    static fn (string $version): string => $stager->stage($version),
-                    static fn (string $release) => $tasks->assertSafeSchema($release),
-                    static fn (): string => $c->get(\BsCms\Operations\DatabaseBackupService::class)->createBackup('pre_update')['file'],
-                    static fn () => $tasks->upgrade()
                 );
             };
 
