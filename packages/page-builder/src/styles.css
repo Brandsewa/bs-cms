@@ -391,6 +391,22 @@
   transition: all 120ms ease;
 }
 
+/* Inspector: low-contrast warning under Background Color (review P2-3). */
+.brx-contrast-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fcd34d;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .brx-tag-pill:hover {
   border-color: var(--puck-color-border-hover, #cbd5e1);
   color: var(--puck-color-text, #0f172a);
@@ -1388,8 +1404,9 @@
 
 .bs-button--outline {
   background-color: transparent;
-  color: var(--color-primary, #1e3d2b);
-  border-color: var(--color-primary, #1e3d2b);
+  /* --bs-outline-color is set by a parent layout's "Default Text Color" so the button stays visible. */
+  color: var(--bs-outline-color, var(--color-primary, #1e3d2b));
+  border-color: var(--bs-outline-color, var(--color-primary, #1e3d2b));
 }
 
 .bs-button--ghost {
@@ -1796,4 +1813,51 @@
 .bs-global-footer .bs-container {
   max-width: var(--site-width, 1280px);
   padding-inline: 1.5rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive: "Stack on mobile" for row layouts (review P2-5)         */
+/* Row layouts (Section/Container/Block with flex-direction: row) get  */
+/* .bs-layout--stack-mobile unless the author turns it off. Children   */
+/* then become full-width and stack. Container queries make it react   */
+/* to the editor's mobile viewport too; the media query covers rows    */
+/* with no container ancestor (e.g. a row Section).                    */
+/* ------------------------------------------------------------------ */
+
+@container (max-width: 640px) {
+  .bs-layout--stack-mobile {
+    flex-direction: column !important;
+  }
+  .bs-layout--stack-mobile > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex-basis: auto !important;
+  }
+}
+@media (max-width: 640px) {
+  .bs-layout--stack-mobile {
+    flex-direction: column !important;
+  }
+  .bs-layout--stack-mobile > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex-basis: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Contrast: a layout's "Default Text Color" reaches headings and      */
+/* outline buttons (review P2-3). The renderers set these variables   */
+/* on the layout element when a text colour is chosen.                 */
+/* ------------------------------------------------------------------ */
+
+/* (.bs-button--outline uses --bs-outline-color; see the Button section above.) */
+
+/* ------------------------------------------------------------------ */
+/* Collection Loop inside a layout: the layout already provides the    */
+/* page gutters, so don't indent the loop a second time (review P3-4). */
+/* ------------------------------------------------------------------ */
+
+:is(.bs-section, .bs-container, .bs-block) .bs-collection-loop {
+  padding-inline: 0;
 }

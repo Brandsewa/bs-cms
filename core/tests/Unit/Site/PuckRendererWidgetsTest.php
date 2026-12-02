@@ -121,6 +121,57 @@ final class PuckRendererWidgetsTest extends TestCase
         $this->assertStringNotContainsString('placeholder-title', $html);
     }
 
+    /** Mirrors packages/page-builder/test/layout.test.ts (React renderer). */
+    public function testRowLayoutsStackOnMobileUnlessTurnedOff(): void
+    {
+        $render = fn (array $settings) => (new PuckRenderer())->render(self::page([
+            ['type' => 'Block', 'props' => ['id' => 'b', 'settings' => $settings]],
+        ]));
+
+        $this->assertStringContainsString('class="bs-block bs-layout--stack-mobile"', $render(['flexDirection' => 'row']));
+        $this->assertStringContainsString('class="bs-block"', $render(['flexDirection' => 'row', 'stackOnMobile' => false]));
+        $this->assertStringContainsString('class="bs-block"', $render(['flexDirection' => 'column']));
+        $this->assertStringContainsString(
+            'class="bs-section bs-section--deferred bs-reveal-fade-up"',
+            (new PuckRenderer())->render(self::page([
+                ['type' => 'Section', 'props' => ['id' => 's', 'settings' => ['deferRendering' => true, 'revealAnimation' => 'fade-up']]],
+            ])),
+            'Deferred/reveal classes must reach visitors (their CSS now ships to the site).'
+        );
+    }
+
+    public function testLayoutTextColourAlsoSetsHeadingAndOutlineVariables(): void
+    {
+        $html = (new PuckRenderer())->render(self::page([
+            ['type' => 'Section', 'props' => ['id' => 's', 'settings' => ['backgroundColor' => '#1e3d2b', 'color' => '#ffffff']]],
+        ]));
+        foreach (['color:#ffffff', '--color-heading:#ffffff', '--color-text:#ffffff', '--bs-outline-color:#ffffff'] as $decl) {
+            $this->assertStringContainsString($decl, $html);
+        }
+
+        // Anything that isn't a plain colour never reaches the custom properties.
+        $evil = (new PuckRenderer())->render(self::page([
+            ['type' => 'Section', 'props' => ['id' => 's', 'settings' => ['color' => 'red;background:url(//x)']]],
+        ]));
+        $this->assertStringNotContainsString('--color-heading', $evil);
+    }
+
+    public function testVideoHasAnAccessibleNameAndOptionalCaptions(): void
+    {
+        $render = fn (array $props) => (new PuckRenderer())->render(self::page([['type' => 'Video', 'props' => ['id' => 'v', ...$props]]]));
+
+        $file = $render(['sourceType' => 'file', 'url' => '/media/a.mp4', 'title' => 'Picking "first flush"', 'captions' => '/media/a.vtt']);
+        $this->assertStringContainsString('aria-label="Picking &quot;first flush&quot;"', $file);
+        $this->assertStringContainsString('<track kind="captions" src="/media/a.vtt"', $file);
+
+        $unsafe = $render(['sourceType' => 'file', 'url' => '/media/a.mp4', 'captions' => 'javascript:alert(1)']);
+        $this->assertStringNotContainsString('<track', $unsafe);
+        $this->assertStringContainsString('aria-label="Video"', $unsafe);
+
+        $yt = $render(['sourceType' => 'youtube', 'url' => 'https://youtu.be/aqz-KE-bpKQ', 'title' => 'Estate tour']);
+        $this->assertStringContainsString('title="Estate tour"', $yt);
+    }
+
     public function testButtonRendersItsIconOnTheChosenSide(): void
     {
         $icons = require dirname(__DIR__, 3) . '/resources/icons/lucide.php';

@@ -489,6 +489,42 @@
     }
   }
 
+  // Small screens: collapse the header links behind a "Menu" button. Without JavaScript the
+  // links simply stay visible and wrap, as before.
+  function initNavToggle(root) {
+    var doc = root || (typeof document !== 'undefined' ? document : null);
+    if (!doc || typeof doc.querySelectorAll !== 'function') return;
+    var navs = doc.querySelectorAll('header > .site-nav');
+    for (var i = 0; i < navs.length; i++) {
+      (function (nav, n) {
+        var links = nav.querySelector('.nav-links');
+        if (!links || nav.querySelector('.nav-toggle')) return;
+        if (!links.id) links.id = 'bs-nav-links-' + n;
+        var button = nav.ownerDocument.createElement('button');
+        button.type = 'button';
+        button.className = 'nav-toggle';
+        button.textContent = 'Menu';
+        button.setAttribute('aria-expanded', 'false');
+        button.setAttribute('aria-controls', links.id);
+        var setOpen = function (open) {
+          button.setAttribute('aria-expanded', open ? 'true' : 'false');
+          nav.classList.toggle('is-open', open);
+        };
+        button.addEventListener('click', function () {
+          setOpen(button.getAttribute('aria-expanded') !== 'true');
+        });
+        nav.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+            setOpen(false);
+            button.focus();
+          }
+        });
+        nav.insertBefore(button, links);
+        nav.classList.add('has-toggle');
+      })(navs[i], i);
+    }
+  }
+
   function initTabs(root) {
     var doc = root || (typeof document !== 'undefined' ? document : null);
     if (!doc || typeof doc.querySelectorAll !== 'function') return;
@@ -538,6 +574,7 @@
     initContactForms: initContactForms,
     initCollectionLoops: initCollectionLoops,
     initTabs: initTabs,
+    initNavToggle: initNavToggle,
   };
 
   // Attach to window / global
@@ -558,12 +595,14 @@
         initContactForms(document);
         initCollectionLoops(document);
         initTabs(document);
+        initNavToggle(document);
       });
     } else {
       initEmbedLoader(document);
       initContactForms(document);
       initCollectionLoops(document);
       initTabs(document);
+      initNavToggle(document);
     }
   }
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

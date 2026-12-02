@@ -31,7 +31,7 @@ jobs:
           else
             BASE="$(git rev-parse HEAD~1 2>/dev/null || echo HEAD)"
           fi
-          if git diff --name-only "$BASE" HEAD | grep -qE '^(packages/ui/|packages/client/|admin/|package\.json$|package-lock\.json$|eslint\.config\.js$|\.github/workflows/ci\.yml$)'; then
+          if git diff --name-only "$BASE" HEAD | grep -qE '^(packages/ui/|packages/client/|packages/page-builder/|admin/|package\.json$|package-lock\.json$|eslint\.config\.js$|\.github/workflows/ci\.yml$)'; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
           else
             echo "ui=false" >> "$GITHUB_OUTPUT"

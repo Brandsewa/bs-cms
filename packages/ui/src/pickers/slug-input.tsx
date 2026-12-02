@@ -166,6 +166,10 @@ export function SlugInput({
         </span>
       </div>
 
+      {locked && !disabled && source !== undefined ? (
+        <p className="text-xs text-muted-foreground">Filled in automatically. Use the lock button to edit it.</p>
+      ) : null}
+
       {urlPrefix ? (
         <p className="truncate text-xs text-muted-foreground">
           {urlPrefix}

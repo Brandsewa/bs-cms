@@ -56,16 +56,18 @@ function hasVisibleText(children: string): boolean {
   });
 }
 
-export function findUnlabelledIconButtons(source: string): number[] {
+export function findUnlabelledIconButtons(source: string, tag = 'Button'): number[] {
   const lines: number[] = [];
+  const open = `<${tag}`;
+  const close = `</${tag}>`;
   let i = 0;
-  while ((i = source.indexOf('<Button', i)) !== -1) {
-    if (!/[\s>]/.test(source[i + 7] ?? '')) {
-      i += 7;
+  while ((i = source.indexOf(open, i)) !== -1) {
+    if (!/[\s>]/.test(source[i + open.length] ?? '')) {
+      i += open.length;
       continue;
     }
     // Find the end of the opening tag, skipping `>` inside `{...}` (e.g. arrow functions).
-    let j = i + 7;
+    let j = i + open.length;
     for (let depth = 0; j < source.length; j++) {
       const c = source[j];
       if (c === '{') depth++;
@@ -77,7 +79,7 @@ export function findUnlabelledIconButtons(source: string): number[] {
       i = j;
       continue;
     }
-    const end = source.indexOf('</Button>', j);
+    const end = source.indexOf(close, j);
     const children = source.slice(j + 1, end).replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
     if (!hasVisibleText(children) && !/aria-label|aria-labelledby|title=|sr-only/.test(attrs + children)) {
       lines.push(source.slice(0, i).split('\n').length);
@@ -94,10 +96,13 @@ describe('icon-only buttons have accessible names', () => {
     expect(findUnlabelledIconButtons('<Button onClick={save}><Save /> Save</Button>')).toEqual([]);
   });
 
-  it('no admin source file has an unlabelled icon-only <Button>', () => {
-    const offenders = tsxFiles(SRC).flatMap((file) =>
-      findUnlabelledIconButtons(readFileSync(file, 'utf8')).map((line) => `${relative(SRC, file)}:${line}`)
-    );
+  it('no admin source file has an unlabelled icon-only <Button> or <button>', () => {
+    const offenders = tsxFiles(SRC).flatMap((file) => {
+      const source = readFileSync(file, 'utf8');
+      return [...findUnlabelledIconButtons(source, 'Button'), ...findUnlabelledIconButtons(source, 'button')].map(
+        (line) => `${relative(SRC, file)}:${line}`
+      );
+    });
     expect(offenders).toEqual([]);
   });
 });

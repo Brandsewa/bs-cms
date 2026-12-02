@@ -6,6 +6,8 @@ interface BricksTextInspectorProps {
   value?: TextSettings;
   onChange: (value: TextSettings) => void;
   readOnly?: boolean;
+  /** Headings don't offer text-only options such as words limit / read-more suffix (review P2-4). */
+  kind?: 'text' | 'heading';
 }
 
 const FONT_FAMILIES = [
@@ -33,6 +35,7 @@ export function BricksTextInspector({
   value = {} as TextSettings,
   onChange,
   readOnly = false,
+  kind = 'text',
 }: BricksTextInspectorProps) {
   const [activeTab, setActiveTab] = useState<'content' | 'style'>('content');
   const [openGroup, setOpenGroup] = useState<string>('layout');
@@ -168,7 +171,8 @@ export function BricksTextInspector({
             )}
           </div>
 
-          {/* Words Limit & Read More */}
+          {/* Words Limit & Read More (text only, not headings) */}
+          {kind !== 'heading' && (
           <div className="brx-control-field">
             <div className="brx-grid-2">
               <div>
@@ -196,6 +200,7 @@ export function BricksTextInspector({
               </div>
             </div>
           </div>
+          )}
         </div>
       )}
 
@@ -444,7 +449,7 @@ export function BricksTextInspector({
                       type="text"
                       className="brx-input brx-color-input"
                       value={value.color || ''}
-                      placeholder="#1e293b"
+                      placeholder="Theme colour"
                       onChange={(e) => update({ color: e.target.value })}
                     />
                   </div>
@@ -478,7 +483,8 @@ export function BricksTextInspector({
                 <div className="brx-subgroup">
                   <div className="brx-subgroup-header">
                     <label className="brx-mini-label">Font Size</label>
-                    <span className="brx-meta-hint">{value.fontSize || '16px'}</span>
+                    {/* Unset means the theme decides (e.g. a site H1 is 2.25rem), so don't show a fake 16px. */}
+                    <span className="brx-meta-hint">{value.fontSize || 'Theme default'}</span>
                   </div>
                   <div className="brx-slider-row">
                     <input
@@ -492,7 +498,7 @@ export function BricksTextInspector({
                       type="text"
                       className="brx-input brx-narrow-input"
                       value={value.fontSize || ''}
-                      placeholder="16px"
+                      placeholder="Theme"
                       onChange={(e) => update({ fontSize: e.target.value })}
                     />
                   </div>

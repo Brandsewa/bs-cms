@@ -6,6 +6,7 @@ import {
   type LayoutSettings,
   defaultSectionSettings,
   computeLayoutStyles,
+  layoutClassNames,
 } from './layout-common.js';
 
 export interface SectionProps {
@@ -20,6 +21,9 @@ export interface SectionProps {
  */
 export const Section: ComponentConfig<SectionProps> = {
   label: 'Section',
+  // Inline: Puck doesn't wrap this block in its own element, so in a row layout the block's
+  // width/flex settings apply to the actual flex item (fixes collapsed columns in the editor).
+  inline: true,
   fields: {
     settings: {
       type: 'custom',
@@ -37,7 +41,7 @@ export const Section: ComponentConfig<SectionProps> = {
   defaultProps: {
     settings: defaultSectionSettings,
   },
-  render: ({ id, settings: rawSettings }) => {
+  render: ({ id, settings: rawSettings, puck }) => {
     const s: LayoutSettings = {
       ...defaultSectionSettings,
       ...(rawSettings || {}),
@@ -46,14 +50,7 @@ export const Section: ComponentConfig<SectionProps> = {
     const rawTag = s.tag || defaultSectionSettings.tag || 'section';
     const Tag: ElementType = rawTag;
     const style = computeLayoutStyles(s, 'section');
-    const classes = [
-      'bs-section',
-      s.deferRendering ? 'bs-section--deferred' : '',
-      s.revealAnimation === 'fade-up' ? 'bs-reveal-fade-up' : '',
-      s.customClass,
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const classes = layoutClassNames(s, 'section');
     const domId = s.customId || id;
 
     const linkProps =
@@ -73,6 +70,7 @@ export const Section: ComponentConfig<SectionProps> = {
         className={classes}
         style={style}
         {...linkProps}
+        ref={puck?.dragRef ?? undefined}
       />
     );
   },

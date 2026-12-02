@@ -6,6 +6,7 @@ import {
   type LayoutSettings,
   defaultBlockSettings,
   computeLayoutStyles,
+  layoutClassNames,
 } from './layout-common.js';
 
 export interface BlockProps {
@@ -19,6 +20,9 @@ export interface BlockProps {
  */
 export const Block: ComponentConfig<BlockProps> = {
   label: 'Block',
+  // Inline: Puck doesn't wrap this block in its own element, so in a row layout the block's
+  // width/flex settings apply to the actual flex item (fixes collapsed columns in the editor).
+  inline: true,
   fields: {
     settings: {
       type: 'custom',
@@ -36,7 +40,7 @@ export const Block: ComponentConfig<BlockProps> = {
   defaultProps: {
     settings: defaultBlockSettings,
   },
-  render: ({ id, settings: rawSettings }) => {
+  render: ({ id, settings: rawSettings, puck }) => {
     const s: LayoutSettings = {
       ...defaultBlockSettings,
       ...(rawSettings || {}),
@@ -45,13 +49,7 @@ export const Block: ComponentConfig<BlockProps> = {
     const rawTag = s.tag || defaultBlockSettings.tag || 'div';
     const Tag: ElementType = rawTag;
     const style = computeLayoutStyles(s, 'block');
-    const classes = [
-      'bs-block',
-      s.revealAnimation === 'fade-up' ? 'bs-reveal-fade-up' : '',
-      s.customClass,
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const classes = layoutClassNames(s, 'block');
     const domId = s.customId || id;
 
     const linkProps =
@@ -71,6 +69,7 @@ export const Block: ComponentConfig<BlockProps> = {
         className={classes}
         style={style}
         {...linkProps}
+        ref={puck?.dragRef ?? undefined}
       />
     );
   },

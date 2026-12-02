@@ -329,6 +329,8 @@ export function TaxonomiesRoute() {
               <button
                 type="button"
                 onClick={() => toggleExpand(node.id)}
+                aria-expanded={isExpanded}
+                aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${node.name}`}
                 className="p-0.5 rounded text-muted-foreground hover:text-foreground"
               >
                 {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}

@@ -212,8 +212,15 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
 
     const win = window.open('about:blank', '_blank');
     const openUrl = (url: string) => {
-      if (win) win.location.href = url;
-      else window.open(url, '_blank');
+      if (win) {
+        win.location.href = url;
+        return;
+      }
+      if (window.open(url, '_blank')) return;
+      // Pop-up blocked (review P3-5): offer the link instead of failing silently.
+      successToast('Your browser blocked the preview tab.', {
+        action: { label: 'Copy preview link', onClick: () => void navigator.clipboard?.writeText(url) },
+      });
     };
     const origin = staticPreviewOrigin();
     const s = entry?.slug || '';
