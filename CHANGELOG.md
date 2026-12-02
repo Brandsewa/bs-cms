@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] — 2026-12-02
+
+### Added
+- **Update now**: site owners can install a newer release from the update dialog. The release is checked against its signature, the database is backed up, and the site shows a maintenance page while the code is replaced. A failed update restores the previous code; the database backup is not restored automatically.
+- Releases are signed, so a site only installs files published by this project.
+
+### Upgrading
+- Sites on 1.3.0 or earlier have no Update now button yet: update to 1.4.0 by hand once (see `docs/releasing.md`).
+- Sites deployed by a pipeline should turn the button off with `core/config/updates.php` returning `['allow_install' => false]`.
+
 ## [1.3.0] — 2026-12-02
 
 ### Added
