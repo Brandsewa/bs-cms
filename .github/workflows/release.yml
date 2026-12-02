@@ -1,0 +1,60 @@
+name: Publish release
+
+# Manual on purpose: a release is what installed sites are told to update to. See docs/releasing.md.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require main and green CI
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::Release only from main."; exit 1; }
+          result=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --limit 1 --json conclusion -q '.[0].conclusion')
+          [ "$result" = "success" ] || { echo "::error::CI has not succeeded for $GITHUB_SHA (result: ${result:-none})."; exit 1; }
+
+      - name: Read version and notes
+        run: |
+          version=$(sed -n "s/.*public const VERSION = '\([0-9]*\.[0-9]*\.[0-9]*\)';.*/\1/p" core/src/Kernel/Application.php)
+          [ -n "$version" ] || { echo "::error::No x.y.z version in Application.php."; exit 1; }
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "::error::v$version is already released. Raise Application::VERSION first."; exit 1
+          fi
+          # The CHANGELOG section for this version: from its heading to the next version heading.
+          awk -v head="## [$version]" 'index($0, head) == 1 {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no notes for $version."; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+
+      - name: Build
+        run: |
+          npm ci
+          bash tools/build-release "$VERSION"
+          cd build && sha256sum "bs-cms-$VERSION.zip" "bs-cms-$VERSION-shared.zip" > SHA256SUMS
+
+      - name: Publish
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "BS CMS $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "build/bs-cms-$VERSION.zip" "build/bs-cms-$VERSION-shared.zip" build/SHA256SUMS

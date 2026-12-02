@@ -147,7 +147,7 @@ final class ContainerAndConfigTest extends TestCase
     {
         $app = Application::create(dirname(__DIR__, 2));
         $this->assertFalse($app->isInstalled());
-        $this->assertSame('0.1.0', Application::VERSION);
+        $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', Application::VERSION);
         $this->assertStringEndsWith('/config', $app->configPath());
         $this->assertStringEndsWith('/storage', $app->storagePath());
         $this->assertStringEndsWith('/public', $app->publicPath());

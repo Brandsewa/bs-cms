@@ -8,6 +8,7 @@ use BsCms\Authz\Authorizer;
 use BsCms\Authz\Subject;
 use BsCms\Operations\DatabaseBackupService;
 use BsCms\Operations\SelfUpdaterService;
+use BsCms\Operations\UpdateCheckService;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -17,7 +18,8 @@ final class MaintenanceController extends BaseController
         private readonly SelfUpdaterService $updater,
         private readonly DatabaseBackupService $backupService,
         private readonly Authorizer $authorizer,
-        private readonly string $storageDir
+        private readonly string $storageDir,
+        private readonly UpdateCheckService $updateCheck
     ) {
     }
 
@@ -41,6 +43,16 @@ final class MaintenanceController extends BaseController
             'maintenance_mode' => $inMaintenance,
             'details' => $details,
         ]);
+    }
+
+    public function updates(ServerRequestInterface $request): ResponseInterface
+    {
+        $perm = $this->requirePermission($this->authorizer, $request, 'update', new Subject('system', 'maintenance'));
+        if ($perm !== null) {
+            return $perm;
+        }
+
+        return $this->json($this->updateCheck->status(($request->getQueryParams()['refresh'] ?? '') === '1'));
     }
 
     public function enable(ServerRequestInterface $request): ResponseInterface

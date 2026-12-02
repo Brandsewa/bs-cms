@@ -945,7 +945,20 @@ final class CoreServiceProvider implements ServiceProvider
                 $c->get(\BsCms\Operations\SelfUpdaterService::class),
                 $c->get(\BsCms\Operations\DatabaseBackupService::class),
                 $c->get(Authorizer::class),
-                $app->storagePath()
+                $app->storagePath(),
+                $c->get(\BsCms\Operations\UpdateCheckService::class)
+            );
+        });
+
+        $container->singleton(\BsCms\Operations\UpdateCheckService::class, function (Container $c) use ($app): \BsCms\Operations\UpdateCheckService {
+            $http = $c->get(\BsCms\Security\HttpClient::class);
+
+            return new \BsCms\Operations\UpdateCheckService(
+                $app->storagePath('cache/update-check.json'),
+                Application::VERSION,
+                static fn (string $url, array $headers): array => $http->get($url, $headers),
+                (string) $app->getConfig()->get('updates.repository', \BsCms\Operations\UpdateCheckService::DEFAULT_REPOSITORY),
+                (bool) $app->getConfig()->get('updates.enabled', true)
             );
         });
         // MARKETPLACE & PLUGINS BEGIN

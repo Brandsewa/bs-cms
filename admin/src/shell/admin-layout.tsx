@@ -41,6 +41,7 @@ import { ShellBannerArea } from './banner-area';
 import { OfflineBanner } from './offline-banner';
 import { NotificationDrawerTrigger } from './notification-drawer';
 import { KeyboardShortcutsDialog, useShortcutsDialog } from './shortcuts-dialog';
+import { UpdateNotice } from './update-notice';
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -212,6 +213,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       hasPermission={hasPermission}
       activeId={activeId}
       showCollapseButton={!isMobile}
+      footer={isOwner ? (collapsed) => <UpdateNotice collapsed={collapsed} /> : undefined}
       renderLink={(item, content, isActive, className) => {
         const adminItem = item as AdminSidebarItem;
         const target = adminItem.to ? (adminItem.to.replace(/^\/admin/, '') || '/') : null;
