@@ -54,7 +54,20 @@ jobs:
           bash tools/build-release "$VERSION"
           cd build && sha256sum "bs-cms-$VERSION.zip" "bs-cms-$VERSION-shared.zip" > SHA256SUMS
 
+      # Signed releases are what the in-dashboard updater will accept. Until a key has been set up
+      # (docs/releasing.md) releases are published unsigned; once it has, signing is mandatory.
+      - name: Sign
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -f core/resources/release-key.pub ]; then
+            php tools/sign-release.php build/SHA256SUMS
+          else
+            echo "::warning::No release key set up, publishing unsigned."
+          fi
+
       - name: Publish
         run: |
+          signature=(); [ ! -f build/SHA256SUMS.sig ] || signature=(build/SHA256SUMS.sig)
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "BS CMS $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            "build/bs-cms-$VERSION.zip" "build/bs-cms-$VERSION-shared.zip" build/SHA256SUMS
+            "build/bs-cms-$VERSION.zip" "build/bs-cms-$VERSION-shared.zip" build/SHA256SUMS "${signature[@]}"
