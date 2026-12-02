@@ -4,6 +4,18 @@ Installed sites compare their own version (`Application::VERSION`) with the late
 and show owners and admins an **Update available** item in the sidebar. They check at most every
 six hours, and only send the request for the latest release with a generic user agent.
 
+## Signing key (one-time)
+
+The repository owner runs this once, then commits `core/resources/release-key.pub`:
+
+```
+php tools/setup-signing-key.php
+```
+
+It stores the private key directly in the Actions secret `RELEASE_SIGNING_KEY`; it is never shown or
+saved locally, so it cannot be recovered, only replaced. Anyone who can change workflows on `main`
+can use that secret, so protect `main`.
+
 ## Publish a release
 
 1. In a pull request, raise `Application::VERSION` in `core/src/Kernel/Application.php`
