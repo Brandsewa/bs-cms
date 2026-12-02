@@ -76,6 +76,15 @@ The biggest problems:
 
 ---
 
+## Status of the P2 and P3 items (✅ fixed in `fix/page-builder-remaining`)
+
+- **P2-1** layout blocks render inline, so columns match the live page. **P2-2** the canvas uses the site's stylesheet, scoped to the canvas. **P2-4** headings no longer show text-only options.
+- **P2-3** a layout text colour reaches headings and outline buttons; the inspector warns about low contrast with a one-click fix.
+- **P2-5** "Stack on mobile" (on by default for rows). Full per-device settings are **not** built. **P2-6** collapsible header menu on phones.
+- **P3-1** "Add a block" control above the palette. **P3-2** readable announcements. **P3-3** video title and captions. **P3-4** loop indent. **P3-5** "Copy preview link" when pop-ups are blocked. **P3-6** correct page URL prefix and a slug-lock hint. **P3-7** labelled tree toggles; the label test covers `<button>`. (The featured-image control already had a text label.) **P3-8** consistent names.
+- Also: the site's `page-builder.css` had drifted from the editor's by ~225 lines; it is now generated from one source (`tools/sync-site-css.mjs`).
+- **Deploy note:** `core/public/site-assets/` (`embed.js`, `tokens.css`, `page-builder.css`) must be deployed too; the earlier manual deploys excluded that folder.
+
 ## P2: the editor doesn't match the live page (WYSIWYG gaps)
 
 ### P2-1. Row layouts collapse in the editor canvas

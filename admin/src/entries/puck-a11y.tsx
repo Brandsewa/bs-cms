@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useGetPuck } from '@puckeditor/core';
 import type { Config, Data, PuckAction } from '@puckeditor/core';
+import { BrxSelect } from '@bs/page-builder';
 
 /**
  * Page-builder accessibility (review P3-1, P3-2):
- * - `PuckDrawerItem`: every palette item gets an "Add" button, so blocks can be inserted by
+ * - `PuckQuickAdd`: an "Add a block" control above the palette, so blocks can be inserted by
  *   click or keyboard, not only by drag-and-drop.
  * - `describePuckAction` + `usePuckAnnouncer`: plain-language screen-reader announcements
  *   ("Heading added.") instead of dnd-kit's "Draggable item Section-09bb… was dropped over
@@ -85,11 +86,15 @@ export function usePuckAnnouncer(): { announce: (message: string) => void; regio
 }
 
 /**
- * Palette item with an "Add" button: inserts the block after the selected block (or inside it,
- * if it's a Section/Container/Block), or at the end of the page when nothing is selected.
+ * "Add a block" control above the palette: insert any block by click or keyboard, without
+ * drag-and-drop. It lives outside Puck's draggable items (a button inside a draggable would be a
+ * nested control). The block goes inside the selected Section/Container/Block, after the selected
+ * element otherwise, or at the end of the page when nothing is selected.
  */
-export function PuckDrawerItem({ children, name }: { children: ReactNode; name: string }) {
+export function PuckQuickAdd({ children }: { children: ReactNode }) {
   const getPuck = useGetPuck();
+  const [type, setType] = useState('Section');
+  const options = Object.keys(getPuck().config.components).map((name) => ({ value: name, label: labelFor(getPuck().config, name) }));
 
   const add = () => {
     const { appState, dispatch, selectedItem, getSelectorForId } = getPuck();
@@ -107,18 +112,21 @@ export function PuckDrawerItem({ children, name }: { children: ReactNode; name: 
       }
     }
 
-    dispatch({ type: 'insert', componentType: name, destinationIndex: index, destinationZone: zone });
+    dispatch({ type: 'insert', componentType: type, destinationIndex: index, destinationZone: zone });
     dispatch({ type: 'setUi', ui: { itemSelector: { index, zone } } });
   };
 
-  const label = labelFor(getPuck().config, name);
-
   return (
-    <div className="bs-drawer-item">
-      <div className="bs-drawer-item__drag">{children}</div>
-      <button type="button" className="bs-drawer-item__add" onClick={add} aria-label={`Add ${label}`} title={`Add ${label}`}>
-        +
-      </button>
+    <div>
+      <div className="bs-quick-add" role="group" aria-label="Add a block">
+        <div className="bs-quick-add__select">
+          <BrxSelect value={type} options={options} ariaLabel="Block type" onChange={setType} />
+        </div>
+        <button type="button" className="bs-quick-add__button" onClick={add}>
+          Add
+        </button>
+      </div>
+      {children}
     </div>
   );
 }

@@ -598,31 +598,31 @@
   overflow: auto;
 }
 
-/* Palette item with an "Add" button for click/keyboard insertion (review P3-1). */
-.bs-drawer-item {
+/* "Add a block" control above the palette: click/keyboard insertion (review P3-1). */
+.bs-quick-add {
   display: flex;
-  align-items: stretch;
-  gap: 4px;
+  gap: 6px;
+  margin-bottom: 12px;
 }
-.bs-drawer-item__drag {
+.bs-quick-add__select {
   flex: 1 1 auto;
   min-width: 0;
 }
-.bs-drawer-item__add {
+.bs-quick-add__button {
   flex: 0 0 auto;
-  width: 28px;
+  padding: 0 12px;
   border-radius: 6px;
   border: 1px solid #2b3549;
   background: #1a2233;
   color: #c7d2fe;
-  font-size: 16px;
-  line-height: 1;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
-.bs-drawer-item__add:hover {
+.bs-quick-add__button:hover {
   background: #24304a;
 }
-.bs-drawer-item__add:focus-visible {
+.bs-quick-add__button:focus-visible {
   outline: 2px solid #818cf8;
   outline-offset: 2px;
 }

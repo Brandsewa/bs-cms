@@ -13,7 +13,7 @@ import { Button } from '@bs/ui';
 import { ImagePlus } from 'lucide-react';
 import { MediaPickerModal, type MediaItem } from '../media/media-picker-modal';
 import { contactFormField } from './contact-form-field';
-import { PuckDrawerItem, describePuckAction, usePuckAnnouncer } from './puck-a11y';
+import { PuckQuickAdd, describePuckAction, usePuckAnnouncer } from './puck-a11y';
 import { SITE_SCOPE_CLASS, useSiteCanvasStyles } from './site-canvas-styles';
 
 /**
@@ -257,7 +257,7 @@ export function PuckPageEditorImpl({
             select: PuckModernSelectField,
           },
           // Click/keyboard insertion alongside drag-and-drop (review P3-1).
-          drawerItem: PuckDrawerItem,
+          drawer: PuckQuickAdd,
         }}
       />
       {announcer}
