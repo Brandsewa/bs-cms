@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace BsCms\Operations;
 
 use Closure;
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
+use SplFileInfo;
 use Throwable;
 
 /**
@@ -54,9 +58,16 @@ final class UpdateRunner
             }
 
             // Everything that can refuse the update happens before anything changes.
-            $release = ($this->stage)($version);
-            ($this->assertSafe)($release);
-            $backup = ($this->backup)();
+            $this->removeDownloads();
+            try {
+                $release = ($this->stage)($version);
+                ($this->assertSafe)($release);
+                $backup = ($this->backup)();
+            } catch (Throwable $e) {
+                $this->removeDownloads();
+
+                throw $e;
+            }
 
             $state = [
                 'phase' => 'applying',
@@ -133,6 +144,29 @@ final class UpdateRunner
                 unlink($file);
             }
         }
+        $this->removeDownloads();
+    }
+
+    /**
+     * Downloaded releases are large and only needed while installing. Best effort: a file that
+     * cannot be removed must not fail an update that has already worked.
+     */
+    private function removeDownloads(): void
+    {
+        $root = $this->workDir . '/releases';
+        if (!is_dir($root) || is_link($root)) {
+            return;
+        }
+
+        $items = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($items as $item) {
+            /** @var SplFileInfo $item */
+            $item->isDir() && !$item->isLink() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+        }
+        @rmdir($root);
     }
 
     /** @return array{phase: string, version: string, token: string, backup: string, deadline: int} */
