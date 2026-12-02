@@ -1,0 +1,97 @@
+name: Deploy CMS (production)
+
+# Manual on purpose: starting this workflow is the approval. See docs/deploy-pipeline.md.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run shows what would change; deploy applies it'
+        type: choice
+        options: [dry-run, deploy]
+        default: dry-run
+      adopt_current:
+        description: 'Accept the files now on the server as the baseline (first run, or after reviewing hand edits)'
+        type: boolean
+        default: false
+      sync_theme:
+        description: 'Also overwrite the live theme (site-assets/tokens.css) with the repository version'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-core-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    name: ${{ inputs.mode }} to production
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      # Directory (relative to the SSH user's home) that contains core/. A repository variable.
+      PRODUCTION_PATH: ${{ vars.PRODUCTION_PATH }}
+      SITE_URL: ${{ vars.SITE_URL || secrets.SITE_URL }}
+    steps:
+      - name: Require main and configuration
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::Deploy only from main."; exit 1; }
+          [[ "$PRODUCTION_PATH" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Set the repository variable PRODUCTION_PATH (folder containing core/)."; exit 1; }
+          [[ "$SITE_URL" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Set the repository variable SITE_URL, e.g. https://example.com"; exit 1; }
+
+      - name: Require green CI for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --limit 1 --json conclusion -q '.[0].conclusion')
+          [ "$result" = "success" ] || { echo "::error::CI has not succeeded for $GITHUB_SHA (result: ${result:-none})."; exit 1; }
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+
+      - name: Build release
+        run: |
+          npm ci
+          bash tools/build-release "main-${GITHUB_SHA::7}"
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT || 65002 }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+        run: |
+          [ -n "$SSH_KNOWN_HOSTS" ] || { echo "::error::HOSTINGER_SSH_KNOWN_HOSTS is required."; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          python3 starter/scripts/install-ssh-key.py
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host production\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/id_ed25519\n  IdentitiesOnly yes\n  BatchMode yes\n  StrictHostKeyChecking yes\n' \
+            "$SSH_HOST" "$SSH_PORT" "$SSH_USER" > ~/.ssh/config
+
+      - name: Upload and run
+        env:
+          MODE: ${{ inputs.mode }}
+          ADOPT: ${{ inputs.adopt_current && '1' || '0' }}
+          SYNC_THEME: ${{ inputs.sync_theme && '1' || '0' }}
+        run: |
+          short="${GITHUB_SHA::7}"
+          stage="bs-deploy/stage-$short"
+          ssh production "mkdir -p bs-deploy && chmod 700 bs-deploy && rm -rf '$stage' && mkdir '$stage'"
+          scp "build/bs-cms-main-$short-shared.zip" "production:$stage/release.zip"
+          scp scripts/deploy/remote-deploy.sh "production:$stage/remote-deploy.sh"
+          ssh production "cd '$stage' && unzip -q release.zip -d release && \
+            STAGE=\"\$HOME/$stage/release\" LIVE=\"\$HOME/$PRODUCTION_PATH\" SHA='$GITHUB_SHA' HEALTH_BASE='$SITE_URL' \
+            MODE='$MODE' ADOPT='$ADOPT' SYNC_THEME='$SYNC_THEME' bash remote-deploy.sh; status=\$?; \
+            cd \"\$HOME\" && rm -rf '$stage'; exit \$status"
