@@ -97,7 +97,7 @@ final class RequirementsAndInstallerTest extends TestCase
     public function testInstallerRendersSiteUrlField(): void
     {
         $installer = new InstallerController(dirname(__DIR__, 3), $this->tempStorageDir);
-        $request = new ServerRequest('GET', '/install/requirements');
+        $request = new ServerRequest('GET', '/install/database');
 
         $response = $installer->handle($request);
         $body = (string) $response->getBody();
@@ -106,14 +106,52 @@ final class RequirementsAndInstallerTest extends TestCase
         $this->assertStringContainsString('name="site_url"', $body);
     }
 
+    public function testSetupTokenFromLinkIsRememberedForTheWholeWizard(): void
+    {
+        file_put_contents($this->tempStorageDir . '/install.token', 'secret-token');
+        $installer = new InstallerController(dirname(__DIR__, 3), $this->tempStorageDir);
+
+        $this->assertSame(403, $installer->handle(new ServerRequest('GET', '/install'))->getStatusCode());
+
+        $opened = $installer->handle((new ServerRequest('GET', '/install'))->withQueryParams(['token' => 'secret-token']));
+        $this->assertSame(200, $opened->getStatusCode());
+        $this->assertStringContainsString('bs_install_token=secret-token', implode("\n", $opened->getHeader('Set-Cookie')));
+
+        // The next screen carries both its CSRF cookie and the remembered token.
+        $next = $installer->handle((new ServerRequest('GET', '/install/database'))->withCookieParams(['bs_install_token' => 'secret-token']));
+        $this->assertSame(200, $next->getStatusCode());
+        $this->assertCount(2, $next->getHeader('Set-Cookie'));
+    }
+
+    public function testBrowserGetsTheOwnerFormBackWhenPasswordsDiffer(): void
+    {
+        $installer = new InstallerController(dirname(__DIR__, 3), $this->tempStorageDir);
+        $csrf = $this->fetchCsrfFromInstaller($installer);
+
+        $response = $installer->handle((new ServerRequest('POST', '/install/execute', ['Accept' => 'text/html']))
+            ->withCookieParams(['bs_install_csrf' => $csrf['cookie']])
+            ->withParsedBody([
+                '_csrf' => $csrf['token'],
+                'owner_name' => 'Owner <b>',
+                'owner_email' => 'admin@example.com',
+                'owner_password' => 'CorrectHorseBatteryStaple2026!',
+                'owner_password_confirm' => 'something else entirely',
+            ]));
+
+        $body = (string) $response->getBody();
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertStringContainsString('The passwords do not match.', $body);
+        $this->assertStringContainsString('value="Owner &lt;b&gt;"', $body);
+    }
+
     /**
-     * Fetch a valid per-client CSRF token and cookie directly from GET /install/requirements.
+     * Fetch a valid per-client CSRF token and cookie directly from GET /install/database.
      *
      * @return array{token: string, cookie: string}
      */
     private function fetchCsrfFromInstaller(InstallerController $installer): array
     {
-        $getRes = $installer->handle(new ServerRequest('GET', '/install/requirements'));
+        $getRes = $installer->handle(new ServerRequest('GET', '/install/database'));
         $html = (string) $getRes->getBody();
         preg_match('/name="_csrf"\s+value="([^"]+)"/', $html, $tm);
         $setCookie = $getRes->getHeaderLine('Set-Cookie');

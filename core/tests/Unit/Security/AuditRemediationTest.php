@@ -121,7 +121,7 @@ final class AuditRemediationTest extends TestCase
         $this->assertSame(403, $unauth->getStatusCode());
 
         // Valid setup token succeeds and sets HttpOnly SameSite=Strict CSRF cookie
-        $authReq = (new ServerRequest('GET', '/install/requirements'))
+        $authReq = (new ServerRequest('GET', '/install/database'))
             ->withHeader('X-Install-Token', 'secret-install-token-xyz');
         $authRes = $installer->handle($authReq);
         $this->assertSame(200, $authRes->getStatusCode());
