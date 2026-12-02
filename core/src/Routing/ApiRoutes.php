@@ -87,8 +87,16 @@ final class ApiRoutes
         ?\BsCms\Http\Controllers\FormSubmissionsController $formSubmissions = null,
         ?\BsCms\Http\Controllers\PublicFormsController $publicForms = null,
         // MARKETPLACE & PLUGINS END
-        ?\BsCms\Http\Controllers\SitePreferencesController $sitePreferences = null
+        ?\BsCms\Http\Controllers\SitePreferencesController $sitePreferences = null,
+        ?\BsCms\Http\Controllers\UpdateController $updates = null
     ): void {
+        if ($updates !== null) {
+            $routes->get('/api/v1/system/updates/install', [$updates, 'capability']);
+            $routes->post('/api/v1/system/updates/apply', [$updates, 'apply']);
+            $routes->post('/api/v1/system/updates/finalize', [$updates, 'finalize']);
+            $routes->post('/api/v1/system/updates/abort', [$updates, 'abort']);
+        }
+
         // 1. Auth endpoints
         $routes->post('/api/v1/auth/login', [$auth, 'login']);
         $routes->post('/api/v1/auth/logout', [$auth, 'logout']);

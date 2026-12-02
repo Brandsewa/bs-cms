@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@bs/ui';
 import { ArrowUpCircle } from 'lucide-react';
 import { apiClient } from '../lib/api';
+import { UpdateInstall } from './update-install';
 
 export interface UpdateStatus {
   current_version: string;
@@ -23,7 +24,7 @@ const QUERY_KEY = ['system-updates'];
 
 /**
  * Sidebar entry shown to owners and admins when a newer release exists.
- * It only informs: nothing on the site is changed from here.
+ * Installing is offered to owners only (see UpdateInstall).
  */
 export function UpdateNotice({ collapsed }: { collapsed: boolean }) {
   const [open, setOpen] = useState(false);
@@ -92,20 +93,22 @@ export function UpdateNotice({ collapsed }: { collapsed: boolean }) {
           </div>
 
           <p className="text-12 text-muted-foreground">
-            Back up your site before updating. Updating from inside the dashboard is not available yet.
+            Back up your site before updating.
           </p>
+
+          <UpdateInstall version={latest.version} />
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" loading={checking} onClick={() => void checkAgain()}>
               Check again
             </Button>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="ghost" size="sm" asChild>
               <a href={latest.url} target="_blank" rel="noreferrer noopener">
                 View release
               </a>
             </Button>
             {latest.download_url ? (
-              <Button size="sm" asChild>
+              <Button variant="outline" size="sm" asChild>
                 <a href={latest.download_url} rel="noreferrer noopener">
                   Download
                 </a>

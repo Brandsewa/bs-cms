@@ -7,6 +7,7 @@ namespace BsCms\Operations;
 use BsCms\Cli\Console;
 use BsCms\Content\Cache\RenderedPageCache;
 use BsCms\Database\Connection;
+use BsCms\Database\Migrator;
 use BsCms\Kernel\Application;
 use BsCms\Schema\CollectionRegistry;
 use BsCms\Schema\FieldTypeRegistry;
@@ -57,9 +58,14 @@ final class UpdateTasks
             define('STDERR', fopen('php://stderr', 'w'));
         }
 
+        // Run directly rather than through the console, so a failure keeps its reason.
+        $migrator = new Migrator($this->connection);
+        $migrator->registerNamespace('core', $this->app->basePath('migrations'));
+        $migrator->migrate();
+
         $console = new Console($this->app);
 
-        foreach (['migrate', 'schema:seed', 'cache:clear'] as $command) {
+        foreach (['schema:seed', 'cache:clear'] as $command) {
             ob_start();
             $status = 1;
             $output = '';

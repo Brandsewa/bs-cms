@@ -961,6 +961,45 @@ final class CoreServiceProvider implements ServiceProvider
                 (bool) $app->getConfig()->get('updates.enabled', true)
             );
         });
+        $container->singleton(\BsCms\Http\Controllers\UpdateController::class, function (Container $c) use ($app): \BsCms\Http\Controllers\UpdateController {
+            $keyFile = $app->basePath('resources/release-key.pub');
+            $repository = (string) $app->getConfig()->get('updates.repository', \BsCms\Operations\UpdateCheckService::DEFAULT_REPOSITORY);
+
+            // Built on demand: only the update steps need it.
+            $runner = static function () use ($c, $app, $repository): \BsCms\Operations\UpdateRunner {
+                // Releases are larger than the usual cap and take longer to fetch.
+                $http = new \BsCms\Security\HttpClient(120, 40 * 1024 * 1024);
+
+                return \BsCms\Operations\UpdateRunnerFactory::create(
+                    $app,
+                    $c->get(Connection::class),
+                    $c->get(\BsCms\Operations\DatabaseBackupService::class),
+                    $c->get(\BsCms\Operations\SelfUpdaterService::class),
+                    static function (string $url) use ($http): string {
+                        $response = $http->get($url, ['User-Agent' => 'BS-CMS']);
+                        if ($response['status'] !== 200) {
+                            throw new \RuntimeException("Download failed ({$response['status']}). The release may not be signed.");
+                        }
+
+                        return $response['body'];
+                    },
+                    $repository
+                );
+            };
+
+            $blocker = static function () use ($app, $keyFile): ?string {
+                return match (true) {
+                    !(bool) $app->getConfig()->get('updates.allow_install', true) => 'Updating from the dashboard is turned off for this site.',
+                    !extension_loaded('sodium') || !extension_loaded('zip') => 'This server lacks the PHP sodium or zip extension.',
+                    !is_file($keyFile) => 'This install has no release key.',
+                    !is_writable($app->basePath()) || !is_writable($app->basePath('src')) => 'The web server cannot write to the CMS files.',
+                    default => null,
+                };
+            };
+
+            return new \BsCms\Http\Controllers\UpdateController($runner, $blocker, $c->get(\BsCms\Operations\UpdateCheckService::class));
+        });
+
         // MARKETPLACE & PLUGINS BEGIN
         $container->singleton(\BsCms\Plugins\PluginContext::class, function (Container $c): \BsCms\Plugins\PluginContext {
             return new \BsCms\Plugins\PluginContext(

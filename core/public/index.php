@@ -260,7 +260,8 @@ $router = new Router($routes);
     $container->get(\BsCms\Http\Controllers\FormSubmissionsController::class),
     $container->get(\BsCms\Http\Controllers\PublicFormsController::class),
     // MARKETPLACE & PLUGINS END
-    $container->get(\BsCms\Http\Controllers\SitePreferencesController::class)
+    $container->get(\BsCms\Http\Controllers\SitePreferencesController::class),
+    $container->get(\BsCms\Http\Controllers\UpdateController::class)
 );
 
 // Public site renderer (WordPress-style on-the-fly pages). Registered LAST so

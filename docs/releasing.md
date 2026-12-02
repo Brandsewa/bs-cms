@@ -28,8 +28,15 @@ Publishing is what notifies sites, so nothing is released automatically.
 
 ## Updating a site
 
-For now this is manual: back up, then upload the release over the install, keeping `core/config`,
-`core/storage`, `core/public/media` and the site's theme, and run `php core/bin/bs migrate`.
-Updating from inside the dashboard is not built yet.
+Owners see **Update now** in the update dialog (signed releases only). It verifies the release,
+refuses data-losing schema changes, backs up the database, replaces the code under maintenance mode
+and upgrades the database. A failure restores the previous code; the database backup is in
+`core/storage/backups` and is not restored automatically.
+
+Do not use it on a site deployed by the GitHub pipeline (the next deploy would report server edits).
+Turn it off there with `core/config/updates.php` returning `['allow_install' => false]`.
+
+By hand: back up, upload the release over the install keeping `core/config`, `core/storage`,
+`core/public/media` and the site's theme, then run `php core/bin/bs migrate` and `schema:seed`.
 
 To stop a site checking, add `core/config/updates.php` returning `['enabled' => false]`.
