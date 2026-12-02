@@ -7,6 +7,11 @@ declare(strict_types=1);
 
 define('BS_START_TIME', microtime(true));
 
+// Written by the updater while an update is unfinished; restores the old code if it never completes.
+if (is_file(__DIR__ . '/../storage/update/guard.php')) {
+    require __DIR__ . '/../storage/update/guard.php';
+}
+
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use BsCms\Database\Connection;
@@ -313,6 +318,11 @@ $kernel->addMiddleware(new \BsCms\Http\Middleware\CsrfMiddleware($adminOrigin !=
 // Handle request
 $response = $kernel->handle($request);
 sendResponse($response);
+
+// No background work while an update is unfinished: the code on disk may be changing.
+if (is_file($storageDir . '/update/state.json')) {
+    exit;
+}
 
 // Cron-optional shared-hosting fallback: flush response first (when FPM/LiteSpeed supports it)
 // then run due scheduled tasks at most once per 60s under a non-blocking flock.

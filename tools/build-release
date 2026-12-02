@@ -239,7 +239,7 @@ cp "${BUILD_DIR}/core/composer.lock" "${SHARED_STAGE}/core/composer.lock" 2>/dev
 
 # Front controller at the docroot: app root moves to ./core and the admin SPA
 # is served from core/public/admin.
-sed -e 's|$rootDir = dirname(__DIR__);|$rootDir = __DIR__ . "/core";|'     -e "s|__DIR__ . '/../vendor/autoload.php'|__DIR__ . '/core/vendor/autoload.php'|"     -e "s|__DIR__ . '/admin/index.html'|\$rootDir . '/public/admin/index.html'|g"     "${BUILD_DIR}/core/public/index.php" > "${SHARED_STAGE}/index.php"
+sed -e 's|$rootDir = dirname(__DIR__);|$rootDir = __DIR__ . "/core";|'     -e "s|__DIR__ . '/../vendor/autoload.php'|__DIR__ . '/core/vendor/autoload.php'|"     -e "s|__DIR__ . '/../storage/update/guard.php'|__DIR__ . '/core/storage/update/guard.php'|g"     -e "s|__DIR__ . '/admin/index.html'|\$rootDir . '/public/admin/index.html'|g"     "${BUILD_DIR}/core/public/index.php" > "${SHARED_STAGE}/index.php"
 cp "${BUILD_DIR}/core/public/.htaccess-mode-b" "${SHARED_STAGE}/.htaccess"
 printf "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Order Allow,Deny\n    Deny from all\n</IfModule>\n" > "${SHARED_STAGE}/core/storage/.htaccess"
 printf "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Order Allow,Deny\n    Deny from all\n</IfModule>\n" > "${SHARED_STAGE}/core/config/.htaccess"
