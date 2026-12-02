@@ -21,8 +21,10 @@ final class UpdateCheckServiceTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (is_file($this->cache)) {
-            unlink($this->cache);
+        foreach ([$this->cache, $this->cache . '.history'] as $file) {
+            if (is_file($file)) {
+                unlink($file);
+            }
         }
     }
 
@@ -99,6 +101,26 @@ final class UpdateCheckServiceTest extends TestCase
 
         $this->assertFalse($status['update_available']);
         $this->assertNull($status['latest']);
+    }
+
+    public function testHistoryListsPublishedReleasesNewestFirstAndSurvivesFailure(): void
+    {
+        $body = (string) json_encode([
+            ['tag_name' => 'v1.9.0', 'body' => 'nine'],
+            ['tag_name' => 'v1.10.0', 'body' => 'ten'],
+            ['tag_name' => 'v2.0.0', 'draft' => true],
+            ['tag_name' => 'v2.1.0', 'prerelease' => true],
+            ['tag_name' => 'api-v2'],
+        ]);
+        $online = new UpdateCheckService($this->cache, '1.9.0', static fn (): array => ['status' => 200, 'body' => $body]);
+
+        $this->assertSame(['1.10.0', '1.9.0'], array_column($online->history()['releases'], 'version'));
+
+        $offline = new UpdateCheckService($this->cache, '1.9.0', static fn (): array => throw new RuntimeException('offline'));
+        $this->assertFalse($offline->history()['check_failed']);
+        $again = $offline->history(true);
+        $this->assertTrue($again['check_failed']);
+        $this->assertCount(2, $again['releases']);
     }
 
     public function testDisabledNeverContactsGitHub(): void

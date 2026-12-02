@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] — 2026-12-02
+
+### Added
+- **Updates page** (System → Updates): the installed and available versions, **Update now**, and the release notes of recent versions, so you no longer need to visit GitHub.
+
+### Changed
+- **Update available** in the sidebar opens the Updates page instead of a pop-up.
+
 ## [1.4.2] — 2026-12-02
 
 ### Changed
