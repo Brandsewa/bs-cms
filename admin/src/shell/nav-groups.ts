@@ -1,6 +1,7 @@
 import type { SidebarGroup, SidebarItem } from '@bs/ui';
 import {
   Activity,
+  ArrowUpCircle,
   ArrowLeftRight,
   Code,
   FileText,
@@ -138,6 +139,14 @@ export const ADMIN_SIDEBAR_GROUPS: AdminSidebarGroup[] = [
         permission: 'settings:read',
         icon: Activity,
         to: '/admin/system/health',
+      },
+      {
+        id: 'updates',
+        label: 'Updates',
+        // Only owners and administrators hold this.
+        permission: 'system:update',
+        icon: ArrowUpCircle,
+        to: '/admin/system/updates',
       },
       {
         id: 'developer',

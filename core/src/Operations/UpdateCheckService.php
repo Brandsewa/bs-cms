@@ -20,6 +20,7 @@ final class UpdateCheckService
     private const SUCCESS_TTL = 6 * 3600;
     private const FAILURE_TTL = 3600;
     private const MAX_NOTES_BYTES = 20_000;
+    private const HISTORY_SIZE = 20;
 
     /** @var Closure(string, array<string, string>): array{status: int, body: string} */
     private readonly Closure $fetch;
@@ -66,7 +67,8 @@ final class UpdateCheckService
 
             // 404 means nothing has been released yet, which is not a failure.
             if ($response['status'] === 200) {
-                $latest = $this->parseRelease($response['body']);
+                $data = json_decode($response['body'], true);
+                $latest = is_array($data) ? $this->parseRelease($data) : null;
                 $failed = $latest === null;
             } elseif ($response['status'] !== 404) {
                 $failed = true;
@@ -86,11 +88,78 @@ final class UpdateCheckService
         return $this->present($latest, $failed, $now);
     }
 
-    /** @return ?array{version: string, name: string, notes: string, url: string, download_url: ?string, published_at: ?string} */
-    private function parseRelease(string $body): ?array
+    /**
+     * Published releases, newest first, for the Updates page. Cached like the latest-release check.
+     *
+     * @return array{
+     *     current_version: string, check_failed: bool,
+     *     releases: list<array{version: string, name: string, notes: string, url: string, download_url: ?string, published_at: ?string}>
+     * }
+     */
+    public function history(bool $refresh = false): array
     {
-        $data = json_decode($body, true);
-        if (!is_array($data) || !is_string($data['tag_name'] ?? null)) {
+        $result = ['current_version' => $this->currentVersion, 'check_failed' => false, 'releases' => []];
+        if (!$this->enabled || preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $this->repository) !== 1) {
+            return $result;
+        }
+
+        $file = $this->cacheFile . '.history';
+        $raw = is_file($file) ? file_get_contents($file) : false;
+        $cached = $raw === false ? null : json_decode($raw, true);
+        if (!is_array($cached) || ($cached['repository'] ?? null) !== $this->repository || !is_array($cached['releases'] ?? null)) {
+            $cached = null;
+        }
+
+        if (!$refresh && $cached !== null) {
+            $failed = (bool) ($cached['failed'] ?? false);
+            if (time() - (int) ($cached['checked_at'] ?? 0) < ($failed ? self::FAILURE_TTL : self::SUCCESS_TTL)) {
+                /** @var list<array{version: string, name: string, notes: string, url: string, download_url: ?string, published_at: ?string}> $releases */
+                $releases = $cached['releases'];
+
+                return ['check_failed' => $failed, 'releases' => $releases] + $result;
+            }
+        }
+
+        /** @var list<array{version: string, name: string, notes: string, url: string, download_url: ?string, published_at: ?string}> $releases */
+        $releases = $cached['releases'] ?? [];
+        $failed = true;
+
+        try {
+            $response = ($this->fetch)(
+                "https://api.github.com/repos/{$this->repository}/releases?per_page=" . self::HISTORY_SIZE,
+                ['User-Agent' => 'BS-CMS', 'Accept' => 'application/vnd.github+json']
+            );
+            $data = $response['status'] === 200 ? json_decode($response['body'], true) : null;
+            if (is_array($data)) {
+                $failed = false;
+                $releases = [];
+                foreach ($data as $item) {
+                    if (!is_array($item) || !empty($item['draft']) || !empty($item['prerelease'])) {
+                        continue;
+                    }
+                    $release = $this->parseRelease($item);
+                    if ($release !== null) {
+                        $releases[] = $release;
+                    }
+                }
+                usort($releases, static fn (array $a, array $b): int => version_compare($b['version'], $a['version']));
+            }
+        } catch (Throwable) {
+            // Keep what was known.
+        }
+
+        $this->store($file, ['checked_at' => time(), 'failed' => $failed, 'releases' => $releases]);
+
+        return ['check_failed' => $failed, 'releases' => $releases] + $result;
+    }
+
+    /**
+     * @param array<mixed> $data one release from the GitHub API
+     * @return ?array{version: string, name: string, notes: string, url: string, download_url: ?string, published_at: ?string}
+     */
+    private function parseRelease(array $data): ?array
+    {
+        if (!is_string($data['tag_name'] ?? null)) {
             return null;
         }
 
@@ -162,11 +231,17 @@ final class UpdateCheckService
     /** @param array<string, mixed> $data */
     private function writeCache(array $data): void
     {
-        $dir = dirname($this->cacheFile);
+        $this->store($this->cacheFile, $data);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function store(string $file, array $data): void
+    {
+        $dir = dirname($file);
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
             return;
         }
 
-        @file_put_contents($this->cacheFile, json_encode($data + ['repository' => $this->repository]), LOCK_EX);
+        @file_put_contents($file, json_encode($data + ['repository' => $this->repository]), LOCK_EX);
     }
 }

@@ -28,7 +28,7 @@ Publishing is what notifies sites, so nothing is released automatically.
 
 ## Updating a site
 
-Owners see **Update now** in the update dialog (signed releases only). It verifies the release,
+Owners see **Update now** on the **Updates** page (System menu), which also lists the notes of recent releases (signed releases only). It verifies the release,
 refuses data-losing schema changes, backs up the database, replaces the code under maintenance mode
 and upgrades the database. A failure restores the previous code; the database backup is in
 `core/storage/backups` and is not restored automatically.

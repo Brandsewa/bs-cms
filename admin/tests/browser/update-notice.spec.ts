@@ -32,23 +32,45 @@ async function mock(page: Page, roles: string[], available: boolean) {
   );
 }
 
-test('owner sees the notice, reads plain-text details, and keeps it when the sidebar is collapsed', async ({ page }) => {
+async function mockHistory(page: Page) {
+  const release = (version: string, notes: string) => ({
+    version,
+    name: `BS CMS ${version}`,
+    notes,
+    url: 'https://github.com/Brandsewa/bs-cms/releases',
+    download_url: null,
+    published_at: null,
+  });
+  await page.route('**/api/v1/system/updates/releases**', (route) =>
+    route.fulfill({
+      json: {
+        current_version: '1.3.0',
+        check_failed: false,
+        releases: [release('1.4.0', '### Added\n- **Bold** <img src=x> things\n- Second'), release('1.3.0', '- Old change')],
+      },
+    })
+  );
+}
+
+test('the notice opens the Updates page with the release history', async ({ page }) => {
   await mock(page, ['owner'], true);
+  await mockHistory(page);
   await page.addInitScript(() => localStorage.setItem('bs_welcome_seen_usr_1', 'true'));
   await page.goto(`${ADMIN_URL}/`);
 
-  const notice = page.getByTestId('update-notice');
-  await expect(notice).toHaveText('Update available');
-  await notice.click();
+  await page.getByTestId('update-notice').click();
+  await expect(page).toHaveURL(/system\/updates/);
+  await expect(page.getByRole('heading', { name: 'Version 1.4.0 is available' })).toBeVisible();
 
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('You have version 1.3.0. Version 1.4.0 is available');
-  await expect(dialog.getByRole('region', { name: 'Release notes' })).toHaveText('Added <img src=x> things');
-  await page.keyboard.press('Escape');
+  // The newest release is open and its notes are text, not HTML.
+  await expect(page.getByRole('listitem').filter({ hasText: 'Bold <img src=x> things' })).toBeVisible();
+  const older = page.getByRole('button', { name: /Version 1\.3\.0.*Installed.*1 change/ });
+  await expect(page.getByText('Old change')).toBeHidden();
+  await older.click();
+  await expect(page.getByText('Old change')).toBeVisible();
 
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
-  await expect(notice).toHaveText('');
-  await expect(notice).toHaveAccessibleName('Update available: version 1.4.0');
+  await expect(page.getByTestId('update-notice')).toHaveAccessibleName('Update available: version 1.4.0');
 });
 
 test('no notice when the site is up to date', async ({ page }) => {
@@ -76,13 +98,13 @@ test('owner confirms before installing and sees why an update was rolled back', 
       json: { title: 'Update Failed', status: 409, detail: 'The update failed and the previous code was restored.' },
     });
   });
-  await page.goto(`${ADMIN_URL}/`);
+  await mockHistory(page);
+  await page.goto(`${ADMIN_URL}/system/updates`);
 
-  await page.getByTestId('update-notice').click();
   await page.getByRole('button', { name: 'Update now' }).click();
   expect(calls).toEqual([]);
   await page.getByRole('button', { name: 'Install version 1.4.0' }).click();
 
-  await expect(page.getByRole('dialog').getByRole('status')).toContainText('previous code was restored');
+  await expect(page.getByRole('status').filter({ hasText: 'restored' })).toContainText('previous code was restored');
   expect(calls).toEqual(['apply {"version":"1.4.0"}', 'finalize {"token":"tok"}']);
 });

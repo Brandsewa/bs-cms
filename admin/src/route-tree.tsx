@@ -145,6 +145,10 @@ const SiteHealthView = lazy(() =>
   import('./system/site-health-view').then((m) => ({ default: m.SiteHealthView }))
 );
 
+const UpdatesView = lazy(() =>
+  import('./system/updates-view').then((m) => ({ default: m.UpdatesView }))
+);
+
 // SPRINT-D BEGIN
 // Account views (independently lazy-loaded chunks)
 const MyAccountView = lazy(() =>
@@ -517,6 +521,18 @@ export const systemHealthRoute = createRoute({
   ),
 });
 
+export const systemUpdatesRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/system/updates',
+  component: () => (
+    <RequirePermission permission="system:update">
+      <RouteSuspense>
+        <UpdatesView />
+      </RouteSuspense>
+    </RequirePermission>
+  ),
+});
+
 // Redirect /settings/audit to /system/audit for dashboard and legacy link compatibility
 export const settingsAuditRedirectRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -753,6 +769,7 @@ export async function buildRouteTree() {
     systemAuditRoute,
     settingsAuditRedirectRoute,
     systemHealthRoute,
+    systemUpdatesRoute,
     settingsHealthRedirectRoute,
     accountRoute,
   ];

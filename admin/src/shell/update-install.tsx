@@ -8,7 +8,7 @@ type Phase = 'idle' | 'confirm' | 'installing' | 'finishing' | 'failed';
 
 const RECOVERY_HINT = 'If the site does not respond, wait three minutes and reload: it restores the previous version itself.';
 
-/** The "Update now" part of the update dialog. Only owners of an install that can update itself see it. */
+/** The "Update now" part of the Updates page. Only owners of an install that can update itself see it. */
 export function UpdateInstall({ version }: { version: string }) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [message, setMessage] = useState('');
@@ -79,7 +79,7 @@ export function UpdateInstall({ version }: { version: string }) {
         {phase === 'finishing' ? 'Finishing the update…' : null}
         {phase === 'failed' ? message : null}
       </p>
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap gap-2">
         {phase === 'confirm' ? (
           <>
             <Button variant="ghost" size="sm" onClick={() => setPhase('idle')}>

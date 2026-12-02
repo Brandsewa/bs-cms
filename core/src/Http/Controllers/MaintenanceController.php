@@ -55,6 +55,16 @@ final class MaintenanceController extends BaseController
         return $this->json($this->updateCheck->status(($request->getQueryParams()['refresh'] ?? '') === '1'));
     }
 
+    public function releases(ServerRequestInterface $request): ResponseInterface
+    {
+        $perm = $this->requirePermission($this->authorizer, $request, 'update', new Subject('system', 'maintenance'));
+        if ($perm !== null) {
+            return $perm;
+        }
+
+        return $this->json($this->updateCheck->history(($request->getQueryParams()['refresh'] ?? '') === '1'));
+    }
+
     public function enable(ServerRequestInterface $request): ResponseInterface
     {
         $perm = $this->requirePermission($this->authorizer, $request, 'update', new Subject('system', 'maintenance'));
