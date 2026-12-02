@@ -31,7 +31,9 @@ Publishing is what notifies sites, so nothing is released automatically.
 Owners see **Update now** on the **Updates** page (System menu), which also lists the notes of recent releases (signed releases only). It verifies the release,
 refuses data-losing schema changes, backs up the database, replaces the code under maintenance mode
 and upgrades the database. A failure restores the previous code; the database backup is in
-`core/storage/backups` and is not restored automatically.
+`core/storage/backups` and is not restored automatically. To restore it, run
+`php core/bin/bs backup:restore --file=<backup>` on the server. This also removes tables with the
+site's prefix that are not in the backup.
 
 Do not use it on a site deployed by the GitHub pipeline (the next deploy would report server edits).
 Turn it off there with `core/config/updates.php` returning `['allow_install' => false]`.

@@ -488,7 +488,7 @@ final class Console
         echo "  schema:seed       Seed built-in collections idempotently via schema engine\n";
         echo "  taxonomy:recompute-counts Recompute cached entry counts for taxonomies (--taxonomy=<id>)\n";
         echo "  backup:create     Generate a full database backup via PDO (zero exec)\n";
-        echo "  backup:restore    Restore database from an SQL file (--file=path)\n";
+        echo "  backup:restore    Restore database from an SQL file (--file=path); removes newer tables\n";
         echo "  doctor            Run environmental and operational diagnostics\n";
         return 0;
     }
@@ -848,8 +848,11 @@ final class Console
             $this->app->storagePath('backups')
         );
 
-        $count = $backupService->restoreBackup($file);
-        echo "Database successfully restored ({$count} statements executed).\n";
+        $result = $backupService->restoreBackup($file);
+        echo "Database successfully restored ({$result['statements']} statements executed).\n";
+        if ($result['removed'] !== []) {
+            echo 'Removed tables that were not in the backup: ' . implode(', ', $result['removed']) . "\n";
+        }
         return 0;
     }
 
