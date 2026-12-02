@@ -131,7 +131,7 @@ starter/               Astro public site template
 tools/                 build-release, OpenAPI generation, audit capture and screenshot helpers
 dev/                   hostinger-sim (Docker), sim.ps1 driver
 spikes/                Phase 0 spike code
-.github/workflows/     ci.yml, deploy.yml
+.github/workflows/     ci.yml, deploy-core.yml
 ```
 
 ---

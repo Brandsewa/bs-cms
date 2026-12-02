@@ -197,7 +197,7 @@ test.describe('All Settings Sections (Security, Tokens, Publishing, Webhooks, Em
 
     await page.goto(`${ADMIN_URL}/settings/publishing`);
 
-    await expect(page.locator('text=Deployment Target & Pipeline')).toBeVisible();
+    await expect(page.locator('text=Static Site Publishing (optional)')).toBeVisible();
     await expect(page.locator('#github_repository')).toHaveValue('Brandsewa/bs-cms');
     await expect(page.locator('#debounce_window')).toHaveValue('60');
 

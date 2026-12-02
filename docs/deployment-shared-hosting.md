@@ -98,7 +98,7 @@ allows this; otherwise set `755` on the directories.
    plugin/form tables and the page-builder `content` field conversion.
 5. `core/config/.htaccess` and `core/storage/.htaccess` block direct HTTP access
    to configuration and storage paths on Apache/LiteSpeed shared hosting.
-6. If using the GitHub Actions deployment workflow (`.github/workflows/deploy.yml`),
+6. If using the GitHub Actions deployment workflow (`.github/workflows/deploy-core.yml`),
    set the `HOSTINGER_SSH_KNOWN_HOSTS` secret to pin the target SSH host key,
    and configure reverse-proxy CIDRs in `core/config/security.php` (`trusted_proxies`)
    when terminating TLS upstream.

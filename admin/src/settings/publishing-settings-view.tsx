@@ -197,9 +197,9 @@ export const PublishingSettingsView: FC = () => {
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <CardTitle>Deployment Target & Pipeline</CardTitle>
+              <CardTitle>Static Site Publishing (optional)</CardTitle>
               <CardDescription>
-                Configure external static generation dispatch. Pages are also published instantly by the built-in renderer.
+                Only needed if a separate static site is built from this content. Pages on this site publish instantly without it, and it does not update the CMS.
               </CardDescription>
             </div>
             <Button
@@ -277,7 +277,7 @@ export const PublishingSettingsView: FC = () => {
                     <Label htmlFor="github_workflow_id">Workflow File or Event</Label>
                     <Input
                       id="github_workflow_id"
-                      placeholder="e.g. deploy.yml or cms-publish"
+                      placeholder="e.g. build-site.yml or cms-publish"
                       value={config.github_workflow_id}
                       onChange={(e) => setConfig({ ...config, github_workflow_id: e.target.value })}
                     />
