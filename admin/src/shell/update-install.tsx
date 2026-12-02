@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@bs/ui';
 import { apiClient } from '../lib/api';
@@ -9,7 +9,7 @@ type Phase = 'idle' | 'confirm' | 'installing' | 'finishing' | 'failed';
 const RECOVERY_HINT = 'If the site does not respond, wait three minutes and reload: it restores the previous version itself.';
 
 /** The "Update now" part of the Updates page. Only owners of an install that can update itself see it. */
-export function UpdateInstall({ version }: { version: string }) {
+export function UpdateInstall({ version, children }: { version: string; children?: ReactNode }) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [message, setMessage] = useState('');
   const [stepUpOpen, setStepUpOpen] = useState(false);
@@ -62,24 +62,19 @@ export function UpdateInstall({ version }: { version: string }) {
 
   if (!data) return null;
   if (!data.can_install) {
-    return <p className="text-12 text-muted-foreground">{data.reason} Download the release and update by hand.</p>;
+    return (
+      <div className="flex max-w-xs flex-col gap-2 sm:items-end sm:text-right">
+        <p className="text-12 text-muted-foreground">{data.reason} Download the release and update by hand.</p>
+        {children}
+      </div>
+    );
   }
 
   const busy = phase === 'installing' || phase === 'finishing';
 
   return (
-    <div className="space-y-2">
-      {phase === 'confirm' ? (
-        <p className="text-12 text-foreground">
-          The site shows a maintenance page for a short while. The database is backed up first. Keep this tab open.
-        </p>
-      ) : null}
-      <p role="status" className="text-12 text-foreground">
-        {phase === 'installing' ? 'Downloading, checking and installing…' : null}
-        {phase === 'finishing' ? 'Finishing the update…' : null}
-        {phase === 'failed' ? message : null}
-      </p>
-      <div className="flex flex-wrap gap-2">
+    <div className="flex max-w-sm flex-col gap-2 sm:items-end sm:text-right">
+      <div className="flex flex-wrap gap-2 sm:justify-end">
         {phase === 'confirm' ? (
           <>
             <Button variant="ghost" size="sm" onClick={() => setPhase('idle')}>
@@ -95,6 +90,17 @@ export function UpdateInstall({ version }: { version: string }) {
           </Button>
         )}
       </div>
+      {phase === 'confirm' ? (
+        <p className="text-12 text-foreground">
+          The site shows a maintenance page for a short while. The database is backed up first. Keep this tab open.
+        </p>
+      ) : null}
+      <p role="status" className="text-12 text-foreground empty:hidden">
+        {phase === 'installing' ? 'Downloading, checking and installing…' : null}
+        {phase === 'finishing' ? 'Finishing the update…' : null}
+        {phase === 'failed' ? message : null}
+      </p>
+      {children}
       <StepUpDialog open={stepUpOpen} onOpenChange={setStepUpOpen} onSuccess={() => void install()} />
     </div>
   );

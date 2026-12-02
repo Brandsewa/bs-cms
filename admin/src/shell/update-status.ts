@@ -18,9 +18,10 @@ export interface UpdateStatus {
 
 export const UPDATE_QUERY_KEY = ['system-updates'];
 
-/** Shared by the sidebar notice and the Updates page. */
-export function useUpdateStatus() {
+/** Shared by the sidebar badge and the Updates page. */
+export function useUpdateStatus(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: UPDATE_QUERY_KEY,
     queryFn: async () => {
       const res = await apiClient.request<UpdateStatus>('GET', '/system/updates');

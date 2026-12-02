@@ -41,7 +41,8 @@ import { ShellBannerArea } from './banner-area';
 import { OfflineBanner } from './offline-banner';
 import { NotificationDrawerTrigger } from './notification-drawer';
 import { KeyboardShortcutsDialog, useShortcutsDialog } from './shortcuts-dialog';
-import { UpdateNotice } from './update-notice';
+import { UpdateBadge } from './update-notice';
+import { useUpdateStatus } from './update-status';
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -139,6 +140,15 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     });
   }, [collections]);
 
+  // Only owners and administrators may ask about updates.
+  const updateAvailable = Boolean(useUpdateStatus(isOwner).data?.update_available);
+  const sidebarGroups = updateAvailable
+    ? navGroups.map((g) => ({
+        ...g,
+        items: g.items.map((i) => (i.id === 'updates' ? { ...i, badge: <UpdateBadge /> } : i)),
+      }))
+    : navGroups;
+
   // Find active item — prefer the most specific (longest) match so that
   // /admin/entries/hotels highlights "Hotels", not "All Collections".
   let activeId: string | undefined;
@@ -209,11 +219,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const renderSidebar = (isMobile = false) => (
     <AppSidebar
       className="shrink-0 h-full border-r border-border bg-background"
-      groups={navGroups}
+      groups={sidebarGroups}
       hasPermission={hasPermission}
       activeId={activeId}
       showCollapseButton={!isMobile}
-      footer={isOwner ? (collapsed) => <UpdateNotice collapsed={collapsed} /> : undefined}
       renderLink={(item, content, isActive, className) => {
         const adminItem = item as AdminSidebarItem;
         const target = adminItem.to ? (adminItem.to.replace(/^\/admin/, '') || '/') : null;

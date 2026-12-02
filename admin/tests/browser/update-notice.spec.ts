@@ -52,34 +52,38 @@ async function mockHistory(page: Page) {
   );
 }
 
-test('the notice opens the Updates page with the release history', async ({ page }) => {
+test('the Updates menu is badged and a release opens its notes in a side drawer', async ({ page }) => {
   await mock(page, ['owner'], true);
   await mockHistory(page);
   await page.addInitScript(() => localStorage.setItem('bs_welcome_seen_usr_1', 'true'));
   await page.goto(`${ADMIN_URL}/`);
 
-  await page.getByTestId('update-notice').click();
-  await expect(page).toHaveURL(/system\/updates/);
+  await expect(page.getByTestId('update-badge')).toHaveText('New');
+  await expect(page.getByText('Update available')).toHaveCount(0);
+  await page.getByRole('link', { name: /Updates/ }).click();
   await expect(page.getByRole('heading', { name: 'Version 1.4.0 is available' })).toBeVisible();
 
-  // The newest release is open and its notes are text, not HTML.
-  await expect(page.getByRole('listitem').filter({ hasText: 'Bold <img src=x> things' })).toBeVisible();
-  const older = page.getByRole('button', { name: /Version 1\.3\.0.*Installed.*1 change/ });
-  await expect(page.getByText('Old change')).toBeHidden();
-  await older.click();
-  await expect(page.getByText('Old change')).toBeVisible();
+  await page.getByRole('button', { name: /Version 1\.3\.0.*Installed.*1 change/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Version 1.3.0' });
+  await expect(drawer.getByRole('listitem')).toHaveText('Old change');
+  await page.keyboard.press('Escape');
+
+  // Notes are text, not HTML.
+  await page.getByRole('button', { name: /Version 1\.4\.0/ }).click();
+  await expect(page.getByRole('dialog').getByRole('listitem').first()).toHaveText('Bold <img src=x> things');
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
-  await expect(page.getByTestId('update-notice')).toHaveAccessibleName('Update available: version 1.4.0');
+  await expect(page.locator('[data-badge-dot]')).toBeVisible();
 });
 
-test('no notice when the site is up to date', async ({ page }) => {
+test('no badge when the site is up to date', async ({ page }) => {
   await mock(page, ['owner'], false);
   const checked = page.waitForResponse('**/api/v1/system/updates');
   await page.goto(`${ADMIN_URL}/`);
   await checked;
 
-  await expect(page.getByTestId('update-notice')).toHaveCount(0);
+  await expect(page.getByTestId('update-badge')).toHaveCount(0);
 });
 
 test('owner confirms before installing and sees why an update was rolled back', async ({ page }) => {
