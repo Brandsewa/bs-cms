@@ -95,8 +95,15 @@ final class DatabaseBackupService
 
     /**
      * Restore database from an SQL backup file using PDO statements.
+     *
+     * Tables with this site's prefix that the backup does not contain (added later, for example
+     * by an update) are then removed, so the database matches the backup again. Nothing is
+     * removed unless the file is a complete BS CMS backup, and tables without the prefix are
+     * never touched because the database may be shared.
+     *
+     * @return array{statements: int, removed: list<string>}
      */
-    public function restoreBackup(string $filePath): int
+    public function restoreBackup(string $filePath): array
     {
         if (!is_file($filePath)) {
             throw new \InvalidArgumentException("Backup file does not exist: {$filePath}");
@@ -123,8 +130,41 @@ final class DatabaseBackupService
             $executed++;
         }
 
+        // The backup ends by switching the checks back on, and newer tables may reference each other.
+        $pdo->exec("SET FOREIGN_KEY_CHECKS=0;");
+        $removed = [];
+        foreach ($this->tablesAddedSince($pdo, $sql) as $table) {
+            $pdo->exec('DROP TABLE `' . str_replace('`', '``', $table) . '`');
+            $removed[] = $table;
+        }
+
         $pdo->exec("SET FOREIGN_KEY_CHECKS=1;");
-        return $executed;
+
+        return ['statements' => $executed, 'removed' => $removed];
+    }
+
+    /** @return list<string> */
+    private function tablesAddedSince(\PDO $pdo, string $sql): array
+    {
+        $prefix = $this->connection->getPrefix();
+        $complete = str_starts_with($sql, '-- BS CMS Database Backup')
+            && str_ends_with(rtrim($sql), 'SET FOREIGN_KEY_CHECKS=1;');
+        preg_match_all('/^DROP TABLE IF EXISTS `([^`]+)`;\r?$/m', $sql, $matches);
+        $saved = array_map('strtolower', $matches[1]);
+
+        // Without a prefix there is no telling this site's tables from anyone else's.
+        if ($prefix === '' || !$complete || $saved === []) {
+            return [];
+        }
+
+        $stmt = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'");
+        $tables = $stmt !== false ? array_values(array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN))) : [];
+
+        return array_values(array_filter(
+            $tables,
+            static fn (string $table): bool => str_starts_with($table, $prefix)
+                && !in_array(strtolower($table), $saved, true)
+        ));
     }
 
     /**
