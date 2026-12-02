@@ -151,6 +151,40 @@ test.describe('Page Designer (full-screen Puck builder)', () => {
       .toContain(`http://127.0.0.1:4173/preview/?collection=pages&id=${PAGE_ID}&token=tok123&path=/home/`);
   });
 
+  test('site styles loaded into the canvas never override block button colours', async ({ page }) => {
+    // Stand-in for the live theme: link colour equals the primary button's background.
+    await page.route('**/site-assets/tokens.css', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/css',
+        body: ':root { --color-primary: #1e3d2b; --color-heading: #20301f; } a { color: var(--color-primary); } h1 { font-size: 41px; }',
+      });
+    });
+    const button = (id: string, style: string) => ({
+      type: 'Button',
+      props: { id, text: id, link: '/x', style, size: 'md', align: 'left' },
+    });
+    await page.route(`**/api/v1/collections/pages/entries/${PAGE_ID}`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...PAGE_ENTRY,
+          content: { root: {}, content: [...PAGE_ENTRY.content.content, button('Solid', 'primary'), button('Outline', 'outline')] },
+        }),
+      });
+    });
+
+    await page.goto(`${ADMIN_URL}/design/pages/${PAGE_ID}`);
+    const canvas = page.locator('.bs-site-scope');
+    // The theme did load (heading size) …
+    await expect(canvas.locator('h1').first()).toHaveCSS('font-size', '41px');
+    // … but the button keeps its own white text on the primary background.
+    const solid = canvas.locator('.bs-button--primary');
+    await expect(solid).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(solid).toHaveCSS('background-color', 'rgb(30, 61, 43)');
+  });
+
   test('dragging a component in marks the session dirty; Save as Draft PATCHes content + status', async ({ page }) => {
     await page.goto(`${ADMIN_URL}/design/pages/${PAGE_ID}`);
     const header = page.getByTestId('designer-header');

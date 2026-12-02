@@ -9,12 +9,17 @@ import { useEffect } from 'react';
 export const SITE_SCOPE_CLASS = 'bs-site-scope';
 const STYLE_ELEMENT_ID = 'bs-site-canvas-styles';
 
-/** Rewrite one selector so it only matches inside `scope`; page-level selectors map to the scope. */
+/**
+ * Rewrite one selector so it only matches inside `scope`; page-level selectors map to the scope.
+ * The scope is wrapped in `:where()` so it adds NO specificity: otherwise a site rule such as
+ * `a { color }` would outrank `.bs-button--primary { color }` and button text would vanish.
+ */
 export function scopeSelector(selector: string, scope: string): string {
   const trimmed = selector.trim();
+  const inScope = `:where(${scope})`;
   const pageLevel = trimmed.match(/^(:root|html|body)((?::root)*)(?=$|[\s.:#[>+~])/);
-  if (pageLevel) return scope + trimmed.slice(pageLevel[0].length);
-  return `${scope} ${trimmed}`;
+  if (pageLevel) return inScope + trimmed.slice(pageLevel[0].length);
+  return `${inScope} ${trimmed}`;
 }
 
 /** Split a selector list on top-level commas only (keeps `:is(h1, h2)` intact). */
@@ -87,7 +92,9 @@ export function useSiteCanvasStyles(href = '/site-assets/tokens.css'): void {
         const el = document.getElementById(STYLE_ELEMENT_ID) ?? document.createElement('style');
         el.id = STYLE_ELEMENT_ID;
         el.textContent = scoped;
-        if (!el.isConnected) document.head.appendChild(el);
+        // First in <head>, as on the live site where tokens.css loads before the block styles,
+        // so the block styles win ties.
+        if (!el.isConnected) document.head.prepend(el);
       })
       .catch(() => {
         // No site stylesheet (e.g. the Vite dev server): the canvas keeps the editor defaults.
