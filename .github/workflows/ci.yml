@@ -170,6 +170,16 @@ jobs:
       - name: NPM Security Audit
         run: npm audit --omit=dev
 
+  deploy-script:
+    name: Deploy Script Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint and test the server-side deploy script
+        run: |
+          shellcheck -S warning scripts/deploy/*.sh
+          bash scripts/deploy/test-remote-deploy.sh
+
   php-quality:
     name: PHP Quality (CS, Stan, Audit)
     runs-on: ubuntu-latest
