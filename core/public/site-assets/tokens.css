@@ -477,3 +477,13 @@ footer { background: #1E3D2B; color: #DCE7DD; padding: 3.5rem 1.5rem 2rem; margi
 /* CMS branding logo images */
 .brand-logo { max-height: 52px; width: auto; display: block; }
 .footer-logo-img { max-height: 44px; width: auto; display: block; margin: 0 0 0.9rem; }
+
+/* Mobile header menu: the button is added by embed.js, so links stay visible without JavaScript. */
+.nav-toggle { display: none; }
+@media (max-width: 720px) {
+  .nav-toggle { display: inline-flex; margin-left: auto; padding: 0.45rem 0.9rem; border: 1px solid var(--color-text); border-radius: 4px; background: transparent; color: var(--color-text); font: inherit; cursor: pointer; }
+  .site-nav.has-toggle { flex-wrap: wrap; }
+  .site-nav.has-toggle .nav-links { display: none; width: 100%; flex-direction: column; margin-left: 0; order: 10; }
+  .site-nav.has-toggle.is-open .nav-links { display: flex; }
+}
+

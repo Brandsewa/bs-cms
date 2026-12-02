@@ -7,6 +7,10 @@ export interface VideoProps {
   url: string;
   aspectRatio: '16/9' | '4/3' | '1/1' | '21/9';
   poster?: string;
+  /** Accessible name for the player (review P3-3). */
+  title?: string;
+  /** WebVTT captions URL, self-hosted video only. */
+  captions?: string;
   autoplay: 'no' | 'yes';
   muted: 'no' | 'yes';
   loop: 'no' | 'yes';
@@ -95,6 +99,8 @@ export const Video: ComponentConfig<VideoProps> = {
       label: 'Poster image URL (optional, self-hosted)',
       placeholder: 'https://…',
     },
+    title: { type: 'text', label: 'Video title (read by screen readers)' },
+    captions: { type: 'text', label: 'Captions file URL (.vtt, self-hosted video only)' },
     controls: {
       type: 'radio',
       label: 'Player controls',
@@ -147,6 +153,8 @@ export const Video: ComponentConfig<VideoProps> = {
     url,
     aspectRatio = '16/9',
     poster,
+    title,
+    captions,
     controls = 'yes',
     autoplay = 'no',
     muted = 'no',
@@ -178,7 +186,7 @@ export const Video: ComponentConfig<VideoProps> = {
           <iframe
             className="bs-video__embed"
             src={`https://www.youtube-nocookie.com/embed/${ytId}?${params.toString()}`}
-            title="YouTube video player"
+            title={title?.trim() || 'YouTube video player'}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
             loading="lazy"
@@ -198,7 +206,7 @@ export const Video: ComponentConfig<VideoProps> = {
           <iframe
             className="bs-video__embed"
             src={`https://player.vimeo.com/video/${vimeoId}?${params.toString()}`}
-            title="Vimeo video player"
+            title={title?.trim() || 'Vimeo video player'}
             allow="autoplay; fullscreen; picture-in-picture"
             allowFullScreen
             loading="lazy"
@@ -208,9 +216,11 @@ export const Video: ComponentConfig<VideoProps> = {
     } else if (sourceType === 'file') {
       const safeSrc = isSafeMediaUrl(url) ? url.trim() : '';
       const safePoster = poster && isSafeMediaUrl(poster) ? poster.trim() : undefined;
+      const safeCaptions = captions && isSafeMediaUrl(captions) ? captions.trim() : '';
       if (safeSrc) {
         embedNode = (
           <video
+            aria-label={title?.trim() || 'Video'}
             className="bs-video__embed"
             src={safeSrc}
             poster={safePoster}
@@ -220,7 +230,9 @@ export const Video: ComponentConfig<VideoProps> = {
             loop={isLoop}
             preload={isAutoplay ? 'auto' : safePoster ? 'none' : 'metadata'}
             playsInline
-          />
+          >
+            {safeCaptions ? <track kind="captions" src={safeCaptions} label="Captions" default /> : null}
+          </video>
         );
       }
     }

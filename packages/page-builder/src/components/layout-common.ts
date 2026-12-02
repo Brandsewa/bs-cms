@@ -40,6 +40,8 @@ export interface LayoutSettings {
     | 'space-around'
     | 'space-evenly';
   flexWrap?: 'nowrap' | 'wrap' | 'wrap-reverse';
+  /** Row layouts stack their children full-width on narrow screens unless set to false. */
+  stackOnMobile?: boolean;
   gap?: string;
   gapUnit?: string;
 
@@ -138,6 +140,28 @@ export function formatSideValue(val?: string, unit = 'px'): string | undefined {
   return trimmed;
 }
 
+/** True when the layout lays its children out in a row (flex, row direction). */
+export function isRowLayout(s: LayoutSettings = {}): boolean {
+  const display = s.display || 'flex';
+  return (display === 'flex' || display === 'inline-flex') && (s.flexDirection === 'row' || s.flexDirection === 'row-reverse');
+}
+
+/**
+ * CSS classes for Section/Container/Block. Mirrored by PuckRenderer::layoutClasses() in PHP;
+ * keep the two in sync (tested on both sides).
+ */
+export function layoutClassNames(s: LayoutSettings = {}, kind: 'section' | 'container' | 'block'): string {
+  return [
+    `bs-${kind}`,
+    kind === 'section' && s.deferRendering ? 'bs-section--deferred' : '',
+    s.revealAnimation === 'fade-up' ? 'bs-reveal-fade-up' : '',
+    isRowLayout(s) && s.stackOnMobile !== false ? 'bs-layout--stack-mobile' : '',
+    s.customClass,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function computeLayoutStyles(
   s: LayoutSettings = {},
   kind: 'section' | 'container' | 'block' = 'container'
@@ -229,7 +253,15 @@ export function computeLayoutStyles(
   if (s.boxShadow && s.boxShadow !== 'none') styles.boxShadow = s.boxShadow;
 
   // Typography (inherited)
-  if (s.color) styles.color = s.color;
+  if (s.color) {
+    styles.color = s.color;
+    // Theme headings and outline buttons use these variables rather than inheriting `color`,
+    // so set them too; otherwise text on a dark section background stays dark (review P2-3).
+    const vars = styles as Record<string, string>;
+    vars['--color-heading'] = s.color;
+    vars['--color-text'] = s.color;
+    vars['--bs-outline-color'] = s.color;
+  }
   if (s.textAlign) styles.textAlign = s.textAlign;
 
   return styles;

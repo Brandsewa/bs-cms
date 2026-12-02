@@ -597,3 +597,32 @@
   max-height: max(72vh, 540px);
   overflow: auto;
 }
+
+/* Palette item with an "Add" button for click/keyboard insertion (review P3-1). */
+.bs-drawer-item {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.bs-drawer-item__drag {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bs-drawer-item__add {
+  flex: 0 0 auto;
+  width: 28px;
+  border-radius: 6px;
+  border: 1px solid #2b3549;
+  background: #1a2233;
+  color: #c7d2fe;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.bs-drawer-item__add:hover {
+  background: #24304a;
+}
+.bs-drawer-item__add:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}

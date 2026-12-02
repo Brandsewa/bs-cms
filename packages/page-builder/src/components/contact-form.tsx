@@ -14,7 +14,7 @@ export interface ContactFormProps {
  * Rendered markup: `<section class="bs-contact-form">`.
  */
 export const ContactForm: ComponentConfig<ContactFormProps> = {
-  label: 'Contact form',
+  label: 'Contact Form',
   fields: {
     formHandle: { type: 'text', label: 'Form handle' },
     heading: { type: 'text', label: 'Heading' },

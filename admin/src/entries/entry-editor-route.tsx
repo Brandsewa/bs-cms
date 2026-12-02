@@ -716,7 +716,8 @@ export function EntryEditorRoute({
                     Page URL
                   </Label>
                   <div className="flex items-center gap-2">
-                    <span className="text-13 text-muted-foreground font-mono shrink-0">/{collectionHandle}/</span>
+                    {/* Pages are served from the site root (/about), not /pages/about. */}
+                    <span className="text-13 text-muted-foreground font-mono shrink-0">{collectionHandle === 'pages' ? '/' : `/${collectionHandle}/`}</span>
                     <SlugInput
                       value={slug}
                       onChange={setSlug}
@@ -929,7 +930,7 @@ export function EntryEditorRoute({
               onMetaTitleChange={setMetaTitle}
               metaDescription={metaDescription}
               onMetaDescriptionChange={setMetaDescription}
-              urlPrefix={`${staticPreviewOrigin()}/${collectionHandle === 'posts' ? 'blog' : collectionHandle}/`}
+              urlPrefix={`${staticPreviewOrigin()}/${collectionHandle === 'pages' ? '' : `${collectionHandle === 'posts' ? 'blog' : collectionHandle}/`}`}
             />
           )}
         </div>

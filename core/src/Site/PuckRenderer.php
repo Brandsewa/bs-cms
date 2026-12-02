@@ -100,7 +100,7 @@ final class PuckRenderer
 
                 $styles = $this->computeLayoutStyles($s, $kind);
                 $styleAttr = !empty($styles) ? ' style="' . implode(';', $styles) . '"' : '';
-                $customClass = !empty($s['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $s['customClass']) : '';
+                $layoutClasses = self::layoutClasses($s, $kind);
 
                 // Render nested child blocks from zones
                 $blockId = (string) ($props['id'] ?? '');
@@ -111,10 +111,10 @@ final class PuckRenderer
                     $rawLink = (string) $s['link'];
                     $linkUrl = TiptapRenderer::isSafeUrl($rawLink) ? htmlspecialchars($rawLink, ENT_QUOTES) : '#';
                     $target = ($s['linkTarget'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
-                    return "<a{$id} href=\"{$linkUrl}\"{$target} class=\"bs-{$kind}{$customClass}\"{$styleAttr}>{$childrenHtml}</a>";
+                    return "<a{$id} href=\"{$linkUrl}\"{$target} class=\"{$layoutClasses}\"{$styleAttr}>{$childrenHtml}</a>";
                 }
 
-                return "<{$tag}{$id} class=\"bs-{$kind}{$customClass}\"{$styleAttr}>{$childrenHtml}</{$tag}>";
+                return "<{$tag}{$id} class=\"{$layoutClasses}\"{$styleAttr}>{$childrenHtml}</{$tag}>";
 
             case 'Heading':
             case 'RichText':
@@ -492,7 +492,7 @@ final class PuckRenderer
                             'rel' => '0',
                             'playlist' => $loop ? $ytId : null,
                         ], static fn ($v) => $v !== null));
-                        $embedHtml = "<iframe class=\"bs-video__embed\" src=\"https://www.youtube-nocookie.com/embed/{$ytId}?{$q}\" title=\"YouTube video player\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture\" allowfullscreen loading=\"lazy\"></iframe>";
+                        $embedHtml = "<iframe class=\"bs-video__embed\" src=\"https://www.youtube-nocookie.com/embed/{$ytId}?{$q}\" title=\"" . self::videoTitle($props, 'YouTube video player') . "\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture\" allowfullscreen loading=\"lazy\"></iframe>";
                     }
                 } elseif ($sourceType === 'vimeo') {
                     $vimeoId = '';
@@ -508,7 +508,7 @@ final class PuckRenderer
                             'muted' => $muted ? '1' : '0',
                             'loop' => $loop ? '1' : '0',
                         ]);
-                        $embedHtml = "<iframe class=\"bs-video__embed\" src=\"https://player.vimeo.com/video/{$vimeoId}?{$q}\" title=\"Vimeo video player\" allow=\"autoplay; fullscreen; picture-in-picture\" allowfullscreen loading=\"lazy\"></iframe>";
+                        $embedHtml = "<iframe class=\"bs-video__embed\" src=\"https://player.vimeo.com/video/{$vimeoId}?{$q}\" title=\"" . self::videoTitle($props, 'Vimeo video player') . "\" allow=\"autoplay; fullscreen; picture-in-picture\" allowfullscreen loading=\"lazy\"></iframe>";
                     }
                 } elseif ($url !== '' && TiptapRenderer::isSafeUrl($url)) { // sourceType 'file'
                     $safeSrc = htmlspecialchars($url, ENT_QUOTES);
@@ -521,7 +521,12 @@ final class PuckRenderer
                         . ($muted ? ' muted' : '')
                         . ($loop ? ' loop' : '')
                         . ' playsinline';
-                    $embedHtml = "<video class=\"bs-video__embed\" src=\"{$safeSrc}\"{$posterAttr}{$attrs}></video>";
+                    $captions = trim((string) ($props['captions'] ?? ''));
+                    $track = ($captions !== '' && TiptapRenderer::isSafeUrl($captions))
+                        ? '<track kind="captions" src="' . htmlspecialchars($captions, ENT_QUOTES) . '" label="Captions" default>'
+                        : '';
+                    $label = self::videoTitle($props, 'Video');
+                    $embedHtml = "<video class=\"bs-video__embed\" aria-label=\"{$label}\" src=\"{$safeSrc}\"{$posterAttr}{$attrs}>{$track}</video>";
                 }
 
                 if ($embedHtml === '') {
@@ -655,6 +660,35 @@ final class PuckRenderer
                 // Unknown block type — dropped, matching sanitizePuckData.
                 return '';
         }
+    }
+
+    /**
+     * CSS classes for Section/Container/Block. Mirrors layoutClassNames() in
+     * packages/page-builder/src/components/layout-common.ts.
+     *
+     * @param array<string, mixed> $s
+     */
+    private static function layoutClasses(array $s, string $kind): string
+    {
+        $display = (string) ($s['display'] ?? 'flex');
+        $direction = (string) ($s['flexDirection'] ?? '');
+        $isRow = in_array($display, ['flex', 'inline-flex'], true) && in_array($direction, ['row', 'row-reverse'], true);
+
+        $classes = ["bs-{$kind}"];
+        if ($kind === 'section' && !empty($s['deferRendering'])) {
+            $classes[] = 'bs-section--deferred';
+        }
+        if (($s['revealAnimation'] ?? '') === 'fade-up') {
+            $classes[] = 'bs-reveal-fade-up';
+        }
+        if ($isRow && ($s['stackOnMobile'] ?? true) !== false) {
+            $classes[] = 'bs-layout--stack-mobile';
+        }
+        if (!empty($s['customClass'])) {
+            $classes[] = TiptapRenderer::escapeHtml((string) $s['customClass']);
+        }
+
+        return implode(' ', $classes);
     }
 
     /**
@@ -804,6 +838,14 @@ final class PuckRenderer
         // Typography
         if (!empty($s['color'])) {
             $styles[] = 'color:' . htmlspecialchars((string) $s['color'], ENT_QUOTES);
+            // Theme headings and outline buttons use these variables rather than inheriting `color`
+            // (review P2-3). Only plain colour values are allowed into custom properties.
+            $color = trim((string) $s['color']);
+            if (preg_match('/^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|(rgb|rgba|hsl|hsla)\([0-9.,%\s\/]+\))$/', $color)) {
+                $styles[] = "--color-heading:{$color}";
+                $styles[] = "--color-text:{$color}";
+                $styles[] = "--bs-outline-color:{$color}";
+            }
         }
         if (!empty($s['textAlign'])) {
             $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES);
@@ -890,6 +932,18 @@ final class PuckRenderer
             return $trimmed . $unit;
         }
         return htmlspecialchars($trimmed, ENT_QUOTES);
+    }
+
+    /**
+     * Escaped accessible name for a video player.
+     *
+     * @param array<string, mixed> $props
+     */
+    private static function videoTitle(array $props, string $fallback): string
+    {
+        $title = trim((string) ($props['title'] ?? ''));
+
+        return htmlspecialchars($title !== '' ? $title : $fallback, ENT_QUOTES);
     }
 
     /** @var array<string, string>|null Lazily loaded Lucide icon table (see tools/generate-lucide-icons.mjs). */

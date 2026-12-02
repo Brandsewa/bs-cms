@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
 import { FieldLabel, Puck, Render } from '@puckeditor/core';
-import type { Field, SelectField } from '@puckeditor/core';
+import type { Config, Field, SelectField } from '@puckeditor/core';
 import { BrxSelect, createPuckConfig, sanitizePuckData } from '@bs/page-builder';
 import type { PuckData } from '@bs/page-builder';
 // Canvas styles for the page components + Puck's own editor chrome.
@@ -12,6 +12,9 @@ import './puck-theme.css';
 import { Button } from '@bs/ui';
 import { ImagePlus } from 'lucide-react';
 import { MediaPickerModal, type MediaItem } from '../media/media-picker-modal';
+import { contactFormField } from './contact-form-field';
+import { PuckDrawerItem, describePuckAction, usePuckAnnouncer } from './puck-a11y';
+import { SITE_SCOPE_CLASS, useSiteCanvasStyles } from './site-canvas-styles';
 
 /**
  * Lazy chunk module: everything that touches the Puck runtime lives here.
@@ -183,7 +186,29 @@ export function PuckPageEditorImpl({
   // Stable config: the eight page-builder components with the media-picker
   // image field. `sanitizePuckData` never throws and guarantees the Puck
   // Data contract (root object, id'd content rows, known types only).
-  const config = useMemo(() => createPuckConfig({ imageField }), []);
+  const config = useMemo<Config>(
+    () => {
+      const base = createPuckConfig({ imageField });
+      const contactForm = base.components.ContactForm!;
+      return {
+      ...base,
+      components: {
+        ...base.components,
+        // Puck types each component's fields individually; the override only swaps one field's editor.
+        ContactForm: { ...contactForm, fields: { ...contactForm.fields, formHandle: contactFormField } } as Config['components'][string],
+      },
+      // Editor-only wrapper around the page canvas: the site's stylesheet is scoped to it so the
+      // canvas uses the live site's fonts, colours and heading sizes (review P2-2).
+      root: {
+        fields: { title: { type: 'text' as const } },
+        render: ({ children }: { children: React.ReactNode }) => <div className={SITE_SCOPE_CLASS}>{children}</div>,
+      },
+      };
+    },
+    [],
+  );
+  useSiteCanvasStyles();
+  const { announce, region: announcer } = usePuckAnnouncer();
   const data = useMemo(() => sanitizePuckData(value), [value]);
 
   const handleChange = useCallback(
@@ -214,6 +239,11 @@ export function PuckPageEditorImpl({
         config={config}
         data={data}
         onChange={handleChange}
+        // Plain-language screen-reader announcements for editor actions (review P3-2).
+        onAction={(action, appState, prevAppState) => {
+          const message = describePuckAction(action, appState.data, prevAppState.data, config);
+          if (message) announce(message);
+        }}
         // Inline canvas: components render in the host document so the
         // admin theme, page-builder styles and axe scans see the real DOM.
         iframe={{ enabled: false }}
@@ -226,8 +256,11 @@ export function PuckPageEditorImpl({
           fieldTypes: {
             select: PuckModernSelectField,
           },
+          // Click/keyboard insertion alongside drag-and-drop (review P3-1).
+          drawerItem: PuckDrawerItem,
         }}
       />
+      {announcer}
     </div>
   );
 }

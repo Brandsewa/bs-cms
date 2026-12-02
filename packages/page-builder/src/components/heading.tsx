@@ -39,6 +39,7 @@ export const Heading: ComponentConfig<HeadingProps> = {
       label: 'Heading Settings',
       render: ({ value, onChange }) => (
         <BricksTextInspector
+          kind="heading"
           value={value || defaultHeadingSettings}
           onChange={(next) => onChange(next as HeadingSettings)}
         />

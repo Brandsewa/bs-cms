@@ -6,6 +6,7 @@ import {
   type LayoutSettings,
   defaultContainerSettings,
   computeLayoutStyles,
+  layoutClassNames,
 } from './layout-common.js';
 
 export interface ContainerProps {
@@ -19,6 +20,9 @@ export interface ContainerProps {
  */
 export const Container: ComponentConfig<ContainerProps> = {
   label: 'Container',
+  // Inline: Puck doesn't wrap this block in its own element, so in a row layout the block's
+  // width/flex settings apply to the actual flex item (fixes collapsed columns in the editor).
+  inline: true,
   fields: {
     settings: {
       type: 'custom',
@@ -36,7 +40,7 @@ export const Container: ComponentConfig<ContainerProps> = {
   defaultProps: {
     settings: defaultContainerSettings,
   },
-  render: ({ id, settings: rawSettings }) => {
+  render: ({ id, settings: rawSettings, puck }) => {
     const s: LayoutSettings = {
       ...defaultContainerSettings,
       ...(rawSettings || {}),
@@ -45,7 +49,7 @@ export const Container: ComponentConfig<ContainerProps> = {
     const rawTag = s.tag || defaultContainerSettings.tag || 'div';
     const Tag: ElementType = rawTag;
     const style = computeLayoutStyles(s, 'container');
-    const classes = ['bs-container', s.customClass].filter(Boolean).join(' ');
+    const classes = layoutClassNames(s, 'container');
     const domId = s.customId || id;
 
     const linkProps =
@@ -65,6 +69,7 @@ export const Container: ComponentConfig<ContainerProps> = {
         className={classes}
         style={style}
         {...linkProps}
+        ref={puck?.dragRef ?? undefined}
       />
     );
   },

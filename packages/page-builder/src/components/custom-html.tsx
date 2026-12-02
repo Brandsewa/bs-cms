@@ -13,7 +13,7 @@ export interface CustomHtmlProps {
  * directly inside Puck before promoting recurring patterns into dedicated widgets.
  */
 export const CustomHtml: ComponentConfig<CustomHtmlProps> = {
-  label: 'Custom Element',
+  label: 'Custom HTML',
   fields: {
     label: { type: 'text', label: 'Block label (optional)' },
     html: { type: 'textarea', label: 'HTML markup' },
@@ -21,7 +21,7 @@ export const CustomHtml: ComponentConfig<CustomHtmlProps> = {
     js: { type: 'textarea', label: 'JavaScript (optional)' },
   },
   defaultProps: {
-    label: 'Custom Element',
+    label: 'Custom HTML',
     html: '<div class="custom-card">\n  <h3>Custom Element</h3>\n  <p>Write custom HTML, CSS, and JS here.</p>\n</div>',
     css: '.custom-card { padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; }',
     js: '',

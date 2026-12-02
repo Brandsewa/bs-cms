@@ -158,7 +158,7 @@ export function trimWords(content: string, limit?: number, more?: string): strin
  * Borders, Background, and Link handling.
  */
 export const Text: ComponentConfig<TextProps> = {
-  label: 'Basic Text',
+  label: 'Text',
   fields: {
     settings: {
       type: 'custom',

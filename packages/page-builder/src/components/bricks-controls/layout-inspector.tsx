@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { LayoutSettings, SpacingValue, LayoutHtmlTag } from '../layout-common.js';
 import { BrxSelect } from './brx-select.js';
+import { contrastAdvice, LIGHT_TEXT } from './contrast.js';
 
 interface BricksLayoutInspectorProps {
   type: 'section' | 'container' | 'block';
@@ -42,6 +43,9 @@ export function BricksLayoutInspector({
   // Spacing link toggles
   const [marginLinked, setMarginLinked] = useState<boolean>(false);
   const [paddingLinked, setPaddingLinked] = useState<boolean>(true);
+
+  // Warn when the theme's (or chosen) text colour would be hard to read on this background.
+  const contrastHint = contrastAdvice(value.backgroundColor, value.color);
 
   const update = (patch: Partial<LayoutSettings>) => {
     if (readOnly) return;
@@ -288,6 +292,16 @@ export function BricksLayoutInspector({
                           </button>
                         ))}
                       </div>
+                      {(value.flexDirection === 'row' || value.flexDirection === 'row-reverse') && (
+                        <label className="brx-checkbox-label">
+                          <input
+                            type="checkbox"
+                            checked={value.stackOnMobile !== false}
+                            onChange={(e) => update({ stackOnMobile: e.target.checked })}
+                          />
+                          Stack on mobile (children go full-width on narrow screens)
+                        </label>
+                      )}
                     </div>
 
                     {/* Align Items (Cross axis) */}
@@ -781,6 +795,20 @@ export function BricksLayoutInspector({
                       />
                     ))}
                   </div>
+                  {contrastHint && (
+                    <div className="brx-contrast-warning" role="status">
+                      <span>
+                        Text may be hard to read on this background (contrast {contrastHint.ratio.toFixed(1)}:1, needs 4.5:1).
+                      </span>
+                      <button
+                        type="button"
+                        className="brx-tag-pill"
+                        onClick={() => update({ color: contrastHint.suggestion })}
+                      >
+                        Use {contrastHint.suggestion === LIGHT_TEXT ? 'light' : 'dark'} text
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Background Image / Gradient */}
