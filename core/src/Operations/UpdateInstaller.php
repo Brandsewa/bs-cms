@@ -36,6 +36,11 @@ final class UpdateInstaller
     ) {
     }
 
+    public function appDir(): string
+    {
+        return $this->appDir;
+    }
+
     /** Whether an update has been applied (or half applied) and not yet confirmed or rolled back. */
     public function isPending(): bool
     {
