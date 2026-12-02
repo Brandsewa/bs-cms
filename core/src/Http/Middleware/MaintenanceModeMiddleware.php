@@ -36,6 +36,11 @@ final class MaintenanceModeMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
+        // An update holds the site in maintenance while its own owner-only steps finish it.
+        if (str_starts_with($path, '/api/v1/system/updates/')) {
+            return $handler->handle($request);
+        }
+
         if (is_file($this->lockFile)) {
             $problem = ProblemDetails::create(
                 503,

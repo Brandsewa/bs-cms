@@ -59,3 +59,30 @@ test('no notice when the site is up to date', async ({ page }) => {
 
   await expect(page.getByTestId('update-notice')).toHaveCount(0);
 });
+
+test('owner confirms before installing and sees why an update was rolled back', async ({ page }) => {
+  await mock(page, ['owner'], true);
+  await page.addInitScript(() => localStorage.setItem('bs_welcome_seen_usr_1', 'true'));
+  await page.route('**/api/v1/system/updates/install', (route) => route.fulfill({ json: { can_install: true, reason: null } }));
+  const calls: string[] = [];
+  await page.route('**/api/v1/system/updates/apply', (route) => {
+    calls.push(`apply ${route.request().postData()}`);
+    return route.fulfill({ json: { token: 'tok', version: '1.4.0' } });
+  });
+  await page.route('**/api/v1/system/updates/finalize', (route) => {
+    calls.push(`finalize ${route.request().postData()}`);
+    return route.fulfill({
+      status: 409,
+      json: { title: 'Update Failed', status: 409, detail: 'The update failed and the previous code was restored.' },
+    });
+  });
+  await page.goto(`${ADMIN_URL}/`);
+
+  await page.getByTestId('update-notice').click();
+  await page.getByRole('button', { name: 'Update now' }).click();
+  expect(calls).toEqual([]);
+  await page.getByRole('button', { name: 'Install version 1.4.0' }).click();
+
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText('previous code was restored');
+  expect(calls).toEqual(['apply {"version":"1.4.0"}', 'finalize {"token":"tok"}']);
+});
