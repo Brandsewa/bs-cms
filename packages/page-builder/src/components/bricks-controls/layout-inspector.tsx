@@ -2,12 +2,20 @@ import { useState } from 'react';
 import type { LayoutSettings, SpacingValue, LayoutHtmlTag } from '../layout-common.js';
 import { BrxSelect } from './brx-select.js';
 import { contrastAdvice, LIGHT_TEXT } from './contrast.js';
+import {
+  applyResponsivePatch,
+  clearResponsiveKeys,
+  hasResponsiveOverride,
+  resolveEffectiveSettings,
+} from '../../responsive.js';
+import { ResponsiveBreakpointBar, useResponsiveBreakpoint } from './responsive-context.js';
 
 interface BricksLayoutInspectorProps {
   type: 'section' | 'container' | 'block';
   value?: LayoutSettings;
   onChange: (value: LayoutSettings) => void;
   readOnly?: boolean;
+  styleOnly?: boolean;
 }
 
 const COLOR_SWATCHES = [
@@ -36,23 +44,31 @@ export function BricksLayoutInspector({
   value = {} as LayoutSettings,
   onChange,
   readOnly = false,
+  styleOnly = false,
 }: BricksLayoutInspectorProps) {
-  const [activeTab, setActiveTab] = useState<'content' | 'style'>('content');
-  const [openGroup, setOpenGroup] = useState<string>('layout');
+  const [activeTab, setActiveTab] = useState<'content' | 'style'>(styleOnly ? 'style' : 'content');
+  const [openGroup, setOpenGroup] = useState<string>(styleOnly ? '' : 'layout');
+  const [breakpoint, setBreakpoint] = useResponsiveBreakpoint();
 
   // Spacing link toggles
   const [marginLinked, setMarginLinked] = useState<boolean>(false);
   const [paddingLinked, setPaddingLinked] = useState<boolean>(true);
 
+  const eff = resolveEffectiveSettings(value as Record<string, unknown>, breakpoint) as LayoutSettings;
+
   // Warn when the theme's (or chosen) text colour would be hard to read on this background.
-  const contrastHint = contrastAdvice(value.backgroundColor, value.color);
+  const contrastHint = contrastAdvice(eff.backgroundColor, eff.color);
 
   const update = (patch: Partial<LayoutSettings>) => {
     if (readOnly) return;
-    onChange({
-      ...value,
-      ...patch,
-    });
+    if (activeTab === 'style') {
+      onChange(applyResponsivePatch(value as Record<string, unknown>, breakpoint, patch) as LayoutSettings);
+    } else {
+      onChange({
+        ...value,
+        ...patch,
+      });
+    }
   };
 
   const updateSpacing = (
@@ -62,7 +78,7 @@ export function BricksLayoutInspector({
     linked: boolean
   ) => {
     if (readOnly) return;
-    const current = value[spaceType] || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+    const current = eff[spaceType] || { top: '', right: '', bottom: '', left: '', unit: 'px' };
     let next: SpacingValue;
     if (linked) {
       next = {
@@ -85,8 +101,8 @@ export function BricksLayoutInspector({
     setOpenGroup(openGroup === group ? '' : group);
   };
 
-  const margin = value.margin || { top: '', right: '', bottom: '', left: '', unit: 'px' };
-  const padding = value.padding || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+  const margin = eff.margin || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+  const padding = eff.padding || { top: '', right: '', bottom: '', left: '', unit: 'px' };
 
   const getElementBadge = () => {
     switch (type) {
@@ -116,7 +132,7 @@ export function BricksLayoutInspector({
   return (
     <div className="brx-inspector">
       {/* Top Main Tabs: Content & Style */}
-      <div className="brx-tab-nav" role="tablist">
+      {!styleOnly && <div className="brx-tab-nav" role="tablist">
         <button
           type="button"
           role="tab"
@@ -141,7 +157,7 @@ export function BricksLayoutInspector({
           </svg>
           Style
         </button>
-      </div>
+      </div>}
 
       {/* ----------------- CONTENT TAB ----------------- */}
       {activeTab === 'content' && (
@@ -229,6 +245,14 @@ export function BricksLayoutInspector({
       {/* ----------------- STYLE TAB ----------------- */}
       {activeTab === 'style' && (
         <div className="brx-tab-content">
+          <ResponsiveBreakpointBar
+            breakpoint={breakpoint}
+            onChange={setBreakpoint}
+            hasTabletOverrides={hasResponsiveOverride(value as Record<string, unknown>, 'tablet')}
+            hasMobileOverrides={hasResponsiveOverride(value as Record<string, unknown>, 'mobile')}
+            onResetBreakpoint={() => onChange(clearResponsiveKeys(value as Record<string, unknown>, breakpoint) as never)}
+            readOnly={readOnly}
+          />
           {/* ACCORDION 1: LAYOUT & FLEXBOX */}
           <div className="brx-accordion-item">
             <button
@@ -257,7 +281,7 @@ export function BricksLayoutInspector({
                       <button
                         key={d}
                         type="button"
-                        className={`brx-segment-btn ${(value.display || 'flex') === d ? 'active' : ''}`}
+                        className={`brx-segment-btn ${(eff.display || 'flex') === d ? 'active' : ''}`}
                         onClick={() => update({ display: d })}
                       >
                         {d}
@@ -266,7 +290,7 @@ export function BricksLayoutInspector({
                   </div>
                 </div>
 
-                {(value.display || 'flex') === 'flex' && (
+                {(eff.display || 'flex') === 'flex' && (
                   <>
                     {/* Direction */}
                     <div className="brx-control-field">
@@ -285,18 +309,18 @@ export function BricksLayoutInspector({
                             key={dir.val}
                             type="button"
                             title={dir.title}
-                            className={`brx-dir-btn ${(value.flexDirection || 'column') === dir.val ? 'active' : ''}`}
+                            className={`brx-dir-btn ${(eff.flexDirection || 'column') === dir.val ? 'active' : ''}`}
                             onClick={() => update({ flexDirection: dir.val as LayoutSettings['flexDirection'] })}
                           >
                             {dir.label}
                           </button>
                         ))}
                       </div>
-                      {(value.flexDirection === 'row' || value.flexDirection === 'row-reverse') && (
+                      {(eff.flexDirection === 'row' || eff.flexDirection === 'row-reverse') && (
                         <label className="brx-checkbox-label">
                           <input
                             type="checkbox"
-                            checked={value.stackOnMobile !== false}
+                            checked={eff.stackOnMobile !== false}
                             onChange={(e) => update({ stackOnMobile: e.target.checked })}
                           />
                           Stack on mobile (children go full-width on narrow screens)
@@ -320,7 +344,7 @@ export function BricksLayoutInspector({
                           <button
                             key={item.val}
                             type="button"
-                            className={`brx-segment-btn ${(value.alignItems || 'stretch') === item.val ? 'active' : ''}`}
+                            className={`brx-segment-btn ${(eff.alignItems || 'stretch') === item.val ? 'active' : ''}`}
                             onClick={() => update({ alignItems: item.val as LayoutSettings['alignItems'] })}
                           >
                             {item.label}
@@ -346,7 +370,7 @@ export function BricksLayoutInspector({
                           <button
                             key={item.val}
                             type="button"
-                            className={`brx-segment-btn ${(value.justifyContent || 'flex-start') === item.val ? 'active' : ''}`}
+                            className={`brx-segment-btn ${(eff.justifyContent || 'flex-start') === item.val ? 'active' : ''}`}
                             onClick={() => update({ justifyContent: item.val as LayoutSettings['justifyContent'] })}
                           >
                             {item.label}
@@ -360,7 +384,7 @@ export function BricksLayoutInspector({
                       <div className="brx-control-field">
                         <label className="brx-label">Flex Wrap</label>
                         <BrxSelect
-                          value={value.flexWrap || 'nowrap'}
+                          value={eff.flexWrap || 'nowrap'}
                           disabled={readOnly}
                           ariaLabel="Flex Wrap"
                           options={[
@@ -377,7 +401,7 @@ export function BricksLayoutInspector({
                           <label className="brx-label">Gap</label>
                           <BrxSelect
                             className="brx-unit-select"
-                            value={value.gapUnit || 'px'}
+                            value={eff.gapUnit || 'px'}
                             disabled={readOnly}
                             ariaLabel="Gap Unit"
                             options={[
@@ -391,7 +415,7 @@ export function BricksLayoutInspector({
                         <input
                           type="text"
                           className="brx-input"
-                          value={value.gap || ''}
+                          value={eff.gap || ''}
                           onChange={(e) => update({ gap: e.target.value })}
                           placeholder="e.g. 24"
                         />
@@ -404,7 +428,7 @@ export function BricksLayoutInspector({
                         <button
                           key={preset}
                           type="button"
-                          className={`brx-tag-pill ${value.gap === preset ? 'active' : ''}`}
+                          className={`brx-tag-pill ${eff.gap === preset ? 'active' : ''}`}
                           onClick={() => update({ gap: preset, gapUnit: 'px' })}
                         >
                           {preset}px
@@ -421,7 +445,7 @@ export function BricksLayoutInspector({
                           <input
                             type="text"
                             className="brx-input"
-                            value={value.flexGrow ?? ''}
+                            value={eff.flexGrow ?? ''}
                             onChange={(e) => update({ flexGrow: e.target.value })}
                             placeholder="0"
                           />
@@ -431,7 +455,7 @@ export function BricksLayoutInspector({
                           <input
                             type="text"
                             className="brx-input"
-                            value={value.flexShrink ?? ''}
+                            value={eff.flexShrink ?? ''}
                             onChange={(e) => update({ flexShrink: e.target.value })}
                             placeholder="1"
                           />
@@ -441,7 +465,7 @@ export function BricksLayoutInspector({
                           <input
                             type="text"
                             className="brx-input"
-                            value={value.flexBasis || ''}
+                            value={eff.flexBasis || ''}
                             onChange={(e) => update({ flexBasis: e.target.value })}
                             placeholder="auto / 50%"
                           />
@@ -656,7 +680,7 @@ export function BricksLayoutInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.width || ''}
+                      value={eff.width || ''}
                       onChange={(e) => update({ width: e.target.value })}
                       placeholder="100% / auto"
                     />
@@ -666,7 +690,7 @@ export function BricksLayoutInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.maxWidth || ''}
+                      value={eff.maxWidth || ''}
                       onChange={(e) => update({ maxWidth: e.target.value })}
                       placeholder="1200px / none"
                     />
@@ -698,7 +722,7 @@ export function BricksLayoutInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.height || ''}
+                      value={eff.height || ''}
                       onChange={(e) => update({ height: e.target.value })}
                       placeholder="auto / 400px"
                     />
@@ -708,7 +732,7 @@ export function BricksLayoutInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.minHeight || ''}
+                      value={eff.minHeight || ''}
                       onChange={(e) => update({ minHeight: e.target.value })}
                       placeholder="400px / 100vh"
                     />
@@ -719,7 +743,7 @@ export function BricksLayoutInspector({
                 <div className="brx-control-field">
                   <label className="brx-label">Overflow</label>
                   <BrxSelect
-                    value={value.overflow || 'visible'}
+                    value={eff.overflow || 'visible'}
                     disabled={readOnly}
                     ariaLabel="Overflow"
                     options={[
@@ -762,17 +786,17 @@ export function BricksLayoutInspector({
                     <input
                       type="color"
                       className="brx-color-picker"
-                      value={value.backgroundColor || '#ffffff'}
+                      value={eff.backgroundColor || '#ffffff'}
                       onChange={(e) => update({ backgroundColor: e.target.value })}
                     />
                     <input
                       type="text"
                       className="brx-input brx-color-input"
-                      value={value.backgroundColor || ''}
+                      value={eff.backgroundColor || ''}
                       onChange={(e) => update({ backgroundColor: e.target.value })}
                       placeholder="#1e3d2b or transparent"
                     />
-                    {value.backgroundColor && (
+                    {eff.backgroundColor && (
                       <button
                         type="button"
                         className="brx-tag-pill"
@@ -817,19 +841,19 @@ export function BricksLayoutInspector({
                   <input
                     type="text"
                     className="brx-input"
-                    value={value.backgroundImage || ''}
+                    value={eff.backgroundImage || ''}
                     onChange={(e) => update({ backgroundImage: e.target.value })}
                     placeholder="https://... or linear-gradient(...)"
                   />
                 </div>
 
-                {value.backgroundImage && (
+                {eff.backgroundImage && (
                   <>
                     <div className="brx-grid-2">
                       <div className="brx-control-field">
                         <label className="brx-label">Size</label>
                         <BrxSelect
-                          value={value.backgroundSize || 'cover'}
+                          value={eff.backgroundSize || 'cover'}
                           disabled={readOnly}
                           ariaLabel="Background Size"
                           options={[
@@ -844,7 +868,7 @@ export function BricksLayoutInspector({
                       <div className="brx-control-field">
                         <label className="brx-label">Repeat</label>
                         <BrxSelect
-                          value={value.backgroundRepeat || 'no-repeat'}
+                          value={eff.backgroundRepeat || 'no-repeat'}
                           disabled={readOnly}
                           ariaLabel="Background Repeat"
                           options={[
@@ -863,7 +887,7 @@ export function BricksLayoutInspector({
                       <input
                         type="text"
                         className="brx-input"
-                        value={value.backgroundPosition || 'center center'}
+                        value={eff.backgroundPosition || 'center center'}
                         onChange={(e) => update({ backgroundPosition: e.target.value })}
                         placeholder="center center"
                       />
@@ -899,7 +923,7 @@ export function BricksLayoutInspector({
                   <div className="brx-control-field">
                     <label className="brx-label">Style</label>
                     <BrxSelect
-                      value={value.borderStyle || 'none'}
+                      value={eff.borderStyle || 'none'}
                       disabled={readOnly}
                       ariaLabel="Border Style"
                       options={[
@@ -917,7 +941,7 @@ export function BricksLayoutInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.borderWidth || ''}
+                      value={eff.borderWidth || ''}
                       onChange={(e) => update({ borderWidth: e.target.value })}
                       placeholder="1px"
                     />
@@ -925,20 +949,20 @@ export function BricksLayoutInspector({
                 </div>
 
                 {/* Border Color */}
-                {value.borderStyle && value.borderStyle !== 'none' && (
+                {eff.borderStyle && eff.borderStyle !== 'none' && (
                   <div className="brx-control-field">
                     <label className="brx-label">Border Color</label>
                     <div className="brx-color-row">
                       <input
                         type="color"
                         className="brx-color-picker"
-                        value={value.borderColor || '#cbd5e1'}
+                        value={eff.borderColor || '#cbd5e1'}
                         onChange={(e) => update({ borderColor: e.target.value })}
                       />
                       <input
                         type="text"
                         className="brx-input brx-color-input"
-                        value={value.borderColor || ''}
+                        value={eff.borderColor || ''}
                         onChange={(e) => update({ borderColor: e.target.value })}
                         placeholder="#cbd5e1"
                       />
@@ -955,7 +979,7 @@ export function BricksLayoutInspector({
                   <input
                     type="text"
                     className="brx-input"
-                    value={value.borderRadius || ''}
+                    value={eff.borderRadius || ''}
                     onChange={(e) => update({ borderRadius: e.target.value })}
                     placeholder="8px / 12px"
                   />
@@ -964,7 +988,7 @@ export function BricksLayoutInspector({
                       <button
                         key={preset}
                         type="button"
-                        className={`brx-tag-pill ${value.borderRadius === preset ? 'active' : ''}`}
+                        className={`brx-tag-pill ${eff.borderRadius === preset ? 'active' : ''}`}
                         onClick={() => update({ borderRadius: preset })}
                       >
                         {preset === '9999px' ? 'Full' : preset}
@@ -977,7 +1001,7 @@ export function BricksLayoutInspector({
                 <div className="brx-control-field">
                   <label className="brx-label">Box Shadow</label>
                   <BrxSelect
-                    value={value.boxShadow || 'none'}
+                    value={eff.boxShadow || 'none'}
                     disabled={readOnly}
                     ariaLabel="Box Shadow"
                     options={SHADOW_PRESETS}
@@ -1015,13 +1039,13 @@ export function BricksLayoutInspector({
                     <input
                       type="color"
                       className="brx-color-picker"
-                      value={value.color || '#000000'}
+                      value={eff.color || '#000000'}
                       onChange={(e) => update({ color: e.target.value })}
                     />
                     <input
                       type="text"
                       className="brx-input brx-color-input"
-                      value={value.color || ''}
+                      value={eff.color || ''}
                       onChange={(e) => update({ color: e.target.value })}
                       placeholder="#1e3d2b"
                     />
@@ -1036,7 +1060,7 @@ export function BricksLayoutInspector({
                       <button
                         key={align}
                         type="button"
-                        className={`brx-segment-btn ${(value.textAlign || 'left') === align ? 'active' : ''}`}
+                        className={`brx-segment-btn ${(eff.textAlign || 'left') === align ? 'active' : ''}`}
                         onClick={() => update({ textAlign: align })}
                       >
                         {align}
@@ -1076,7 +1100,7 @@ export function BricksLayoutInspector({
                   <input
                     type="text"
                     className="brx-input"
-                    value={value.customClass || ''}
+                    value={eff.customClass || ''}
                     onChange={(e) => update({ customClass: e.target.value })}
                     placeholder="my-custom-card shadow-hover"
                   />
@@ -1085,7 +1109,7 @@ export function BricksLayoutInspector({
                   <label className="brx-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12 }}>
                     <input
                       type="checkbox"
-                      checked={Boolean(value.deferRendering)}
+                      checked={Boolean(eff.deferRendering)}
                       onChange={(e) => update({ deferRendering: e.target.checked })}
                     />
                     <span>Defer off-screen rendering (below fold)</span>
@@ -1097,7 +1121,7 @@ export function BricksLayoutInspector({
                       <span className="brx-mini-label">Scroll reveal</span>
                     </div>
                     <BrxSelect
-                      value={value.revealAnimation || 'none'}
+                      value={eff.revealAnimation || 'none'}
                       onChange={(v) => update({ revealAnimation: v as 'none' | 'fade-up' })}
                       options={[
                         { label: 'None', value: 'none' },

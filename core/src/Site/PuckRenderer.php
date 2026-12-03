@@ -46,7 +46,12 @@ final class PuckRenderer
         $this->contextEntry = $contextEntry;
         try {
             $zones = isset($data['zones']) && is_array($data['zones']) ? $data['zones'] : [];
-            return $this->renderBlocks($data['content'], $zones);
+            $html = $this->renderBlocks($data['content'], $zones);
+            $responsiveCss = $this->generateResponsiveCss($data);
+            if ($responsiveCss !== '') {
+                return '<style data-bs-responsive="true">' . $responsiveCss . "</style>\n" . $html;
+            }
+            return $html;
         } finally {
             $this->contextEntry = $prev;
         }
@@ -615,6 +620,372 @@ final class PuckRenderer
 
                 return "<div{$id} class=\"bs-tabs bs-tabs--{$orientation}{$customClass}\" data-bs-tabs=\"{$blockId}\"><div class=\"bs-tabs__list\" role=\"tablist\" aria-orientation=\"{$orientation}\">{$tabsHtml}</div><div class=\"bs-tabs__panels\">{$panelsHtml}</div></div>";
 
+            case 'Logo':
+                $meta = $this->widgetRootMeta($id, $props);
+                $rawLight = trim((string) ($props['lightSrc'] ?? ''));
+                $safeLight = ($rawLight !== '' && TiptapRenderer::isSafeUrl($rawLight)) ? TiptapRenderer::escapeHtml($rawLight) : '';
+                if ($safeLight === '') {
+                    return '';
+                }
+                $rawDark = trim((string) ($props['darkSrc'] ?? ''));
+                $safeDark = ($rawDark !== '' && TiptapRenderer::isSafeUrl($rawDark)) ? TiptapRenderer::escapeHtml($rawDark) : '';
+                $alt = TiptapRenderer::escapeHtml((string) ($props['alt'] ?? 'Site logo'));
+                $align = in_array(($props['align'] ?? 'left'), ['left', 'center', 'right'], true) ? (string) $props['align'] : 'left';
+                $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+                $rootStyleAttr = $meta['styles'] !== [] ? ' style="' . implode(';', $meta['styles']) . '"' : '';
+
+                $w = trim((string) ($props['width'] ?? '160px'));
+                $h = trim((string) ($props['height'] ?? 'auto'));
+                $maxW = trim((string) ($props['maxWidth'] ?? ''));
+                $cssW = $w !== '' ? (preg_match('/^[0-9]+(\.[0-9]+)?$/', $w) ? $w . 'px' : $w) : 'auto';
+                $cssH = $h !== '' ? (preg_match('/^[0-9]+(\.[0-9]+)?$/', $h) ? $h . 'px' : $h) : 'auto';
+                $cssMaxW = $maxW !== '' ? (preg_match('/^[0-9]+(\.[0-9]+)?$/', $maxW) ? $maxW . 'px' : $maxW) : '100%';
+                $imgStyle = 'width:' . htmlspecialchars($cssW, ENT_QUOTES) . ';height:' . htmlspecialchars($cssH, ENT_QUOTES) . ';max-width:' . htmlspecialchars($cssMaxW, ENT_QUOTES) . ';object-fit:contain';
+                $wAttr = preg_match('/^([0-9]+)(?:px)?$/i', $w, $wm) && (int) $wm[1] > 0 ? ' width="' . (int) $wm[1] . '"' : '';
+                $hAttr = preg_match('/^([0-9]+)(?:px)?$/i', $h, $hm) && (int) $hm[1] > 0 ? ' height="' . (int) $hm[1] . '"' : '';
+
+                $sourceTag = $safeDark !== '' ? "<source srcset=\"{$safeDark}\" media=\"(prefers-color-scheme: dark)\" />" : '';
+                $picture = "<picture class=\"bs-logo__picture\">{$sourceTag}<img class=\"bs-logo__img\" src=\"{$safeLight}\" alt=\"{$alt}\"{$wAttr}{$hAttr} style=\"{$imgStyle}\" decoding=\"async\" /></picture>";
+
+                $rawLink = trim((string) ($props['link'] ?? ''));
+                if ($rawLink !== '' && TiptapRenderer::isSafeUrl($rawLink)) {
+                    $safeLink = htmlspecialchars($rawLink, ENT_QUOTES);
+                    $targetAttr = (($props['linkTarget'] ?? '') === '_blank') ? ' target="_blank" rel="noopener noreferrer"' : '';
+                    $inner = "<a href=\"{$safeLink}\" class=\"bs-logo__link\"{$targetAttr}>{$picture}</a>";
+                } else {
+                    $inner = $picture;
+                }
+
+                return "<div{$meta['id']} class=\"bs-logo bs-logo--{$align}{$customClass}\"{$rootStyleAttr}>{$inner}</div>";
+
+            case 'IconBoxes':
+                $meta = $this->widgetRootMeta($id, $props);
+                $items = is_array($props['items'] ?? null) ? array_values(array_filter($props['items'], 'is_array')) : [];
+                $cols = max(1, min(4, (int) ($props['columns'] ?? 3)));
+                $iconPos = ($props['iconPosition'] ?? 'top') === 'left' ? 'left' : 'top';
+                $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+                $rootStyles = array_merge($meta['styles'], ["--bs-icon-boxes-cols:{$cols}"]);
+                $rootStyleAttr = ' style="' . implode(';', $rootStyles) . '"';
+
+                $cardsHtml = '';
+                foreach ($items as $item) {
+                    $iconName = (string) ($item['icon'] ?? 'sparkles');
+                    $iconColor = trim((string) ($item['iconColor'] ?? ''));
+                    $iconStyle = $iconColor !== '' ? ' style="color:' . htmlspecialchars($iconColor, ENT_QUOTES) . '"' : '';
+                    $svg = $this->renderLucideSvg($iconName, 24);
+                    $title = trim((string) ($item['title'] ?? ''));
+                    $desc = trim((string) ($item['description'] ?? ''));
+                    $btnLabel = trim((string) ($item['buttonLabel'] ?? ''));
+                    $btnUrl = trim((string) ($item['buttonUrl'] ?? ''));
+
+                    $bodyHtml = '';
+                    if ($title !== '') {
+                        $bodyHtml .= '<h3 class="bs-icon-box__title">' . TiptapRenderer::escapeHtml($title) . '</h3>';
+                    }
+                    if ($desc !== '') {
+                        $bodyHtml .= '<p class="bs-icon-box__text">' . TiptapRenderer::escapeHtml($desc) . '</p>';
+                    }
+                    if ($btnLabel !== '' && $btnUrl !== '' && TiptapRenderer::isSafeUrl($btnUrl)) {
+                        $safeBtnUrl = htmlspecialchars($btnUrl, ENT_QUOTES);
+                        $targetAttr = (($item['buttonTarget'] ?? '') === '_blank') ? ' target="_blank" rel="noopener noreferrer"' : '';
+                        $bodyHtml .= '<div class="bs-icon-box__actions"><a href="' . $safeBtnUrl . '" class="bs-button bs-button--outline bs-button--sm"' . $targetAttr . '>' . TiptapRenderer::escapeHtml($btnLabel) . '</a></div>';
+                    }
+
+                    $cardsHtml .= "<article class=\"bs-icon-box\"><div class=\"bs-icon-box__icon\"{$iconStyle} aria-hidden=\"true\">{$svg}</div><div class=\"bs-icon-box__body\">{$bodyHtml}</div></article>";
+                }
+
+                return "<div{$meta['id']} class=\"bs-icon-boxes bs-icon-boxes--{$iconPos}{$customClass}\"{$rootStyleAttr}>{$cardsHtml}</div>";
+
+            case 'IconList':
+                $meta = $this->widgetRootMeta($id, $props);
+                $items = is_array($props['items'] ?? null) ? array_values(array_filter($props['items'], 'is_array')) : [];
+                $layout = ($props['layout'] ?? 'vertical') === 'grid' ? 'grid' : 'vertical';
+                $divided = ($props['divided'] ?? 'yes') === 'yes';
+                $iconColor = trim((string) ($props['iconColor'] ?? ''));
+                $iconStyle = $iconColor !== '' ? ' style="color:' . htmlspecialchars($iconColor, ENT_QUOTES) . '"' : '';
+                $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+                $rootStyleAttr = $meta['styles'] !== [] ? ' style="' . implode(';', $meta['styles']) . '"' : '';
+
+                $classes = ['bs-icon-list'];
+                if ($layout === 'grid') {
+                    $classes[] = 'bs-icon-list--grid';
+                }
+                if ($divided) {
+                    $classes[] = 'bs-icon-list--divided';
+                }
+                $classAttr = implode(' ', $classes) . $customClass;
+
+                $itemsHtml = '';
+                foreach ($items as $item) {
+                    $svg = $this->renderLucideSvg((string) ($item['icon'] ?? 'check-circle'), 20);
+                    $title = trim((string) ($item['title'] ?? ''));
+                    $text = trim((string) ($item['text'] ?? ''));
+                    $infoText = trim((string) ($item['infoBoxText'] ?? ''));
+                    $infoMode = ($item['infoBoxMode'] ?? 'inline') === 'collapsible' ? 'collapsible' : 'inline';
+                    $infoLabel = trim((string) ($item['infoBoxLabel'] ?? 'More info')) ?: 'More info';
+
+                    $contentHtml = '';
+                    if ($title !== '') {
+                        $contentHtml .= '<span class="bs-icon-list__title">' . TiptapRenderer::escapeHtml($title) . '</span>';
+                    }
+                    if ($text !== '') {
+                        $contentHtml .= '<p class="bs-icon-list__text">' . TiptapRenderer::escapeHtml($text) . '</p>';
+                    }
+                    if ($infoText !== '') {
+                        $escapedInfo = TiptapRenderer::escapeHtml($infoText);
+                        if ($infoMode === 'collapsible') {
+                            $contentHtml .= '<details class="bs-icon-list__info-toggle"><summary>' . TiptapRenderer::escapeHtml($infoLabel) . '</summary><div class="bs-icon-list__info">' . $escapedInfo . '</div></details>';
+                        } else {
+                            $contentHtml .= '<aside class="bs-icon-list__info">' . $escapedInfo . '</aside>';
+                        }
+                    }
+
+                    $itemsHtml .= "<li class=\"bs-icon-list__item\"><span class=\"bs-icon-list__icon\"{$iconStyle} aria-hidden=\"true\">{$svg}</span><div class=\"bs-icon-list__content\">{$contentHtml}</div></li>";
+                }
+
+                return "<ul{$meta['id']} class=\"{$classAttr}\"{$rootStyleAttr}>{$itemsHtml}</ul>";
+
+            case 'HeroSlider':
+                $meta = $this->widgetRootMeta($id, $props);
+                $slides = is_array($props['slides'] ?? null) ? array_values(array_filter($props['slides'], 'is_array')) : [];
+                $height = trim((string) ($props['height'] ?? '460px')) ?: '460px';
+                $autoplay = ($props['autoplay'] ?? 'no') === 'yes';
+                $intervalMs = max(2000, (int) ($props['intervalMs'] ?? 5000));
+                $showArrows = ($props['showArrows'] ?? 'yes') === 'yes';
+                $showDots = ($props['showDots'] ?? 'yes') === 'yes';
+                $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+                $extraStyles = array_merge($meta['styles'], ['--bs-hero-height:' . htmlspecialchars($height, ENT_QUOTES)]);
+
+                $total = count($slides);
+                $slidesHtml = '';
+                foreach ($slides as $idx => $slide) {
+                    $rawImg = trim((string) ($slide['image'] ?? ''));
+                    $safeImg = ($rawImg !== '' && TiptapRenderer::isSafeUrl($rawImg)) ? TiptapRenderer::escapeHtml($rawImg) : '';
+                    $alt = TiptapRenderer::escapeHtml((string) ($slide['alt'] ?? ''));
+                    $overlay = trim((string) ($slide['overlayColor'] ?? ''));
+                    $slideStyle = $overlay !== '' ? ' style="--bs-hero-overlay:' . htmlspecialchars($overlay, ENT_QUOTES) . '"' : '';
+                    $heading = trim((string) ($slide['heading'] ?? ''));
+                    $sub = trim((string) ($slide['subheading'] ?? ''));
+                    $btnLabel = trim((string) ($slide['buttonLabel'] ?? ''));
+                    $btnUrl = trim((string) ($slide['buttonUrl'] ?? ''));
+
+                    $imgHtml = '';
+                    if ($safeImg !== '') {
+                        $loadingAttr = $idx === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+                        $imgHtml = "<img class=\"bs-hero-slider__bg\" src=\"{$safeImg}\" alt=\"{$alt}\" {$loadingAttr} decoding=\"async\" />";
+                    }
+
+                    $innerHtml = '';
+                    if ($heading !== '') {
+                        $innerHtml .= '<h2 class="bs-hero-slider__heading">' . TiptapRenderer::escapeHtml($heading) . '</h2>';
+                    }
+                    if ($sub !== '') {
+                        $innerHtml .= '<p class="bs-hero-slider__subheading">' . TiptapRenderer::escapeHtml($sub) . '</p>';
+                    }
+                    if ($btnLabel !== '' && $btnUrl !== '' && TiptapRenderer::isSafeUrl($btnUrl)) {
+                        $safeBtnUrl = htmlspecialchars($btnUrl, ENT_QUOTES);
+                        $targetAttr = (($slide['buttonTarget'] ?? '') === '_blank') ? ' target="_blank" rel="noopener noreferrer"' : '';
+                        $innerHtml .= '<a href="' . $safeBtnUrl . '" class="bs-button bs-button--primary bs-button--md"' . $targetAttr . '>' . TiptapRenderer::escapeHtml($btnLabel) . '</a>';
+                    }
+
+                    $pos = ($idx + 1) . ' of ' . $total;
+                    $slidesHtml .= "<div class=\"bs-carousel__slide bs-hero-slider__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"{$pos}\" data-bs-slide=\"\"{$slideStyle}>{$imgHtml}<div class=\"bs-hero-slider__overlay\" aria-hidden=\"true\"></div><div class=\"bs-hero-slider__content\">{$innerHtml}</div></div>";
+                }
+
+                return $this->renderCarouselShell(
+                    $meta['id'],
+                    'Hero slider',
+                    $slidesHtml,
+                    $total,
+                    1,
+                    '0px',
+                    $showArrows,
+                    $showDots,
+                    $autoplay,
+                    $intervalMs,
+                    'bs-hero-slider' . $customClass,
+                    implode(';', $extraStyles)
+                );
+
+            case 'ImageGallery':
+                $meta = $this->widgetRootMeta($id, $props);
+                $items = is_array($props['items'] ?? null) ? array_values(array_filter($props['items'], 'is_array')) : [];
+                $validItems = [];
+                foreach ($items as $it) {
+                    $rawSrc = trim((string) ($it['src'] ?? ''));
+                    if ($rawSrc !== '' && TiptapRenderer::isSafeUrl($rawSrc)) {
+                        $validItems[] = $it;
+                    }
+                }
+                if ($validItems === []) {
+                    return '';
+                }
+
+                $layout = ($props['layout'] ?? 'grid') === 'carousel' ? 'carousel' : 'grid';
+                $cols = max(1, min(4, (int) ($props['columns'] ?? 3)));
+                $ratio = trim((string) ($props['aspectRatio'] ?? '4 / 3')) ?: '4 / 3';
+                $gap = trim((string) ($props['gap'] ?? '1rem')) ?: '1rem';
+                $lightbox = ($props['enableLightbox'] ?? 'yes') === 'yes';
+                $showArrows = ($props['showArrows'] ?? 'yes') === 'yes';
+                $showDots = ($props['showDots'] ?? 'yes') === 'yes';
+                $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+
+                $total = count($validItems);
+                $itemsHtml = '';
+                foreach ($validItems as $idx => $it) {
+                    $safeSrc = TiptapRenderer::escapeHtml(trim((string) $it['src']));
+                    $alt = TiptapRenderer::escapeHtml((string) ($it['alt'] ?? ''));
+                    $caption = trim((string) ($it['caption'] ?? ''));
+                    $escapedCap = TiptapRenderer::escapeHtml($caption);
+                    $imgTag = "<img class=\"bs-gallery__img\" src=\"{$safeSrc}\" alt=\"{$alt}\" loading=\"lazy\" decoding=\"async\" />";
+
+                    if ($lightbox) {
+                        $ariaLabel = $alt !== '' ? "View {$alt}" : 'View image ' . ($idx + 1);
+                        $mediaHtml = "<button type=\"button\" class=\"bs-gallery__trigger\" data-bs-lightbox-src=\"{$safeSrc}\" data-bs-lightbox-alt=\"{$alt}\" data-bs-lightbox-caption=\"{$escapedCap}\" aria-label=\"{$ariaLabel}\">{$imgTag}</button>";
+                    } else {
+                        $rawLink = trim((string) ($it['link'] ?? ''));
+                        if ($rawLink !== '' && TiptapRenderer::isSafeUrl($rawLink)) {
+                            $safeLink = htmlspecialchars($rawLink, ENT_QUOTES);
+                            $mediaHtml = "<a href=\"{$safeLink}\" class=\"bs-gallery__trigger\">{$imgTag}</a>";
+                        } else {
+                            $mediaHtml = $imgTag;
+                        }
+                    }
+
+                    $capHtml = $caption !== '' ? "<figcaption class=\"bs-gallery__caption\">{$escapedCap}</figcaption>" : '';
+                    if ($layout === 'carousel') {
+                        $pos = ($idx + 1) . ' of ' . $total;
+                        $itemsHtml .= "<figure class=\"bs-carousel__slide bs-gallery__item\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"{$pos}\" data-bs-slide=\"\">{$mediaHtml}{$capHtml}</figure>";
+                    } else {
+                        $itemsHtml .= "<figure class=\"bs-gallery__item\">{$mediaHtml}{$capHtml}</figure>";
+                    }
+                }
+
+                $galleryVars = [
+                    '--bs-gallery-ratio:' . htmlspecialchars($ratio, ENT_QUOTES),
+                    '--bs-gallery-gap:' . htmlspecialchars($gap, ENT_QUOTES),
+                    '--bs-gallery-cols:' . $cols,
+                    '--bs-gallery-cols-tablet:' . min($cols, 2),
+                    '--bs-gallery-cols-mobile:1',
+                ];
+                $styleVars = implode(';', array_merge($meta['styles'], $galleryVars));
+
+                if ($layout === 'carousel') {
+                    return $this->renderCarouselShell(
+                        $meta['id'],
+                        'Image gallery',
+                        $itemsHtml,
+                        $total,
+                        $cols,
+                        $gap,
+                        $showArrows,
+                        $showDots,
+                        false,
+                        5000,
+                        'bs-gallery bs-gallery--carousel' . $customClass,
+                        $styleVars
+                    );
+                }
+
+                return "<div{$meta['id']} class=\"bs-gallery bs-gallery--grid{$customClass}\" style=\"{$styleVars}\"><div class=\"bs-gallery__grid\">{$itemsHtml}</div></div>";
+
+            case 'Testimonials':
+                $meta = $this->widgetRootMeta($id, $props);
+                $items = is_array($props['items'] ?? null) ? array_values(array_filter($props['items'], 'is_array')) : [];
+                $layout = ($props['layout'] ?? 'slider') === 'grid' ? 'grid' : 'slider';
+                $perView = max(1, min(3, (int) ($props['slidesPerView'] ?? 2)));
+                $showArrows = ($props['showArrows'] ?? 'yes') === 'yes';
+                $showDots = ($props['showDots'] ?? 'yes') === 'yes';
+                $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+
+                $total = count($items);
+                $cardsHtml = '';
+                foreach ($items as $idx => $item) {
+                    $rating = max(1, min(5, (int) round((float) ($item['rating'] ?? 5))));
+                    $starsHtml = "<div class=\"bs-testimonial-card__stars\" role=\"img\" aria-label=\"{$rating} out of 5 stars\">";
+                    for ($sIdx = 0; $sIdx < 5; $sIdx++) {
+                        $starCls = $sIdx < $rating ? 'bs-testimonial-card__star' : 'bs-testimonial-card__star bs-testimonial-card__star--empty';
+                        $starsHtml .= "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" class=\"{$starCls}\"><path d=\"M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z\"/></svg>";
+                    }
+                    $starsHtml .= '</div>';
+
+                    $title = trim((string) ($item['title'] ?? ''));
+                    $desc = trim((string) ($item['description'] ?? ''));
+                    $name = trim((string) ($item['reviewerName'] ?? ''));
+                    $role = trim((string) ($item['reviewerRole'] ?? ''));
+                    $rawAvatar = trim((string) ($item['reviewerAvatarSrc'] ?? ''));
+                    $safeAvatar = ($rawAvatar !== '' && TiptapRenderer::isSafeUrl($rawAvatar)) ? TiptapRenderer::escapeHtml($rawAvatar) : '';
+
+                    if ($safeAvatar !== '') {
+                        $altName = TiptapRenderer::escapeHtml($name !== '' ? $name : 'Reviewer');
+                        $avatarHtml = "<img class=\"bs-testimonial-card__avatar\" src=\"{$safeAvatar}\" alt=\"{$altName}\" loading=\"lazy\" decoding=\"async\" />";
+                    } else {
+                        $svg = $this->renderLucideSvg((string) ($item['reviewerIcon'] ?? 'user'), 20);
+                        $avatarHtml = "<span class=\"bs-testimonial-card__avatar-icon\" aria-hidden=\"true\">{$svg}</span>";
+                    }
+
+                    $titleHtml = $title !== '' ? '<h3 class="bs-testimonial-card__title">' . TiptapRenderer::escapeHtml($title) . '</h3>' : '';
+                    $quoteHtml = $desc !== '' ? '<blockquote class="bs-testimonial-card__quote">' . TiptapRenderer::escapeHtml($desc) . '</blockquote>' : '';
+                    $nameHtml = $name !== '' ? '<span class="bs-testimonial-card__name">' . TiptapRenderer::escapeHtml($name) . '</span>' : '';
+                    $roleHtml = $role !== '' ? '<span class="bs-testimonial-card__role">' . TiptapRenderer::escapeHtml($role) . '</span>' : '';
+                    $authorHtml = "<footer class=\"bs-testimonial-card__author\">{$avatarHtml}<div>{$nameHtml}{$roleHtml}</div></footer>";
+
+                    if ($layout === 'slider') {
+                        $pos = ($idx + 1) . ' of ' . $total;
+                        $cardsHtml .= "<article class=\"bs-carousel__slide bs-testimonial-card\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"{$pos}\" data-bs-slide=\"\">{$starsHtml}{$titleHtml}{$quoteHtml}{$authorHtml}</article>";
+                    } else {
+                        $cardsHtml .= "<article class=\"bs-testimonial-card\">{$starsHtml}{$titleHtml}{$quoteHtml}{$authorHtml}</article>";
+                    }
+                }
+
+                if ($layout === 'grid') {
+                    $gridStyles = implode(';', array_merge($meta['styles'], ["--bs-slides-per-view:{$perView}"]));
+                    return "<div{$meta['id']} class=\"bs-testimonials{$customClass}\" style=\"{$gridStyles}\"><div class=\"bs-testimonials__grid\">{$cardsHtml}</div></div>";
+                }
+
+                return $this->renderCarouselShell(
+                    $meta['id'],
+                    'Testimonials',
+                    $cardsHtml,
+                    $total,
+                    $perView,
+                    '1.25rem',
+                    $showArrows,
+                    $showDots,
+                    false,
+                    5000,
+                    'bs-testimonials' . $customClass,
+                    implode(';', $meta['styles'])
+                );
+
+            case 'ShareButton':
+                $meta = $this->widgetRootMeta($id, $props);
+                $label = TiptapRenderer::escapeHtml((string) ($props['label'] ?? 'Share'));
+                $iconName = (string) ($props['icon'] ?? 'share-2');
+                $rawVariant = (string) ($props['variant'] ?? 'outline');
+                $variant = in_array($rawVariant, ['solid', 'outline', 'ghost'], true) ? $rawVariant : 'outline';
+                $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+                $rootStyleAttr = $meta['styles'] !== [] ? ' style="' . implode(';', $meta['styles']) . '"' : '';
+
+                $shareTitle = trim((string) ($props['shareTitle'] ?? ''));
+                $shareText = trim((string) ($props['shareText'] ?? ''));
+                $rawUrl = trim((string) ($props['shareUrl'] ?? ''));
+                $safeUrl = ($rawUrl !== '' && TiptapRenderer::isSafeUrl($rawUrl)) ? htmlspecialchars($rawUrl, ENT_QUOTES) : '';
+
+                $attrs = 'data-bs-share=""';
+                if ($shareTitle !== '') {
+                    $attrs .= ' data-share-title="' . TiptapRenderer::escapeHtml($shareTitle) . '"';
+                }
+                if ($shareText !== '') {
+                    $attrs .= ' data-share-text="' . TiptapRenderer::escapeHtml($shareText) . '"';
+                }
+                if ($safeUrl !== '') {
+                    $attrs .= ' data-share-url="' . $safeUrl . '"';
+                }
+
+                $iconHtml = $iconName !== '' ? $this->renderLucideSvg($iconName, 18) : '';
+                return "<div{$meta['id']} class=\"bs-share-wrap{$customClass}\"{$rootStyleAttr}><button type=\"button\" class=\"bs-share-btn bs-share-btn--{$variant}\" {$attrs}>{$iconHtml}<span>{$label}</span><span class=\"bs-share-btn__status\" aria-live=\"polite\"></span></button></div>";
+
             case 'NavMenu':
                 // 'main' and 'header' are the same (header) menu; the site stores header items as 'header'.
                 $menuHandle = ($props['menuHandle'] ?? 'main') === 'footer' ? 'footer' : 'main';
@@ -700,8 +1071,12 @@ final class PuckRenderer
         $styles = [];
 
         // Display
-        $display = (string) ($s['display'] ?? 'flex');
-        $styles[] = "display:{$display}";
+        $display = isset($s['display']) && $s['display'] !== ''
+            ? (string) $s['display']
+            : ($kind === 'widget' ? '' : 'flex');
+        if ($display !== '') {
+            $styles[] = "display:{$display}";
+        }
 
         if ($display === 'flex' || $display === 'inline-flex') {
             if (!empty($s['flexDirection'])) {
@@ -972,6 +1347,81 @@ final class PuckRenderer
     }
 
     /**
+     * @param array<string, mixed> $props
+     * @return array{id: string, class: string, styles: array<int, string>}
+     */
+    private function widgetRootMeta(string $defaultIdAttr, array $props): array
+    {
+        $s = is_array($props['settings'] ?? null) ? $props['settings'] : [];
+        $customId = isset($s['customId']) && is_string($s['customId']) ? trim($s['customId']) : '';
+        $idAttr = $customId !== '' ? ' id="' . TiptapRenderer::escapeHtml($customId) . '"' : $defaultIdAttr;
+        $extraClass = isset($s['customClass']) && is_string($s['customClass']) && trim($s['customClass']) !== ''
+            ? ' ' . TiptapRenderer::escapeHtml(trim($s['customClass']))
+            : '';
+        $styles = $s !== [] ? $this->computeLayoutStyles($s, 'widget') : [];
+
+        return ['id' => $idAttr, 'class' => $extraClass, 'styles' => $styles];
+    }
+
+    private function renderLucideSvg(string $name, int $size = 20): string
+    {
+        $iconName = self::normalizeIconName($name);
+        if ($iconName === '') {
+            $iconName = 'circle';
+        }
+        $paths = $this->getLucideSvgPaths($iconName);
+
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{$size}\" height=\"{$size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-{$iconName}\" aria-hidden=\"true\">{$paths}</svg>";
+    }
+
+    private function renderCarouselShell(
+        string $idAttr,
+        string $label,
+        string $slidesHtml,
+        int $total,
+        int $slidesPerView,
+        string $gap,
+        bool $showArrows,
+        bool $showDots,
+        bool $autoplay,
+        int $intervalMs,
+        string $extraClass,
+        string $extraStyle = ''
+    ): string {
+        $loop = $total >= 3 ? 'true' : 'false';
+        $autoplayAttr = $autoplay ? 'true' : 'false';
+        $style = "--bs-slides-per-view:{$slidesPerView};--bs-carousel-gap:" . htmlspecialchars($gap, ENT_QUOTES);
+        if ($extraStyle !== '') {
+            $style .= ';' . $extraStyle;
+        }
+
+        $controlsHtml = '';
+        if ($showArrows && $total > 1) {
+            $prevSvg = $this->renderLucideSvg('chevron-left', 20);
+            $nextSvg = $this->renderLucideSvg('chevron-right', 20);
+            $controlsHtml = "<div class=\"bs-carousel__controls\"><button type=\"button\" class=\"bs-carousel__btn\" data-direction=\"previous\" aria-label=\"Previous slide\">{$prevSvg}</button><button type=\"button\" class=\"bs-carousel__btn\" data-direction=\"next\" aria-label=\"Next slide\">{$nextSvg}</button></div>";
+        }
+
+        $dotsHtml = '';
+        if ($showDots && $total > 1) {
+            $dotBtns = '';
+            for ($i = 0; $i < $total; $i++) {
+                $isCurrent = $i === 0;
+                $activeCls = $isCurrent ? ' is-active' : '';
+                $ariaCurrent = $isCurrent ? 'true' : 'false';
+                $slideNum = $i + 1;
+                $dotBtns .= "<button type=\"button\" class=\"bs-carousel__dot{$activeCls}\" data-bs-carousel-dot=\"\" aria-label=\"Go to slide {$slideNum}\" aria-current=\"{$ariaCurrent}\"></button>";
+            }
+            $dotsHtml = "<nav class=\"bs-carousel__dots\" aria-label=\"Choose a slide\">{$dotBtns}</nav>";
+        }
+
+        $statusText = $total > 0 ? "Slide 1 of {$total}" : '';
+        $escapedLabel = TiptapRenderer::escapeHtml($label);
+
+        return "<section{$idAttr} class=\"bs-carousel {$extraClass}\" style=\"{$style}\" role=\"region\" aria-roledescription=\"carousel\" aria-label=\"{$escapedLabel}\" data-bs-carousel=\"\" data-loop=\"{$loop}\" data-autoplay=\"{$autoplayAttr}\" data-interval=\"{$intervalMs}\"><div class=\"bs-carousel__viewport\">{$controlsHtml}<div class=\"bs-carousel__track\" tabindex=\"0\" role=\"group\" aria-label=\"Slides\">{$slidesHtml}</div></div><p class=\"bs-visually-hidden\" role=\"status\" aria-live=\"polite\" data-bs-carousel-status=\"\">{$statusText}</p>{$dotsHtml}</section>";
+    }
+
+    /**
      * Sanitize inline HTML inside Text blocks via a strict DOM allowlist.
      * Drops dangerous elements (script, style, iframe, svg, object, embed, form, base, meta)
      * and strips all inline event handlers and unsafe href/src schemes.
@@ -1098,5 +1548,201 @@ final class PuckRenderer
         }
 
         return "<{$tag}{$idAttr} class=\"bs-dynamic-field\">" . TiptapRenderer::escapeHtml($val) . "</{$tag}>";
+    }
+
+    /**
+     * Generate @media (max-width: 1024px) and @media (max-width: 767px) rules
+     * for any blocks that define settings.responsive overrides.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function generateResponsiveCss(array $data): string
+    {
+        $items = [];
+        if (isset($data['content']) && is_array($data['content'])) {
+            foreach ($data['content'] as $item) {
+                if (is_array($item)) {
+                    $items[] = $item;
+                }
+            }
+        }
+        if (isset($data['zones']) && is_array($data['zones'])) {
+            foreach ($data['zones'] as $zoneItems) {
+                if (!is_array($zoneItems)) {
+                    continue;
+                }
+                foreach ($zoneItems as $item) {
+                    if (is_array($item)) {
+                        $items[] = $item;
+                    }
+                }
+            }
+        }
+
+        $tabletRules = [];
+        $mobileRules = [];
+
+        foreach ($items as $item) {
+            $props = is_array($item['props'] ?? null) ? $item['props'] : [];
+            $s = is_array($props['settings'] ?? null) ? $props['settings'] : $props;
+            $responsive = $s['responsive'] ?? null;
+            if (!is_array($responsive)) {
+                continue;
+            }
+
+            $customId = isset($s['customId']) && is_string($s['customId']) ? trim($s['customId']) : '';
+            $rawId = $customId !== '' ? $customId : (isset($props['id']) && is_string($props['id']) ? $props['id'] : '');
+            if ($rawId === '') {
+                continue;
+            }
+
+            $escapedId = str_replace(['\\', '"'], ['\\\\', '\\"'], $rawId);
+            $sel = '[id="' . $escapedId . '"]';
+
+            if (isset($responsive['tablet']) && is_array($responsive['tablet'])) {
+                $decls = $this->responsiveDeclarations($responsive['tablet']);
+                if ($decls !== []) {
+                    $tabletRules[] = $sel . ' { ' . implode('; ', $decls) . '; }';
+                }
+            }
+            if (isset($responsive['mobile']) && is_array($responsive['mobile'])) {
+                $decls = $this->responsiveDeclarations($responsive['mobile']);
+                if ($decls !== []) {
+                    $mobileRules[] = $sel . ' { ' . implode('; ', $decls) . '; }';
+                }
+            }
+        }
+
+        $blocks = [];
+        if ($tabletRules !== []) {
+            $blocks[] = "@media (max-width: 1024px) {\n  " . implode("\n  ", $tabletRules) . "\n}";
+        }
+        if ($mobileRules !== []) {
+            $blocks[] = "@media (max-width: 767px) {\n  " . implode("\n  ", $mobileRules) . "\n}";
+        }
+        return implode("\n", $blocks);
+    }
+
+    /**
+     * @param array<string, mixed> $s
+     * @return list<string>
+     */
+    private function responsiveDeclarations(array $s): array
+    {
+        $decls = [];
+        $isSafe = static function ($val): bool {
+            if (!is_string($val)) {
+                return false;
+            }
+            $t = trim($val);
+            if ($t === '' || strlen($t) > 512) {
+                return false;
+            }
+            return preg_match('/[;{}<>\\\\]|expression\s*\(|javascript:|vbscript:|data:text\/html/i', $t) !== 1;
+        };
+        $formatSide = static function ($val, string $unit = 'px'): ?string {
+            if ($val === null || !is_scalar($val)) {
+                return null;
+            }
+            $t = trim((string) $val);
+            if ($t === '') {
+                return null;
+            }
+            if (strtolower($t) === 'auto') {
+                return 'auto';
+            }
+            if (preg_match('/^[0-9.-]+$/', $t) === 1) {
+                return $t . $unit;
+            }
+            return $t;
+        };
+        $push = static function (string $prop, $val) use (&$decls, $isSafe): void {
+            if ($isSafe($val)) {
+                $decls[] = $prop . ': ' . trim((string) $val) . ' !important';
+            }
+        };
+
+        $simpleMap = [
+            'display' => 'display',
+            'flexDirection' => 'flex-direction',
+            'alignItems' => 'align-items',
+            'justifyContent' => 'justify-content',
+            'flexWrap' => 'flex-wrap',
+            'flexBasis' => 'flex-basis',
+            'width' => 'width',
+            'maxWidth' => 'max-width',
+            'minWidth' => 'min-width',
+            'height' => 'height',
+            'minHeight' => 'min-height',
+            'overflow' => 'overflow',
+            'aspectRatio' => 'aspect-ratio',
+            'objectFit' => 'object-fit',
+            'objectPosition' => 'object-position',
+            'position' => 'position',
+            'backgroundColor' => 'background-color',
+            'backgroundSize' => 'background-size',
+            'backgroundPosition' => 'background-position',
+            'backgroundRepeat' => 'background-repeat',
+            'borderWidth' => 'border-width',
+            'borderStyle' => 'border-style',
+            'borderColor' => 'border-color',
+            'borderRadius' => 'border-radius',
+            'boxShadow' => 'box-shadow',
+            'fontFamily' => 'font-family',
+            'fontWeight' => 'font-weight',
+            'lineHeight' => 'line-height',
+            'letterSpacing' => 'letter-spacing',
+            'textAlign' => 'text-align',
+            'align' => 'text-align',
+            'textTransform' => 'text-transform',
+            'textDecoration' => 'text-decoration',
+            'fontStyle' => 'font-style',
+            'opacity' => 'opacity',
+        ];
+        foreach ($simpleMap as $key => $cssProp) {
+            if (isset($s[$key]) && is_string($s[$key]) && $s[$key] !== '') {
+                $push($cssProp, $s[$key]);
+            }
+        }
+
+        if (isset($s['gap']) && is_string($s['gap']) && trim($s['gap']) !== '') {
+            $gUnit = isset($s['gapUnit']) && is_string($s['gapUnit']) && $s['gapUnit'] !== '' ? $s['gapUnit'] : 'px';
+            $push('gap', $formatSide($s['gap'], $gUnit));
+        }
+        if (isset($s['flexGrow']) && $s['flexGrow'] !== '') {
+            $push('flex-grow', (string) $s['flexGrow']);
+        }
+        if (isset($s['flexShrink']) && $s['flexShrink'] !== '') {
+            $push('flex-shrink', (string) $s['flexShrink']);
+        }
+        if (isset($s['zIndex']) && (is_int($s['zIndex']) || is_float($s['zIndex']))) {
+            $push('z-index', (string) $s['zIndex']);
+        }
+        if (isset($s['fontSize']) && is_string($s['fontSize']) && $s['fontSize'] !== '') {
+            $push('font-size', $formatSide($s['fontSize'], 'px'));
+        }
+        if (isset($s['size']) && is_string($s['size']) && $s['size'] !== '') {
+            $push('font-size', $formatSide($s['size'], 'px'));
+        }
+        if (isset($s['color']) && is_string($s['color']) && $s['color'] !== '') {
+            $push('color', $s['color']);
+            $push('--color-heading', $s['color']);
+            $push('--color-text', $s['color']);
+            $push('--bs-outline-color', $s['color']);
+        }
+
+        foreach (['margin', 'padding'] as $box) {
+            if (!isset($s[$box]) || !is_array($s[$box])) {
+                continue;
+            }
+            $unit = isset($s[$box]['unit']) && is_string($s[$box]['unit']) && $s[$box]['unit'] !== '' ? $s[$box]['unit'] : 'px';
+            foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                if (isset($s[$box][$side]) && $s[$box][$side] !== '') {
+                    $push("{$box}-{$side}", $formatSide($s[$box][$side], $unit));
+                }
+            }
+        }
+
+        return $decls;
     }
 }

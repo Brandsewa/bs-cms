@@ -29,12 +29,14 @@ export interface PuckPageEditorProps {
   height?: string;
   /** Responsive preview viewport mode. */
   viewport?: 'desktop' | 'tablet' | 'mobile';
+  /** Called when an inspector breakpoint pill changes the active viewport. */
+  onViewportChange?: (viewport: 'desktop' | 'tablet' | 'mobile') => void;
 }
 
-export function PuckPageEditor({ value, onChange, disabled = false, header, height, viewport = 'desktop' }: PuckPageEditorProps) {
+export function PuckPageEditor({ value, onChange, disabled = false, header, height, viewport, onViewportChange }: PuckPageEditorProps) {
   return (
     <Suspense fallback={<PuckEditorSkeleton />}>
-      <PuckPageEditorImpl value={value} onChange={onChange} disabled={disabled} header={header} height={height} viewport={viewport} />
+      <PuckPageEditorImpl value={value} onChange={onChange} disabled={disabled} header={header} height={height} viewport={viewport} onViewportChange={onViewportChange} />
     </Suspense>
   );
 }

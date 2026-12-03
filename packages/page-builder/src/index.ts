@@ -66,6 +66,23 @@ export {
 export { createPuckConfig, puckConfig } from './config.js';
 export { sanitizePuckData, sanitizeRichTextHtml } from './sanitize.js';
 export { renderPuckToHtml } from './render.js';
+export {
+  type Breakpoint,
+  type ResponsiveOverrides,
+  generateResponsiveCss,
+  resolveEffectiveSettings,
+  getResponsiveValue,
+  applyResponsivePatch,
+  clearResponsiveKeys,
+  hasResponsiveOverride,
+  settingsToCssDeclarations,
+  isSafeCssValue,
+} from './responsive.js';
+export {
+  ResponsiveBreakpointProvider,
+  useResponsiveBreakpoint,
+  ResponsiveBreakpointBar,
+} from './components/bricks-controls/responsive-context.js';
 
 // Types
 export { type PuckData, type PuckFieldConfig, type CreatePuckConfigOptions } from './types.js';

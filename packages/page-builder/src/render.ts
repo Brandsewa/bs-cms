@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Render, type Config } from '@puckeditor/core';
 import { sanitizePuckData } from './sanitize.js';
 import { puckConfig } from './config.js';
+import { generateResponsiveCss } from './responsive.js';
 
 /** Component type names declared by a config; used to filter unknown rows. */
 function configComponentTypes(config: Config): Set<string> {
@@ -19,5 +20,8 @@ function configComponentTypes(config: Config): Set<string> {
  */
 export function renderPuckToHtml(data: unknown, config: Config = puckConfig): string {
   const sanitized = sanitizePuckData(data, configComponentTypes(config));
-  return renderToStaticMarkup(createElement(Render, { config, data: sanitized }));
+  const responsiveCss = generateResponsiveCss(sanitized, 'media');
+  const html = renderToStaticMarkup(createElement(Render, { config, data: sanitized }));
+  if (responsiveCss === '') return html;
+  return `<style data-bs-responsive="true">${responsiveCss}</style>\n${html}`;
 }
