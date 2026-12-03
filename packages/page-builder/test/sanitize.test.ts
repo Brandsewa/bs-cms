@@ -177,6 +177,13 @@ describe('sanitizePuckData', () => {
         'CollectionLoop',
         'CustomHtml',
         'DynamicField',
+        'Logo',
+        'IconBoxes',
+        'IconList',
+        'HeroSlider',
+        'ImageGallery',
+        'Testimonials',
+        'ShareButton',
       ].sort(),
     );
 

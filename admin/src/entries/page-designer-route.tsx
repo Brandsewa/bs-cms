@@ -424,6 +424,7 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
         header={header}
         height="100vh"
         viewport={viewport}
+        onViewportChange={setViewport}
       />
       <ConfirmationModal
         open={exitConfirmOpen}

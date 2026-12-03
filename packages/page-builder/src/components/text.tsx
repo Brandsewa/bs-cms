@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 import { BricksTextInspector } from './bricks-controls/text-inspector.js';
+import type { ResponsiveOverrides } from '../responsive.js';
 
 export interface SpacingValue {
   top?: string;
@@ -64,6 +65,9 @@ export interface TextSettings {
 
   // Style Tab - Custom CSS
   customClass?: string;
+
+  // Responsive per-breakpoint overrides (tablet <= 1024px, mobile <= 767px)
+  responsive?: ResponsiveOverrides<TextSettings>;
 }
 
 export interface TextProps {

@@ -3,6 +3,7 @@ import type { ComponentConfig } from '@puckeditor/core';
 import { LucideIcon } from './lucide-icon.js';
 import { BricksIconInspector } from './bricks-controls/icon-inspector.js';
 import { formatSideValue, type SpacingValue } from './layout-common.js';
+import type { ResponsiveOverrides } from '../responsive.js';
 
 export interface IconSettings {
   // Content Tab
@@ -31,6 +32,9 @@ export interface IconSettings {
 
   // Style Tab - Custom CSS
   customClass?: string;
+
+  // Responsive per-breakpoint overrides (tablet <= 1024px, mobile <= 767px)
+  responsive?: ResponsiveOverrides<IconSettings>;
 }
 
 export interface IconProps {

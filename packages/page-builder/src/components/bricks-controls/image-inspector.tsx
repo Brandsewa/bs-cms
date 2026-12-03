@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import type { SpacingValue } from '../text.js';
 import { BrxSelect } from './brx-select.js';
+import {
+  applyResponsivePatch,
+  clearResponsiveKeys,
+  hasResponsiveOverride,
+  resolveEffectiveSettings,
+  type ResponsiveOverrides,
+} from '../../responsive.js';
+import { ResponsiveBreakpointBar, useResponsiveBreakpoint } from './responsive-context.js';
 
 export interface ImageSettings {
   // Content Tab
@@ -43,6 +51,9 @@ export interface ImageSettings {
   opacity?: string;
   cssFilter?: string;
   customClass?: string;
+
+  // Responsive per-breakpoint overrides (tablet <= 1024px, mobile <= 767px)
+  responsive?: ResponsiveOverrides<ImageSettings>;
 }
 
 export const defaultImageSettings: ImageSettings = {
@@ -91,12 +102,19 @@ export function BricksImageInspector({
 }: BricksImageInspectorProps) {
   const [activeTab, setActiveTab] = useState<'content' | 'style'>('content');
   const [openGroup, setOpenGroup] = useState<string>('general');
+  const [breakpoint, setBreakpoint] = useResponsiveBreakpoint();
   const [marginLinked, setMarginLinked] = useState<boolean>(false);
   const [paddingLinked, setPaddingLinked] = useState<boolean>(true);
 
+  const eff = resolveEffectiveSettings(value as Record<string, unknown>, breakpoint) as ImageSettings;
+
   const update = (patch: Partial<ImageSettings>) => {
     if (readOnly) return;
-    onChange({ ...value, ...patch });
+    if (activeTab === 'style') {
+      onChange(applyResponsivePatch(value as Record<string, unknown>, breakpoint, patch) as ImageSettings);
+    } else {
+      onChange({ ...value, ...patch });
+    }
   };
 
   const updateSpacing = (
@@ -106,7 +124,7 @@ export function BricksImageInspector({
     linked: boolean
   ) => {
     if (readOnly) return;
-    const current = value[spaceType] || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+    const current = eff[spaceType] || { top: '', right: '', bottom: '', left: '', unit: 'px' };
     const next: SpacingValue = linked
       ? { top: val, right: val, bottom: val, left: val, unit: current.unit || 'px' }
       : { ...current, [side]: val };
@@ -315,6 +333,14 @@ export function BricksImageInspector({
         </div>
       ) : (
         <div className="brx-panel">
+          <ResponsiveBreakpointBar
+            breakpoint={breakpoint}
+            onChange={setBreakpoint}
+            hasTabletOverrides={hasResponsiveOverride(value as Record<string, unknown>, 'tablet')}
+            hasMobileOverrides={hasResponsiveOverride(value as Record<string, unknown>, 'mobile')}
+            onResetBreakpoint={() => onChange(clearResponsiveKeys(value as Record<string, unknown>, breakpoint) as ImageSettings)}
+            readOnly={readOnly}
+          />
           <div className="brx-group">
             <button type="button" className="brx-group-hdr" onClick={() => toggleGroup('general')}>
               <span>Sizing &amp; Fit</span>
@@ -328,7 +354,7 @@ export function BricksImageInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.aspectRatio ?? ''}
+                      value={eff.aspectRatio ?? ''}
                       onChange={(e) => update({ aspectRatio: e.target.value })}
                       placeholder="16/9, 4/3, 1/1"
                     />
@@ -336,7 +362,7 @@ export function BricksImageInspector({
                   <div className="brx-field">
                     <label className="brx-label">Object Fit</label>
                     <BrxSelect
-                      value={value.objectFit ?? 'cover'}
+                      value={eff.objectFit ?? 'cover'}
                       onChange={(v) => update({ objectFit: v as ImageSettings['objectFit'] })}
                       options={[
                         { label: 'Default', value: '' },
@@ -354,7 +380,7 @@ export function BricksImageInspector({
                   <input
                     type="text"
                     className="brx-input"
-                    value={value.objectPosition ?? ''}
+                    value={eff.objectPosition ?? ''}
                     onChange={(e) => update({ objectPosition: e.target.value })}
                     placeholder="center center"
                   />
@@ -365,7 +391,7 @@ export function BricksImageInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.width ?? ''}
+                      value={eff.width ?? ''}
                       onChange={(e) => update({ width: e.target.value })}
                       placeholder="100% or 480px"
                     />
@@ -375,7 +401,7 @@ export function BricksImageInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.height ?? ''}
+                      value={eff.height ?? ''}
                       onChange={(e) => update({ height: e.target.value })}
                       placeholder="auto or 320px"
                     />
@@ -436,7 +462,7 @@ export function BricksImageInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.borderRadius ?? ''}
+                      value={eff.borderRadius ?? ''}
                       onChange={(e) => update({ borderRadius: e.target.value })}
                       placeholder="12px or 50%"
                     />
@@ -444,7 +470,7 @@ export function BricksImageInspector({
                   <div className="brx-field">
                     <label className="brx-label">Box Shadow</label>
                     <BrxSelect
-                      value={value.boxShadow ?? 'none'}
+                      value={eff.boxShadow ?? 'none'}
                       onChange={(v) => update({ boxShadow: v })}
                       options={SHADOW_PRESETS}
                     />
@@ -456,7 +482,7 @@ export function BricksImageInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.opacity ?? ''}
+                      value={eff.opacity ?? ''}
                       onChange={(e) => update({ opacity: e.target.value })}
                       placeholder="1"
                     />
@@ -466,7 +492,7 @@ export function BricksImageInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.cssFilter ?? ''}
+                      value={eff.cssFilter ?? ''}
                       onChange={(e) => update({ cssFilter: e.target.value })}
                       placeholder="grayscale(100%)"
                     />
@@ -477,7 +503,7 @@ export function BricksImageInspector({
                   <input
                     type="text"
                     className="brx-input"
-                    value={value.popupOverlay ?? ''}
+                    value={eff.popupOverlay ?? ''}
                     onChange={(e) => update({ popupOverlay: e.target.value })}
                     placeholder="rgba(0,0,0,0.25)"
                   />
@@ -487,7 +513,7 @@ export function BricksImageInspector({
                   <input
                     type="text"
                     className="brx-input"
-                    value={value.customClass ?? ''}
+                    value={eff.customClass ?? ''}
                     onChange={(e) => update({ customClass: e.target.value })}
                     placeholder="custom-image-class"
                   />

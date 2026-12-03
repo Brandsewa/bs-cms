@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ResponsiveOverrides } from '../responsive.js';
 
 export type LayoutHtmlTag =
   | 'div'
@@ -82,6 +83,9 @@ export interface LayoutSettings {
 
   // Style Tab - Custom CSS & Classes
   customClass?: string;
+
+  // Responsive per-breakpoint overrides (tablet <= 1024px, mobile <= 767px)
+  responsive?: ResponsiveOverrides<LayoutSettings>;
 }
 
 export const defaultSectionSettings: LayoutSettings = {
@@ -164,13 +168,15 @@ export function layoutClassNames(s: LayoutSettings = {}, kind: 'section' | 'cont
 
 export function computeLayoutStyles(
   s: LayoutSettings = {},
-  kind: 'section' | 'container' | 'block' = 'container'
+  kind: 'section' | 'container' | 'block' | 'widget' = 'container'
 ): React.CSSProperties {
   const styles: React.CSSProperties = {};
 
   // Display & Flexbox
-  const display = s.display || 'flex';
-  styles.display = display;
+  const display = s.display || (kind === 'widget' ? undefined : 'flex');
+  if (display) {
+    styles.display = display;
+  }
 
   if (display === 'flex' || display === 'inline-flex') {
     if (s.flexDirection) styles.flexDirection = s.flexDirection;
