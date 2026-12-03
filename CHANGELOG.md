@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] — 2026-12-03
+
+### Added
+- Seven lightweight page-builder widgets with full Style & Responsive (Desktop/Tablet/Mobile) controls and PHP `PuckRenderer` parity: **Hero Slider**, **Image Gallery + Carousel** (with native `<dialog>` lightbox), **Icon Boxes**, **Icon List** (with inline and collapsible `<details>` info boxes), **Testimonials** (card slider/grid with star ratings and reviewer avatar/icon), **Logo** (native `<picture>` light/dark mode and width/height controls), and **Web Share Button** (`navigator.share` with clipboard fallback).
+
 ## [1.6.2] — 2026-12-02
 
 ### Fixed

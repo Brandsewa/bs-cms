@@ -1348,7 +1348,7 @@ final class PuckRenderer
 
     /**
      * @param array<string, mixed> $props
-     * @return array{id: string, class: string, styles: list<string>}
+     * @return array{id: string, class: string, styles: array<int, string>}
      */
     private function widgetRootMeta(string $defaultIdAttr, array $props): array
     {
