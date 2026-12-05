@@ -167,3 +167,15 @@ unless you merged the rules per above).
 | Installer says a PHP extension is missing | Enable it in the panel's PHP configuration (Extensions) |
 | Scheduled publishing not firing | Cron missing or wrong path — re-copy the command from the installer |
 | Media upload fails | `core/storage/uploads` not writable — fix ownership/permissions |
+
+### Locked out and "Forgot password" cannot send email
+
+Over SSH, from the extracted folder:
+
+```bash
+php core/bin/bs user:reset-password you@example.com
+```
+
+It prompts for the new password (visible as you type), lifts any lockout and signs out all
+sessions. Add `--disable-2fa` if you have also lost your authenticator and recovery codes.
+A suspended account stays suspended.
