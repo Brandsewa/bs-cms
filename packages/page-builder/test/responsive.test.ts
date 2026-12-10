@@ -28,9 +28,9 @@ describe('responsive design settings', () => {
     expect(tabletEff.borderRadius).toBe('12px');
 
     const mobileEff = resolveEffectiveSettings(withMobile, 'mobile');
-    expect(mobileEff.fontSize).toBe('24px'); // inherited from tablet
+    expect(mobileEff.fontSize).toBe('32px'); // tablet does not affect mobile
     expect(mobileEff.textAlign).toBe('center'); // overridden on mobile
-    expect(mobileEff.borderRadius).toBe('12px');
+    expect(mobileEff.borderRadius).toBe('4px'); // tablet does not affect mobile
 
     const clearedMobile = clearResponsiveKeys(withMobile, 'mobile');
     expect(hasResponsiveOverride(clearedMobile, 'mobile')).toBe(false);
@@ -61,7 +61,7 @@ describe('responsive design settings', () => {
     };
 
     const mediaCss = generateResponsiveCss(data, 'media');
-    expect(mediaCss).toContain('@media (max-width: 1024px)');
+    expect(mediaCss).toContain('@media (min-width: 768px) and (max-width: 1024px)');
     expect(mediaCss).toContain('@media (max-width: 767px)');
     expect(mediaCss).toContain('[id="Heading-1"]');
     expect(mediaCss).toContain('font-size: 28px !important');
@@ -71,6 +71,7 @@ describe('responsive design settings', () => {
 
     const editorCss = generateResponsiveCss(data, 'editor');
     expect(editorCss).toContain('.bs-puck-editor[data-viewport="tablet"] [id="Heading-1"]');
+    expect(editorCss).not.toContain('.bs-puck-editor[data-viewport="tablet"] [id="Heading-1"], .bs-puck-editor[data-viewport="mobile"]');
     expect(editorCss).toContain('.bs-puck-editor[data-viewport="mobile"] [id="Heading-1"]');
 
     const html = renderPuckToHtml(data);

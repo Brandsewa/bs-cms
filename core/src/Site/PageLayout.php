@@ -319,7 +319,7 @@ html .article img, html .post-content img, html .hero-img, html .rcard img {
   border-radius: var(--image-radius, 10px);
   border: var(--image-bw, 0) solid var(--image-bc, transparent);
 }
-main, .site-nav, .footer-grid { max-width: var(--site-width, 1380px); }
+.site-nav, .footer-grid { max-width: var(--site-width, 1380px); }
 CSS;
         if (($brand['color_heading'] ?? '') !== '') {
             $blocks[] = 'h1, h2, h3, h4, h5, h6 { color: var(--color-heading); }';

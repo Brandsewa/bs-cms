@@ -1,4 +1,5 @@
 import type { ComponentData } from '@puckeditor/core';
+import { extractPageTheme, generateThemeCss } from './theme.js';
 import type { PuckData } from './types.js';
 
 export type Breakpoint = 'desktop' | 'tablet' | 'mobile';
@@ -66,6 +67,36 @@ export function settingsToCssDeclarations(s: Record<string, unknown>): string[] 
   if (s.flexGrow !== undefined && s.flexGrow !== '') push('flex-grow', String(s.flexGrow));
   if (s.flexShrink !== undefined && s.flexShrink !== '') push('flex-shrink', String(s.flexShrink));
   if (typeof s.flexBasis === 'string' && s.flexBasis) push('flex-basis', s.flexBasis);
+
+  // CSS Grid
+  if (typeof s.gridTemplateColumns === 'string' && s.gridTemplateColumns.trim() !== '') {
+    push('grid-template-columns', s.gridTemplateColumns);
+  } else if (s.gridColumns !== undefined && s.gridColumns !== '') {
+    const colsNum = Number(s.gridColumns);
+    if (Number.isFinite(colsNum) && colsNum >= 1) {
+      const count = Math.min(12, Math.max(1, Math.round(colsNum)));
+      const minW = s.gridMinMax && isSafeCssValue(s.gridMinColumnWidth) ? s.gridMinColumnWidth.trim() : '0';
+      push('grid-template-columns', `repeat(${count}, minmax(${minW}, 1fr))`);
+    }
+  }
+  if (typeof s.gridTemplateRows === 'string' && s.gridTemplateRows.trim() !== '') {
+    push('grid-template-rows', s.gridTemplateRows);
+  } else if (s.gridRows !== undefined && s.gridRows !== '') {
+    const rowsNum = Number(s.gridRows);
+    if (Number.isFinite(rowsNum) && rowsNum >= 1) {
+      const count = Math.min(12, Math.max(1, Math.round(rowsNum)));
+      push('grid-template-rows', `repeat(${count}, minmax(0, 1fr))`);
+    }
+  }
+  const gridGapUnit = typeof s.gridGapUnit === 'string' && s.gridGapUnit ? s.gridGapUnit : (typeof s.gapUnit === 'string' && s.gapUnit ? s.gapUnit : 'px');
+  if (typeof s.gridRowGap === 'string' && s.gridRowGap.trim() !== '') {
+    push('row-gap', formatSide(s.gridRowGap, gridGapUnit));
+  }
+  if (typeof s.gridColumnGap === 'string' && s.gridColumnGap.trim() !== '') {
+    push('column-gap', formatSide(s.gridColumnGap, gridGapUnit));
+  }
+  if (typeof s.gridAutoFlow === 'string' && s.gridAutoFlow) push('grid-auto-flow', s.gridAutoFlow);
+  if (typeof s.justifyItems === 'string' && s.justifyItems) push('justify-items', s.justifyItems);
 
   // Spacing (margin & padding)
   const margin = s.margin as SpacingLike | undefined;
@@ -162,6 +193,7 @@ function collectComponents(data: PuckData): ComponentData[] {
  *   so the admin canvas previews breakpoints without an iframe.
  */
 export function generateResponsiveCss(data: PuckData, mode: 'media' | 'editor' = 'media'): string {
+  const themeCss = generateThemeCss(extractPageTheme(data), mode);
   const tabletRules: string[] = [];
   const mobileRules: string[] = [];
 
@@ -191,7 +223,7 @@ export function generateResponsiveCss(data: PuckData, mode: 'media' | 'editor' =
       if (decls.length > 0) {
         if (mode === 'editor') {
           tabletRules.push(
-            `.bs-puck-editor[data-viewport="tablet"] ${sel}, .bs-puck-editor[data-viewport="mobile"] ${sel} { ${decls.join('; ')}; }`,
+            `.bs-puck-editor[data-viewport="tablet"] ${sel} { ${decls.join('; ')}; }`,
           );
         } else {
           tabletRules.push(`${sel} { ${decls.join('; ')}; }`);
@@ -214,12 +246,16 @@ export function generateResponsiveCss(data: PuckData, mode: 'media' | 'editor' =
   }
 
   if (mode === 'editor') {
-    return [...tabletRules, ...mobileRules].join('\n');
+    const parts = [themeCss, ...tabletRules, ...mobileRules].filter(Boolean);
+    return parts.join('\n');
   }
 
   const blocks: string[] = [];
+  if (themeCss) {
+    blocks.push(themeCss);
+  }
   if (tabletRules.length > 0) {
-    blocks.push(`@media (max-width: 1024px) {\n  ${tabletRules.join('\n  ')}\n}`);
+    blocks.push(`@media (min-width: 768px) and (max-width: 1024px) {\n  ${tabletRules.join('\n  ')}\n}`);
   }
   if (mobileRules.length > 0) {
     blocks.push(`@media (max-width: 767px) {\n  ${mobileRules.join('\n  ')}\n}`);
@@ -242,12 +278,12 @@ export function resolveEffectiveSettings<T extends Record<string, unknown>>(
     return { ...settings, ...tablet };
   }
   const mobile = resp?.mobile ?? {};
-  return { ...settings, ...tablet, ...mobile };
+  return { ...settings, ...mobile };
 }
 
 /**
- * Read the effective value of `key` for the given breakpoint (with inheritance
- * from tablet -> desktop when on mobile).
+ * Read the effective value of `key` for the given breakpoint without
+ * cascading tablet overrides into mobile.
  */
 export function getResponsiveValue<T extends Record<string, unknown>, K extends keyof T>(
   settings: T,
@@ -262,8 +298,6 @@ export function getResponsiveValue<T extends Record<string, unknown>, K extends 
   }
   const mob = resp?.mobile?.[key];
   if (mob !== undefined) return mob as T[K];
-  const tab = resp?.tablet?.[key];
-  if (tab !== undefined) return tab as T[K];
   return settings[key];
 }
 
