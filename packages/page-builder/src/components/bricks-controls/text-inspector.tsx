@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import type { TextSettings, SpacingValue } from '../text.js';
 import { BrxSelect } from './brx-select.js';
+import {
+  applyResponsivePatch,
+  clearResponsiveKeys,
+  hasResponsiveOverride,
+  resolveEffectiveSettings,
+} from '../../responsive.js';
+import { ResponsiveBreakpointBar, useResponsiveBreakpoint } from './responsive-context.js';
 
 interface BricksTextInspectorProps {
   value?: TextSettings;
@@ -39,22 +46,29 @@ export function BricksTextInspector({
 }: BricksTextInspectorProps) {
   const [activeTab, setActiveTab] = useState<'content' | 'style'>('content');
   const [openGroup, setOpenGroup] = useState<string>('layout');
+  const [breakpoint, setBreakpoint] = useResponsiveBreakpoint();
 
   // Link toggles for 4-side spacing
   const [marginLinked, setMarginLinked] = useState<boolean>(true);
   const [paddingLinked, setPaddingLinked] = useState<boolean>(true);
 
+  const eff = resolveEffectiveSettings(value as Record<string, unknown>, breakpoint) as TextSettings;
+
   const update = (patch: Partial<TextSettings>) => {
     if (readOnly) return;
-    onChange({
-      ...value,
-      ...patch,
-    });
+    if (activeTab === 'style') {
+      onChange(applyResponsivePatch(value as Record<string, unknown>, breakpoint, patch) as TextSettings);
+    } else {
+      onChange({
+        ...value,
+        ...patch,
+      });
+    }
   };
 
   const updateSpacing = (type: 'margin' | 'padding', side: 'top' | 'right' | 'bottom' | 'left', val: string, linked: boolean) => {
     if (readOnly) return;
-    const current = value[type] || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+    const current = eff[type] || { top: '', right: '', bottom: '', left: '', unit: 'px' };
     let next: SpacingValue;
     if (linked) {
       next = {
@@ -77,8 +91,8 @@ export function BricksTextInspector({
     setOpenGroup(openGroup === group ? '' : group);
   };
 
-  const margin = value.margin || { top: '', right: '', bottom: '', left: '', unit: 'px' };
-  const padding = value.padding || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+  const margin = eff.margin || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+  const padding = eff.padding || { top: '', right: '', bottom: '', left: '', unit: 'px' };
 
   return (
     <div className="brx-inspector">
@@ -207,6 +221,14 @@ export function BricksTextInspector({
       {/* STYLE TAB */}
       {activeTab === 'style' && (
         <div className="brx-tab-content">
+          <ResponsiveBreakpointBar
+            breakpoint={breakpoint}
+            onChange={setBreakpoint}
+            hasTabletOverrides={hasResponsiveOverride(value as Record<string, unknown>, 'tablet')}
+            hasMobileOverrides={hasResponsiveOverride(value as Record<string, unknown>, 'mobile')}
+            onResetBreakpoint={() => onChange(clearResponsiveKeys(value as Record<string, unknown>, breakpoint) as never)}
+            readOnly={readOnly}
+          />
           {/* GROUP: LAYOUT */}
           <div className="brx-accordion-item">
             <button
@@ -363,7 +385,7 @@ export function BricksTextInspector({
                         type="text"
                         className="brx-input"
                         placeholder="e.g. 100%, 300px"
-                        value={value.width || ''}
+                        value={eff.width || ''}
                         onChange={(e) => update({ width: e.target.value })}
                       />
                     </div>
@@ -373,7 +395,7 @@ export function BricksTextInspector({
                         type="text"
                         className="brx-input"
                         placeholder="e.g. 64rem, 800px"
-                        value={value.maxWidth || ''}
+                        value={eff.maxWidth || ''}
                         onChange={(e) => update({ maxWidth: e.target.value })}
                       />
                     </div>
@@ -387,7 +409,7 @@ export function BricksTextInspector({
                     <div>
                       <label className="brx-mini-label">Position</label>
                       <BrxSelect
-                        value={value.position || 'static'}
+                        value={eff.position || 'static'}
                         disabled={readOnly}
                         ariaLabel="Position"
                         options={[
@@ -405,7 +427,7 @@ export function BricksTextInspector({
                         type="number"
                         className="brx-input"
                         placeholder="auto"
-                        value={value.zIndex ?? ''}
+                        value={eff.zIndex ?? ''}
                         onChange={(e) => update({ zIndex: e.target.value ? parseInt(e.target.value, 10) : undefined })}
                       />
                     </div>
@@ -442,13 +464,13 @@ export function BricksTextInspector({
                     <input
                       type="color"
                       className="brx-color-picker"
-                      value={value.color || '#1e293b'}
+                      value={eff.color || '#1e293b'}
                       onChange={(e) => update({ color: e.target.value })}
                     />
                     <input
                       type="text"
                       className="brx-input brx-color-input"
-                      value={value.color || ''}
+                      value={eff.color || ''}
                       placeholder="Theme colour"
                       onChange={(e) => update({ color: e.target.value })}
                     />
@@ -471,7 +493,7 @@ export function BricksTextInspector({
                 <div className="brx-subgroup">
                   <label className="brx-mini-label">Font Family</label>
                   <BrxSelect
-                    value={value.fontFamily || ''}
+                    value={eff.fontFamily || ''}
                     disabled={readOnly}
                     ariaLabel="Font Family"
                     options={FONT_FAMILIES}
@@ -484,20 +506,20 @@ export function BricksTextInspector({
                   <div className="brx-subgroup-header">
                     <label className="brx-mini-label">Font Size</label>
                     {/* Unset means the theme decides (e.g. a site H1 is 2.25rem), so don't show a fake 16px. */}
-                    <span className="brx-meta-hint">{value.fontSize || 'Theme default'}</span>
+                    <span className="brx-meta-hint">{eff.fontSize || 'Theme default'}</span>
                   </div>
                   <div className="brx-slider-row">
                     <input
                       type="range"
                       min="10"
                       max="72"
-                      value={parseInt(value.fontSize || '16', 10) || 16}
+                      value={parseInt(eff.fontSize || '16', 10) || 16}
                       onChange={(e) => update({ fontSize: `${e.target.value}px` })}
                     />
                     <input
                       type="text"
                       className="brx-input brx-narrow-input"
-                      value={value.fontSize || ''}
+                      value={eff.fontSize || ''}
                       placeholder="Theme"
                       onChange={(e) => update({ fontSize: e.target.value })}
                     />
@@ -519,7 +541,7 @@ export function BricksTextInspector({
                       <button
                         key={w.val}
                         type="button"
-                        className={`brx-weight-btn ${(value.fontWeight || '400') === w.val ? 'active' : ''}`}
+                        className={`brx-weight-btn ${(eff.fontWeight || '400') === w.val ? 'active' : ''}`}
                         onClick={() => update({ fontWeight: w.val })}
                       >
                         {w.label}
@@ -536,7 +558,7 @@ export function BricksTextInspector({
                       <button
                         key={a}
                         type="button"
-                        className={`brx-segment-btn ${(value.textAlign || 'left') === a ? 'active' : ''}`}
+                        className={`brx-segment-btn ${(eff.textAlign || 'left') === a ? 'active' : ''}`}
                         title={a}
                         onClick={() => update({ textAlign: a })}
                       >
@@ -557,7 +579,7 @@ export function BricksTextInspector({
                       type="text"
                       className="brx-input"
                       placeholder="e.g. 1.6, 28px"
-                      value={value.lineHeight || ''}
+                      value={eff.lineHeight || ''}
                       onChange={(e) => update({ lineHeight: e.target.value })}
                     />
                   </div>
@@ -567,7 +589,7 @@ export function BricksTextInspector({
                       type="text"
                       className="brx-input"
                       placeholder="e.g. 0.02em, 1px"
-                      value={value.letterSpacing || ''}
+                      value={eff.letterSpacing || ''}
                       onChange={(e) => update({ letterSpacing: e.target.value })}
                     />
                   </div>
@@ -579,45 +601,45 @@ export function BricksTextInspector({
                   <div className="brx-segmented-bar">
                     <button
                       type="button"
-                      className={`brx-segment-btn ${!value.textTransform || value.textTransform === 'none' ? 'active' : ''}`}
+                      className={`brx-segment-btn ${!eff.textTransform || eff.textTransform === 'none' ? 'active' : ''}`}
                       onClick={() => update({ textTransform: 'none' })}
                     >
                       None
                     </button>
                     <button
                       type="button"
-                      className={`brx-segment-btn ${value.textTransform === 'uppercase' ? 'active' : ''}`}
+                      className={`brx-segment-btn ${eff.textTransform === 'uppercase' ? 'active' : ''}`}
                       onClick={() => update({ textTransform: 'uppercase' })}
                     >
                       AA
                     </button>
                     <button
                       type="button"
-                      className={`brx-segment-btn ${value.textTransform === 'lowercase' ? 'active' : ''}`}
+                      className={`brx-segment-btn ${eff.textTransform === 'lowercase' ? 'active' : ''}`}
                       onClick={() => update({ textTransform: 'lowercase' })}
                     >
                       aa
                     </button>
                     <button
                       type="button"
-                      className={`brx-segment-btn ${value.textTransform === 'capitalize' ? 'active' : ''}`}
+                      className={`brx-segment-btn ${eff.textTransform === 'capitalize' ? 'active' : ''}`}
                       onClick={() => update({ textTransform: 'capitalize' })}
                     >
                       Aa
                     </button>
                     <button
                       type="button"
-                      className={`brx-segment-btn ${value.fontStyle === 'italic' ? 'active' : ''}`}
+                      className={`brx-segment-btn ${eff.fontStyle === 'italic' ? 'active' : ''}`}
                       title="Italic"
-                      onClick={() => update({ fontStyle: value.fontStyle === 'italic' ? 'normal' : 'italic' })}
+                      onClick={() => update({ fontStyle: eff.fontStyle === 'italic' ? 'normal' : 'italic' })}
                     >
                       <em>I</em>
                     </button>
                     <button
                       type="button"
-                      className={`brx-segment-btn ${value.textDecoration === 'underline' ? 'active' : ''}`}
+                      className={`brx-segment-btn ${eff.textDecoration === 'underline' ? 'active' : ''}`}
                       title="Underline"
-                      onClick={() => update({ textDecoration: value.textDecoration === 'underline' ? 'none' : 'underline' })}
+                      onClick={() => update({ textDecoration: eff.textDecoration === 'underline' ? 'none' : 'underline' })}
                     >
                       <u>U</u>
                     </button>
@@ -654,13 +676,13 @@ export function BricksTextInspector({
                     <input
                       type="color"
                       className="brx-color-picker"
-                      value={value.backgroundColor || '#ffffff'}
+                      value={eff.backgroundColor || '#ffffff'}
                       onChange={(e) => update({ backgroundColor: e.target.value })}
                     />
                     <input
                       type="text"
                       className="brx-input brx-color-input"
-                      value={value.backgroundColor || ''}
+                      value={eff.backgroundColor || ''}
                       placeholder="transparent"
                       onChange={(e) => update({ backgroundColor: e.target.value })}
                     />
@@ -675,14 +697,14 @@ export function BricksTextInspector({
                       type="text"
                       className="brx-input"
                       placeholder="e.g. 1px"
-                      value={value.borderWidth || ''}
+                      value={eff.borderWidth || ''}
                       onChange={(e) => update({ borderWidth: e.target.value })}
                     />
                   </div>
                   <div>
                     <label className="brx-mini-label">Border Style</label>
                     <BrxSelect
-                      value={value.borderStyle || 'none'}
+                      value={eff.borderStyle || 'none'}
                       disabled={readOnly}
                       ariaLabel="Border Style"
                       options={[
@@ -705,7 +727,7 @@ export function BricksTextInspector({
                       type="text"
                       className="brx-input"
                       placeholder="#e2e8f0"
-                      value={value.borderColor || ''}
+                      value={eff.borderColor || ''}
                       onChange={(e) => update({ borderColor: e.target.value })}
                     />
                   </div>
@@ -715,7 +737,7 @@ export function BricksTextInspector({
                       type="text"
                       className="brx-input"
                       placeholder="e.g. 8px, 9999px"
-                      value={value.borderRadius || ''}
+                      value={eff.borderRadius || ''}
                       onChange={(e) => update({ borderRadius: e.target.value })}
                     />
                   </div>
@@ -725,7 +747,7 @@ export function BricksTextInspector({
                 <div className="brx-subgroup">
                   <label className="brx-mini-label">Box Shadow</label>
                   <BrxSelect
-                    value={value.boxShadow || 'none'}
+                    value={eff.boxShadow || 'none'}
                     disabled={readOnly}
                     ariaLabel="Box Shadow"
                     options={[
@@ -767,7 +789,7 @@ export function BricksTextInspector({
                     type="text"
                     className="brx-input"
                     placeholder="custom-lead text-highlight"
-                    value={value.customClass || ''}
+                    value={eff.customClass || ''}
                     onChange={(e) => update({ customClass: e.target.value })}
                   />
                 </div>

@@ -66,6 +66,42 @@ export {
 export { createPuckConfig, puckConfig } from './config.js';
 export { sanitizePuckData, sanitizeRichTextHtml } from './sanitize.js';
 export { renderPuckToHtml } from './render.js';
+export {
+  type Breakpoint,
+  type ResponsiveOverrides,
+  generateResponsiveCss,
+  resolveEffectiveSettings,
+  getResponsiveValue,
+  applyResponsivePatch,
+  clearResponsiveKeys,
+  hasResponsiveOverride,
+  settingsToCssDeclarations,
+  isSafeCssValue,
+} from './responsive.js';
+export {
+  ResponsiveBreakpointProvider,
+  useResponsiveBreakpoint,
+  ResponsiveBreakpointBar,
+} from './components/bricks-controls/responsive-context.js';
+
+// Theme engine & presets
+export {
+  type HeadingLevel,
+  type ThemeHeadingStyle,
+  type ThemeBreakpointTokens,
+  type ThemeColorTokens,
+  type ThemeTypographyTokens,
+  type ThemeShapeTokens,
+  type PageThemeSettings,
+  type ThemePreset,
+  THEME_FONT_STACKS,
+  THEME_SHADOWS,
+  THEME_PRESETS,
+  extractPageTheme,
+  generateThemeCss,
+  computeContrastRatio,
+  wcagRating,
+} from './theme.js';
 
 // Types
 export { type PuckData, type PuckFieldConfig, type CreatePuckConfigOptions } from './types.js';

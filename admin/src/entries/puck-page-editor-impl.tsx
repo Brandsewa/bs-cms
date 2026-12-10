@@ -1,9 +1,15 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
-import { FieldLabel, Puck, Render } from '@puckeditor/core';
+import { FieldLabel, Puck, Render, outlinePlugin } from '@puckeditor/core';
 import type { Config, Field, SelectField } from '@puckeditor/core';
-import { BrxSelect, createPuckConfig, sanitizePuckData } from '@bs/page-builder';
-import type { PuckData } from '@bs/page-builder';
+import {
+  BrxSelect,
+  createPuckConfig,
+  generateResponsiveCss,
+  ResponsiveBreakpointProvider,
+  sanitizePuckData,
+} from '@bs/page-builder';
+import type { Breakpoint, PuckData } from '@bs/page-builder';
 // Canvas styles for the page components + Puck's own editor chrome.
 // `no-external.css` avoids the remote @font @import of puck.css (CSP: style-src).
 import '@bs/page-builder/styles.css';
@@ -15,6 +21,7 @@ import { MediaPickerModal, type MediaItem } from '../media/media-picker-modal';
 import { contactFormField } from './contact-form-field';
 import { PuckQuickAdd, describePuckAction, usePuckAnnouncer } from './puck-a11y';
 import { SITE_SCOPE_CLASS, useSiteCanvasStyles } from './site-canvas-styles';
+import { themePlugin } from './puck-theme-plugin';
 
 /**
  * Lazy chunk module: everything that touches the Puck runtime lives here.
@@ -167,7 +174,9 @@ export interface PuckPageEditorImplProps {
   /** Puck canvas height. Defaults to a workable embedded card height. */
   height?: string;
   /** Responsive preview viewport mode. */
-  viewport?: 'desktop' | 'tablet' | 'mobile';
+  viewport?: Breakpoint;
+  /** Called when an inspector breakpoint pill changes the active viewport. */
+  onViewportChange?: (viewport: Breakpoint) => void;
 }
 
 /**
@@ -181,8 +190,21 @@ export function PuckPageEditorImpl({
   disabled = false,
   header,
   height = 'max(72vh, 540px)',
-  viewport = 'desktop',
+  viewport: controlledViewport,
+  onViewportChange,
 }: PuckPageEditorImplProps) {
+  const [uncontrolledViewport, setUncontrolledViewport] = useState<Breakpoint>('desktop');
+  const viewport = controlledViewport ?? uncontrolledViewport;
+  const handleViewportChange = useCallback(
+    (next: Breakpoint) => {
+      if (onViewportChange) {
+        onViewportChange(next);
+      } else {
+        setUncontrolledViewport(next);
+      }
+    },
+    [onViewportChange],
+  );
   // Stable config: the eight page-builder components with the media-picker
   // image field. `sanitizePuckData` never throws and guarantees the Puck
   // Data contract (root object, id'd content rows, known types only).
@@ -210,13 +232,46 @@ export function PuckPageEditorImpl({
   useSiteCanvasStyles();
   const { announce, region: announcer } = usePuckAnnouncer();
   const data = useMemo(() => sanitizePuckData(value), [value]);
+  const [liveData, setLiveData] = useState<PuckData>(data);
+  useEffect(() => {
+    setLiveData(data);
+  }, [data]);
+  const editorResponsiveCss = useMemo(() => generateResponsiveCss(liveData, 'editor'), [liveData]);
+  const mediaResponsiveCss = useMemo(() => generateResponsiveCss(liveData, 'media'), [liveData]);
+
+  useEffect(() => {
+    if (disabled) return;
+    const styleId = 'bs-editor-responsive-css';
+    if (!editorResponsiveCss) {
+      document.getElementById(styleId)?.remove();
+      return;
+    }
+    let el = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!el) {
+      el = document.createElement('style');
+      el.id = styleId;
+      el.setAttribute('data-bs-editor-responsive', 'true');
+      document.head.appendChild(el);
+    }
+    el.textContent = editorResponsiveCss;
+  }, [disabled, editorResponsiveCss]);
+
+  useEffect(() => {
+    return () => {
+      document.getElementById('bs-editor-responsive-css')?.remove();
+    };
+  }, []);
 
   const handleChange = useCallback(
     (next: PuckData) => {
-      onChange(sanitizePuckData(next));
+      const sanitized = sanitizePuckData(next);
+      setLiveData(sanitized);
+      onChange(sanitized);
     },
     [onChange],
   );
+
+  const plugins = useMemo(() => [themePlugin, outlinePlugin()], []);
 
   if (disabled) {
     return (
@@ -224,6 +279,7 @@ export function PuckPageEditorImpl({
         className="bs-puck-editor bs-puck-readout rounded-md border border-border bg-white p-4"
         data-testid="puck-page-readout"
       >
+        {mediaResponsiveCss ? <style data-bs-responsive="true">{mediaResponsiveCss}</style> : null}
         <Render config={config} data={data} />
       </div>
     );
@@ -235,31 +291,34 @@ export function PuckPageEditorImpl({
       data-testid="puck-page-editor"
       data-viewport={viewport}
     >
-      <Puck
-        config={config}
-        data={data}
-        onChange={handleChange}
-        // Plain-language screen-reader announcements for editor actions (review P3-2).
-        onAction={(action, appState, prevAppState) => {
-          const message = describePuckAction(action, appState.data, prevAppState.data, config);
-          if (message) announce(message);
-        }}
-        // Inline canvas: components render in the host document so the
-        // admin theme, page-builder styles and axe scans see the real DOM.
-        iframe={{ enabled: false }}
-        // Responsive workable height (mobile floor), Puck owns its layout.
-        height={height}
-        // Embedded mode hides Puck's header (the CMS chrome owns saving);
-        // the full-screen designer passes its own toolbar.
-        overrides={{
-          header: header ?? (() => <></>),
-          fieldTypes: {
-            select: PuckModernSelectField,
-          },
-          // Click/keyboard insertion alongside drag-and-drop (review P3-1).
-          drawer: PuckQuickAdd,
-        }}
-      />
+      <ResponsiveBreakpointProvider breakpoint={viewport} onBreakpointChange={handleViewportChange}>
+        <Puck
+          config={config}
+          data={data}
+          onChange={handleChange}
+          plugins={plugins}
+          // Plain-language screen-reader announcements for editor actions (review P3-2).
+          onAction={(action, appState, prevAppState) => {
+            const message = describePuckAction(action, appState.data, prevAppState.data, config);
+            if (message) announce(message);
+          }}
+          // Inline canvas: components render in the host document so the
+          // admin theme, page-builder styles and axe scans see the real DOM.
+          iframe={{ enabled: false }}
+          // Responsive workable height (mobile floor), Puck owns its layout.
+          height={height}
+          // Embedded mode hides Puck's header (the CMS chrome owns saving);
+          // the full-screen designer passes its own toolbar.
+          overrides={{
+            header: header ?? (() => <></>),
+            fieldTypes: {
+              select: PuckModernSelectField,
+            },
+            // Click/keyboard insertion alongside drag-and-drop (review P3-1).
+            drawer: PuckQuickAdd,
+          }}
+        />
+      </ResponsiveBreakpointProvider>
       {announcer}
     </div>
   );

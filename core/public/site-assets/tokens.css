@@ -133,15 +133,19 @@ main {
   padding: 0;
 }
 
-main > .bs-custom-html,
-main > .bs-collection-loop,
 main > .post-detail,
-main > .posts-grid,
-main > .bs-contact-form {
+main > .posts-grid {
   max-width: var(--site-width, 1280px);
   width: 100%;
   margin-inline: auto;
   padding: 2rem 1.5rem;
+  box-sizing: border-box;
+}
+
+main > .bs-custom-html,
+main > .bs-collection-loop,
+main > .bs-contact-form {
+  width: 100%;
   box-sizing: border-box;
 }
 

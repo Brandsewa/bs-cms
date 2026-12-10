@@ -191,4 +191,156 @@ final class PuckRendererWidgetsTest extends TestCase
         ]));
         $this->assertStringNotContainsString('<svg', $none);
     }
+
+    public function testNewLightweightWidgetsRenderCleanlyAndSanitizeUrls(): void
+    {
+        $renderer = new PuckRenderer();
+
+        $logo = $renderer->render(self::page([
+            [
+                'type' => 'Logo',
+                'props' => [
+                    'id' => 'logo-1',
+                    'lightSrc' => 'https://example.com/light.svg',
+                    'darkSrc' => 'https://example.com/dark.svg',
+                    'alt' => 'Brand',
+                    'width' => '150px',
+                    'height' => '40px',
+                    'align' => 'center',
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('<picture class="bs-logo__picture">', $logo);
+        $this->assertStringContainsString('media="(prefers-color-scheme: dark)"', $logo);
+        $this->assertStringContainsString('width="150" height="40"', $logo);
+
+        $iconBoxes = $renderer->render(self::page([
+            [
+                'type' => 'IconBoxes',
+                'props' => [
+                    'id' => 'ib-1',
+                    'columns' => 3,
+                    'iconPosition' => 'top',
+                    'items' => [
+                        [
+                            'icon' => 'star',
+                            'title' => 'Quality',
+                            'description' => 'Desc',
+                            'buttonLabel' => 'Go',
+                            'buttonUrl' => '/go',
+                        ],
+                    ],
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('bs-icon-boxes--top', $iconBoxes);
+        $this->assertStringContainsString('href="/go"', $iconBoxes);
+
+        $iconList = $renderer->render(self::page([
+            [
+                'type' => 'IconList',
+                'props' => [
+                    'id' => 'il-1',
+                    'items' => [
+                        [
+                            'icon' => 'check',
+                            'title' => 'Item',
+                            'text' => 'Body',
+                            'infoBoxText' => 'Extra',
+                            'infoBoxMode' => 'collapsible',
+                            'infoBoxLabel' => 'Info',
+                        ],
+                    ],
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('<details class="bs-icon-list__info-toggle"><summary>Info</summary>', $iconList);
+
+        $hero = $renderer->render(self::page([
+            [
+                'type' => 'HeroSlider',
+                'props' => [
+                    'id' => 'hero-1',
+                    'slides' => [
+                        ['image' => 'https://example.com/h1.jpg', 'heading' => 'H1'],
+                        ['image' => 'https://example.com/h2.jpg', 'heading' => 'H2'],
+                    ],
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('data-bs-carousel=""', $hero);
+        $this->assertStringContainsString('fetchpriority="high"', $hero);
+
+        $gallery = $renderer->render(self::page([
+            [
+                'type' => 'ImageGallery',
+                'props' => [
+                    'id' => 'gal-1',
+                    'layout' => 'grid',
+                    'enableLightbox' => 'yes',
+                    'items' => [
+                        ['src' => 'https://example.com/g1.jpg', 'alt' => 'G1'],
+                    ],
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('data-bs-lightbox-src="https://example.com/g1.jpg"', $gallery);
+
+        $testimonials = $renderer->render(self::page([
+            [
+                'type' => 'Testimonials',
+                'props' => [
+                    'id' => 't-1',
+                    'layout' => 'slider',
+                    'items' => [
+                        [
+                            'rating' => 5,
+                            'title' => 'Great',
+                            'description' => 'Fast',
+                            'reviewerName' => 'Ada',
+                            'reviewerIcon' => 'user',
+                        ],
+                    ],
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('5 out of 5 stars', $testimonials);
+        $this->assertStringContainsString('bs-testimonial-card__avatar-icon', $testimonials);
+
+        $share = $renderer->render(self::page([
+            [
+                'type' => 'ShareButton',
+                'props' => [
+                    'id' => 's-1',
+                    'label' => 'Share',
+                    'shareUrl' => 'https://example.com/page',
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('data-bs-share=""', $share);
+        $this->assertStringContainsString('data-share-url="https://example.com/page"', $share);
+
+        $styled = $renderer->render(self::page([
+            [
+                'type' => 'IconBoxes',
+                'props' => [
+                    'id' => 'ib-styled',
+                    'columns' => 2,
+                    'items' => [['icon' => 'zap', 'title' => 'Fast', 'description' => 'Speed']],
+                    'settings' => [
+                        'customId' => 'features-box',
+                        'customClass' => 'my-custom-box',
+                        'backgroundColor' => '#f7f5ee',
+                        'responsive' => [
+                            'mobile' => ['backgroundColor' => '#1e3d2b'],
+                        ],
+                    ],
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('id="features-box"', $styled);
+        $this->assertStringContainsString('my-custom-box', $styled);
+        $this->assertStringContainsString('background-color:#f7f5ee', $styled);
+        $this->assertStringContainsString('[id="features-box"]', $styled);
+    }
 }

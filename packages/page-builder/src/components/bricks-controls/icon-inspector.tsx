@@ -3,6 +3,13 @@ import type { IconSettings } from '../icon.js';
 import type { SpacingValue } from '../layout-common.js';
 import { BrxSelect } from './brx-select.js';
 import { IconPicker } from './icon-picker.js';
+import {
+  applyResponsivePatch,
+  clearResponsiveKeys,
+  hasResponsiveOverride,
+  resolveEffectiveSettings,
+} from '../../responsive.js';
+import { ResponsiveBreakpointBar, useResponsiveBreakpoint } from './responsive-context.js';
 
 interface BricksIconInspectorProps {
   value?: IconSettings;
@@ -36,16 +43,23 @@ export function BricksIconInspector({
 }: BricksIconInspectorProps) {
   const [activeTab, setActiveTab] = useState<'content' | 'style'>('content');
   const [openGroup, setOpenGroup] = useState<string>('icon');
+  const [breakpoint, setBreakpoint] = useResponsiveBreakpoint();
 
   const [marginLinked, setMarginLinked] = useState<boolean>(true);
   const [paddingLinked, setPaddingLinked] = useState<boolean>(true);
 
+  const eff = resolveEffectiveSettings(value as Record<string, unknown>, breakpoint) as IconSettings;
+
   const update = (patch: Partial<IconSettings>) => {
     if (readOnly) return;
-    onChange({
-      ...value,
-      ...patch,
-    });
+    if (activeTab === 'style') {
+      onChange(applyResponsivePatch(value as Record<string, unknown>, breakpoint, patch) as IconSettings);
+    } else {
+      onChange({
+        ...value,
+        ...patch,
+      });
+    }
   };
 
   const updateSpacing = (
@@ -55,7 +69,7 @@ export function BricksIconInspector({
     linked: boolean
   ) => {
     if (readOnly) return;
-    const current = value[spaceType] || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+    const current = eff[spaceType] || { top: '', right: '', bottom: '', left: '', unit: 'px' };
     let next: SpacingValue;
     if (linked) {
       next = {
@@ -78,8 +92,8 @@ export function BricksIconInspector({
     setOpenGroup(openGroup === group ? '' : group);
   };
 
-  const margin = value.margin || { top: '', right: '', bottom: '', left: '', unit: 'px' };
-  const padding = value.padding || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+  const margin = eff.margin || { top: '', right: '', bottom: '', left: '', unit: 'px' };
+  const padding = eff.padding || { top: '', right: '', bottom: '', left: '', unit: 'px' };
 
   return (
     <div className="brx-inspector">
@@ -169,6 +183,14 @@ export function BricksIconInspector({
       {/* ----------------- STYLE TAB ----------------- */}
       {activeTab === 'style' && (
         <div className="brx-tab-content">
+          <ResponsiveBreakpointBar
+            breakpoint={breakpoint}
+            onChange={setBreakpoint}
+            hasTabletOverrides={hasResponsiveOverride(value as Record<string, unknown>, 'tablet')}
+            hasMobileOverrides={hasResponsiveOverride(value as Record<string, unknown>, 'mobile')}
+            onResetBreakpoint={() => onChange(clearResponsiveKeys(value as Record<string, unknown>, breakpoint) as never)}
+            readOnly={readOnly}
+          />
           {/* ACCORDION 1: ICON STYLE */}
           <div className="brx-accordion-item">
             <button
@@ -193,7 +215,7 @@ export function BricksIconInspector({
                 <div className="brx-control-field">
                   <div className="brx-control-header">
                     <label className="brx-label">Icon Size</label>
-                    <span className="brx-meta-hint">{value.size || 32}px</span>
+                    <span className="brx-meta-hint">{eff.size || 32}px</span>
                   </div>
                   <div className="brx-slider-row">
                     <input
@@ -201,13 +223,13 @@ export function BricksIconInspector({
                       min="12"
                       max="128"
                       step="2"
-                      value={parseInt(String(value.size || '32'), 10) || 32}
+                      value={parseInt(String(eff.size || '32'), 10) || 32}
                       onChange={(e) => update({ size: `${e.target.value}px` })}
                     />
                     <input
                       type="text"
                       className="brx-input brx-narrow-input"
-                      value={value.size || '32px'}
+                      value={eff.size || '32px'}
                       onChange={(e) => update({ size: e.target.value })}
                     />
                   </div>
@@ -216,7 +238,7 @@ export function BricksIconInspector({
                       <button
                         key={preset}
                         type="button"
-                        className={`brx-tag-pill ${value.size === preset ? 'active' : ''}`}
+                        className={`brx-tag-pill ${eff.size === preset ? 'active' : ''}`}
                         onClick={() => update({ size: preset })}
                       >
                         {preset}
@@ -232,17 +254,17 @@ export function BricksIconInspector({
                     <input
                       type="color"
                       className="brx-color-picker"
-                      value={value.color || '#1e3d2b'}
+                      value={eff.color || '#1e3d2b'}
                       onChange={(e) => update({ color: e.target.value })}
                     />
                     <input
                       type="text"
                       className="brx-input brx-color-input"
-                      value={value.color || ''}
+                      value={eff.color || ''}
                       onChange={(e) => update({ color: e.target.value })}
                       placeholder="#1e3d2b or currentColor"
                     />
-                    {value.color && (
+                    {eff.color && (
                       <button
                         type="button"
                         className="brx-tag-pill"
@@ -280,7 +302,7 @@ export function BricksIconInspector({
                       <button
                         key={sw.val}
                         type="button"
-                        className={`brx-segment-btn ${(value.strokeWidth ?? 2) === sw.val ? 'active' : ''}`}
+                        className={`brx-segment-btn ${(eff.strokeWidth ?? 2) === sw.val ? 'active' : ''}`}
                         onClick={() => update({ strokeWidth: sw.val })}
                       >
                         {sw.label}
@@ -297,7 +319,7 @@ export function BricksIconInspector({
                       <button
                         key={align}
                         type="button"
-                        className={`brx-segment-btn ${(value.align || 'left') === align ? 'active' : ''}`}
+                        className={`brx-segment-btn ${(eff.align || 'left') === align ? 'active' : ''}`}
                         onClick={() => update({ align })}
                       >
                         {align.charAt(0).toUpperCase() + align.slice(1)}
@@ -336,17 +358,17 @@ export function BricksIconInspector({
                     <input
                       type="color"
                       className="brx-color-picker"
-                      value={value.backgroundColor || '#ffffff'}
+                      value={eff.backgroundColor || '#ffffff'}
                       onChange={(e) => update({ backgroundColor: e.target.value })}
                     />
                     <input
                       type="text"
                       className="brx-input brx-color-input"
-                      value={value.backgroundColor || ''}
+                      value={eff.backgroundColor || ''}
                       onChange={(e) => update({ backgroundColor: e.target.value })}
                       placeholder="e.g. #f1f5f9 or transparent"
                     />
-                    {value.backgroundColor && (
+                    {eff.backgroundColor && (
                       <button
                         type="button"
                         className="brx-tag-pill"
@@ -415,7 +437,7 @@ export function BricksIconInspector({
                   <input
                     type="text"
                     className="brx-input"
-                    value={value.borderRadius || ''}
+                    value={eff.borderRadius || ''}
                     onChange={(e) => update({ borderRadius: e.target.value })}
                     placeholder="e.g. 8px or 9999px (Circle)"
                   />
@@ -424,7 +446,7 @@ export function BricksIconInspector({
                       <button
                         key={preset}
                         type="button"
-                        className={`brx-tag-pill ${value.borderRadius === preset ? 'active' : ''}`}
+                        className={`brx-tag-pill ${eff.borderRadius === preset ? 'active' : ''}`}
                         onClick={() => update({ borderRadius: preset })}
                       >
                         {preset === '9999px' ? 'Circle' : preset}
@@ -438,7 +460,7 @@ export function BricksIconInspector({
                   <div className="brx-control-field">
                     <label className="brx-label">Border Style</label>
                     <BrxSelect
-                      value={value.borderStyle || 'none'}
+                      value={eff.borderStyle || 'none'}
                       disabled={readOnly}
                       ariaLabel="Border Style"
                       options={[
@@ -455,20 +477,20 @@ export function BricksIconInspector({
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.borderWidth || ''}
+                      value={eff.borderWidth || ''}
                       onChange={(e) => update({ borderWidth: e.target.value })}
                       placeholder="1px"
                     />
                   </div>
                 </div>
 
-                {value.borderStyle && value.borderStyle !== 'none' && (
+                {eff.borderStyle && eff.borderStyle !== 'none' && (
                   <div className="brx-control-field">
                     <label className="brx-label">Border Color</label>
                     <input
                       type="text"
                       className="brx-input"
-                      value={value.borderColor || ''}
+                      value={eff.borderColor || ''}
                       onChange={(e) => update({ borderColor: e.target.value })}
                       placeholder="#cbd5e1"
                     />
@@ -479,7 +501,7 @@ export function BricksIconInspector({
                 <div className="brx-control-field">
                   <label className="brx-label">Box Shadow</label>
                   <BrxSelect
-                    value={value.boxShadow || 'none'}
+                    value={eff.boxShadow || 'none'}
                     disabled={readOnly}
                     ariaLabel="Box Shadow"
                     options={SHADOW_PRESETS}
@@ -585,7 +607,7 @@ export function BricksIconInspector({
                   <input
                     type="text"
                     className="brx-input"
-                    value={value.customClass || ''}
+                    value={eff.customClass || ''}
                     onChange={(e) => update({ customClass: e.target.value })}
                     placeholder="feature-icon icon-bounce"
                   />

@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ResponsiveOverrides } from '../responsive.js';
 
 export type LayoutHtmlTag =
   | 'div'
@@ -45,6 +46,19 @@ export interface LayoutSettings {
   gap?: string;
   gapUnit?: string;
 
+  // Style Tab - CSS Grid
+  gridColumns?: number | string;
+  gridRows?: number | string;
+  gridMinMax?: boolean;
+  gridMinColumnWidth?: string;
+  gridTemplateColumns?: string;
+  gridTemplateRows?: string;
+  gridRowGap?: string;
+  gridColumnGap?: string;
+  gridGapUnit?: string;
+  gridAutoFlow?: 'row' | 'column' | 'dense' | 'row dense' | 'column dense';
+  justifyItems?: 'start' | 'center' | 'end' | 'stretch';
+
   // Flex Child Sizing
   flexGrow?: number | string;
   flexShrink?: number | string;
@@ -82,6 +96,9 @@ export interface LayoutSettings {
 
   // Style Tab - Custom CSS & Classes
   customClass?: string;
+
+  // Responsive per-breakpoint overrides (tablet <= 1024px, mobile <= 767px)
+  responsive?: ResponsiveOverrides<LayoutSettings>;
 }
 
 export const defaultSectionSettings: LayoutSettings = {
@@ -164,13 +181,15 @@ export function layoutClassNames(s: LayoutSettings = {}, kind: 'section' | 'cont
 
 export function computeLayoutStyles(
   s: LayoutSettings = {},
-  kind: 'section' | 'container' | 'block' = 'container'
+  kind: 'section' | 'container' | 'block' | 'widget' = 'container'
 ): React.CSSProperties {
   const styles: React.CSSProperties = {};
 
   // Display & Flexbox
-  const display = s.display || 'flex';
-  styles.display = display;
+  const display = s.display || (kind === 'widget' ? undefined : 'flex');
+  if (display) {
+    styles.display = display;
+  }
 
   if (display === 'flex' || display === 'inline-flex') {
     if (s.flexDirection) styles.flexDirection = s.flexDirection;
@@ -180,6 +199,39 @@ export function computeLayoutStyles(
     if (s.gap) {
       styles.gap = formatSideValue(s.gap, s.gapUnit || 'px');
     }
+  }
+
+  if (display === 'grid') {
+    const customCols = typeof s.gridTemplateColumns === 'string' ? s.gridTemplateColumns.trim() : '';
+    const colsNum = Number(s.gridColumns);
+    if (customCols) {
+      styles.gridTemplateColumns = customCols;
+    } else if (Number.isFinite(colsNum) && colsNum >= 1) {
+      const count = Math.min(12, Math.max(1, Math.round(colsNum)));
+      const minW = s.gridMinMax ? (s.gridMinColumnWidth?.trim() || '0px') : '0';
+      styles.gridTemplateColumns = `repeat(${count}, minmax(${minW}, 1fr))`;
+    }
+
+    const customRows = typeof s.gridTemplateRows === 'string' ? s.gridTemplateRows.trim() : '';
+    const rowsNum = Number(s.gridRows);
+    if (customRows) {
+      styles.gridTemplateRows = customRows;
+    } else if (Number.isFinite(rowsNum) && rowsNum >= 1) {
+      const count = Math.min(12, Math.max(1, Math.round(rowsNum)));
+      styles.gridTemplateRows = `repeat(${count}, minmax(0, 1fr))`;
+    }
+
+    const gUnit = s.gridGapUnit || s.gapUnit || 'px';
+    if (s.gridRowGap !== undefined && s.gridRowGap !== '') {
+      styles.rowGap = formatSideValue(s.gridRowGap, gUnit);
+    }
+    if (s.gridColumnGap !== undefined && s.gridColumnGap !== '') {
+      styles.columnGap = formatSideValue(s.gridColumnGap, gUnit);
+    }
+    if (s.gridAutoFlow) styles.gridAutoFlow = s.gridAutoFlow;
+    if (s.alignItems) styles.alignItems = s.alignItems;
+    if (s.justifyItems) styles.justifyItems = s.justifyItems;
+    if (s.justifyContent) styles.justifyContent = s.justifyContent;
   }
 
   // Flex Child Sizing

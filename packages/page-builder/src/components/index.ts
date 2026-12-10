@@ -33,6 +33,13 @@ export {
   type DynamicFieldProps,
   type DynamicFieldSource,
 } from './dynamic-field.js';
+export { Logo, type LogoProps } from './logo.js';
+export { IconBoxes, type IconBoxesProps, type IconBoxItem } from './icon-boxes.js';
+export { IconList, type IconListProps, type IconListItem } from './icon-list.js';
+export { HeroSlider, type HeroSliderProps, type HeroSlide } from './hero-slider.js';
+export { ImageGallery, type ImageGalleryProps, type GalleryItem } from './image-gallery.js';
+export { Testimonials, type TestimonialsProps, type TestimonialItem } from './testimonials.js';
+export { ShareButton, type ShareButtonProps } from './share-button.js';
 export {
   Icon,
   type IconProps,
@@ -97,6 +104,13 @@ export const componentTypes = [
   'CollectionLoop',
   'CustomHtml',
   'DynamicField',
+  'Logo',
+  'IconBoxes',
+  'IconList',
+  'HeroSlider',
+  'ImageGallery',
+  'Testimonials',
+  'ShareButton',
 ] as const;
 
 export type ComponentType = (typeof componentTypes)[number];
