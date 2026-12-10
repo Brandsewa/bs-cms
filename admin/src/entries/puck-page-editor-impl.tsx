@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
-import { FieldLabel, Puck, Render } from '@puckeditor/core';
+import { FieldLabel, Puck, Render, outlinePlugin } from '@puckeditor/core';
 import type { Config, Field, SelectField } from '@puckeditor/core';
 import {
   BrxSelect,
@@ -21,6 +21,7 @@ import { MediaPickerModal, type MediaItem } from '../media/media-picker-modal';
 import { contactFormField } from './contact-form-field';
 import { PuckQuickAdd, describePuckAction, usePuckAnnouncer } from './puck-a11y';
 import { SITE_SCOPE_CLASS, useSiteCanvasStyles } from './site-canvas-styles';
+import { themePlugin } from './puck-theme-plugin';
 
 /**
  * Lazy chunk module: everything that touches the Puck runtime lives here.
@@ -231,8 +232,12 @@ export function PuckPageEditorImpl({
   useSiteCanvasStyles();
   const { announce, region: announcer } = usePuckAnnouncer();
   const data = useMemo(() => sanitizePuckData(value), [value]);
-  const editorResponsiveCss = useMemo(() => generateResponsiveCss(data, 'editor'), [data]);
-  const mediaResponsiveCss = useMemo(() => generateResponsiveCss(data, 'media'), [data]);
+  const [liveData, setLiveData] = useState<PuckData>(data);
+  useEffect(() => {
+    setLiveData(data);
+  }, [data]);
+  const editorResponsiveCss = useMemo(() => generateResponsiveCss(liveData, 'editor'), [liveData]);
+  const mediaResponsiveCss = useMemo(() => generateResponsiveCss(liveData, 'media'), [liveData]);
 
   useEffect(() => {
     if (disabled) return;
@@ -259,10 +264,14 @@ export function PuckPageEditorImpl({
 
   const handleChange = useCallback(
     (next: PuckData) => {
-      onChange(sanitizePuckData(next));
+      const sanitized = sanitizePuckData(next);
+      setLiveData(sanitized);
+      onChange(sanitized);
     },
     [onChange],
   );
+
+  const plugins = useMemo(() => [themePlugin, outlinePlugin()], []);
 
   if (disabled) {
     return (
@@ -287,6 +296,7 @@ export function PuckPageEditorImpl({
           config={config}
           data={data}
           onChange={handleChange}
+          plugins={plugins}
           // Plain-language screen-reader announcements for editor actions (review P3-2).
           onAction={(action, appState, prevAppState) => {
             const message = describePuckAction(action, appState.data, prevAppState.data, config);

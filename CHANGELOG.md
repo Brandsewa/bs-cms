@@ -5,10 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.7.0] — 2026-12-03
+## [1.7.0] — 2026-12-10
 
 ### Added
 - Seven lightweight page-builder widgets with full Style & Responsive (Desktop/Tablet/Mobile) controls and PHP `PuckRenderer` parity: **Hero Slider**, **Image Gallery + Carousel** (with native `<dialog>` lightbox), **Icon Boxes**, **Icon List** (with inline and collapsible `<details>` info boxes), **Testimonials** (card slider/grid with star ratings and reviewer avatar/icon), **Logo** (native `<picture>` light/dark mode and width/height controls), and **Web Share Button** (`navigator.share` with clipboard fallback).
+- **Page Designer Theme Tab** (between **Blocks** and **Outline**): curated theme presets, light/dark color palettes with live WCAG contrast badges, breakpoint-aware typography (`H1`–`H6` & body), layout/spacing, shapes/surfaces, and JSON import/export with live canvas and PHP `PuckRenderer` parity.
+- **Visual Grid Builder** in **Layout & Flexbox** (Columns/Rows steppers, live track preview, `Use min/max`, linked/unlinked Row & Column Gap, Auto Flow, Align/Justify Items, and Custom Track Templates) plus icons for Display, Direction, Align Items, and Justify Content.
+
+### Fixed
+- Top-level page widgets now span full viewport width, and interactive widget buttons include variant-specific hover colors.
+- Breakpoint overrides for Desktop, Tablet, and Mobile are now independent (Tablet edits no longer cascade into Mobile).
+- Inspector dropdowns (`BrxSelect`) portal to `document.body` so options always appear in front without clipping.
+- Upgraded `phpmailer/phpmailer` to `^7.4` to resolve security advisories.
 
 ## [1.6.2] — 2026-12-02
 

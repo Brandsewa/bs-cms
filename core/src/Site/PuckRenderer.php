@@ -1097,6 +1097,49 @@ final class PuckRenderer
             }
         }
 
+        if ($display === 'grid') {
+            $customCols = isset($s['gridTemplateColumns']) ? trim((string) $s['gridTemplateColumns']) : '';
+            $colsNum = isset($s['gridColumns']) ? (int) $s['gridColumns'] : 0;
+            if ($customCols !== '') {
+                $styles[] = 'grid-template-columns:' . htmlspecialchars($customCols, ENT_QUOTES);
+            } elseif ($colsNum >= 1) {
+                $count = min(12, max(1, $colsNum));
+                $minW = !empty($s['gridMinMax']) && !empty($s['gridMinColumnWidth'])
+                    ? trim((string) $s['gridMinColumnWidth'])
+                    : (!empty($s['gridMinMax']) ? '0px' : '0');
+                $styles[] = 'grid-template-columns:repeat(' . $count . ', minmax(' . htmlspecialchars($minW, ENT_QUOTES) . ', 1fr))';
+            }
+
+            $customRows = isset($s['gridTemplateRows']) ? trim((string) $s['gridTemplateRows']) : '';
+            $rowsNum = isset($s['gridRows']) ? (int) $s['gridRows'] : 0;
+            if ($customRows !== '') {
+                $styles[] = 'grid-template-rows:' . htmlspecialchars($customRows, ENT_QUOTES);
+            } elseif ($rowsNum >= 1) {
+                $count = min(12, max(1, $rowsNum));
+                $styles[] = 'grid-template-rows:repeat(' . $count . ', minmax(0, 1fr))';
+            }
+
+            $ggUnit = (string) ($s['gridGapUnit'] ?? ($s['gapUnit'] ?? 'px'));
+            if (isset($s['gridRowGap']) && $s['gridRowGap'] !== '') {
+                $styles[] = 'row-gap:' . $this->formatUnitValue((string) $s['gridRowGap'], $ggUnit);
+            }
+            if (isset($s['gridColumnGap']) && $s['gridColumnGap'] !== '') {
+                $styles[] = 'column-gap:' . $this->formatUnitValue((string) $s['gridColumnGap'], $ggUnit);
+            }
+            if (!empty($s['gridAutoFlow'])) {
+                $styles[] = 'grid-auto-flow:' . htmlspecialchars((string) $s['gridAutoFlow'], ENT_QUOTES);
+            }
+            if (!empty($s['alignItems'])) {
+                $styles[] = 'align-items:' . htmlspecialchars((string) $s['alignItems'], ENT_QUOTES);
+            }
+            if (!empty($s['justifyItems'])) {
+                $styles[] = 'justify-items:' . htmlspecialchars((string) $s['justifyItems'], ENT_QUOTES);
+            }
+            if (!empty($s['justifyContent'])) {
+                $styles[] = 'justify-content:' . htmlspecialchars((string) $s['justifyContent'], ENT_QUOTES);
+            }
+        }
+
         // Child flex sizing
         if (isset($s['flexGrow']) && $s['flexGrow'] !== '') {
             $styles[] = 'flex-grow:' . (int) $s['flexGrow'];
@@ -1558,6 +1601,7 @@ final class PuckRenderer
      */
     private function generateResponsiveCss(array $data): string
     {
+        $themeCss = $this->generateThemeCss($data);
         $items = [];
         if (isset($data['content']) && is_array($data['content'])) {
             foreach ($data['content'] as $item) {
@@ -1614,12 +1658,256 @@ final class PuckRenderer
         }
 
         $blocks = [];
+        if ($themeCss !== '') {
+            $blocks[] = $themeCss;
+        }
         if ($tabletRules !== []) {
-            $blocks[] = "@media (max-width: 1024px) {\n  " . implode("\n  ", $tabletRules) . "\n}";
+            $blocks[] = "@media (min-width: 768px) and (max-width: 1024px) {\n  " . implode("\n  ", $tabletRules) . "\n}";
         }
         if ($mobileRules !== []) {
             $blocks[] = "@media (max-width: 767px) {\n  " . implode("\n  ", $mobileRules) . "\n}";
         }
+        return implode("\n", $blocks);
+    }
+
+    /**
+     * Compile root.props.theme (or root.theme) into scoped CSS variables and
+     * breakpoint-aware typography/layout rules for the live PHP site.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function generateThemeCss(array $data): string
+    {
+        $root = is_array($data['root'] ?? null) ? $data['root'] : [];
+        $rootProps = is_array($root['props'] ?? null) ? $root['props'] : [];
+        $theme = is_array($rootProps['theme'] ?? null)
+            ? $rootProps['theme']
+            : (is_array($root['theme'] ?? null) ? $root['theme'] : null);
+        if ($theme === null) {
+            return '';
+        }
+
+        $isSafe = static function ($val): bool {
+            if (!is_string($val)) {
+                return false;
+            }
+            $t = trim($val);
+            if ($t === '' || strlen($t) > 512) {
+                return false;
+            }
+            return preg_match('/[;{}<>\\\\]|expression\s*\(|javascript:|vbscript:|data:text\/html/i', $t) !== 1;
+        };
+
+        $fontStacks = [
+            'serif-display' => "Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif",
+            'sans-modern' => "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+            'sans-humanist' => "'Segoe UI', Frutiger, 'Helvetica Neue', Arial, sans-serif",
+            'serif-body' => "'Iowan Old Style', 'Palatino Linotype', Georgia, 'Times New Roman', serif",
+            'mono-technical' => "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
+        ];
+        $shadows = [
+            'none' => 'none',
+            'sm' => '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+            'md' => '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+            'lg' => '0 10px 15px -3px rgb(0 0 0 / 0.12), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+        ];
+
+        $colorDecls = static function (?array $colors) use ($isSafe): array {
+            if ($colors === null) {
+                return [];
+            }
+            $map = [
+                '--color-primary' => 'primary',
+                '--color-primary-hover' => 'primaryHover',
+                '--color-secondary' => 'secondary',
+                '--color-accent' => 'accent',
+                '--color-bg' => 'background',
+                '--color-surface' => 'surface',
+                '--bs-surface' => 'surface',
+                '--color-heading' => 'heading',
+                '--color-text' => 'text',
+                '--color-text-secondary' => 'textSecondary',
+                '--color-muted' => 'muted',
+                '--bs-text-muted' => 'muted',
+                '--color-border' => 'border',
+                '--btn-bg' => 'buttonBg',
+                '--btn-fg' => 'buttonText',
+                '--btn-hover-bg' => 'buttonHoverBg',
+                '--btn-hover-fg' => 'buttonHoverText',
+            ];
+            $out = [];
+            foreach ($map as $cssVar => $key) {
+                if ($isSafe($colors[$key] ?? null)) {
+                    $out[] = $cssVar . ': ' . trim((string) $colors[$key]);
+                }
+            }
+            $accentVal = $colors['accent'] ?? ($colors['primary'] ?? null);
+            if ($isSafe($accentVal)) {
+                $out[] = '--bs-color-accent: ' . trim((string) $accentVal);
+            }
+            return $out;
+        };
+
+        $blocks = [];
+        $colors = is_array($theme['colors'] ?? null) ? $theme['colors'] : null;
+        $baseVars = $colorDecls($colors);
+
+        $typo = is_array($theme['typography'] ?? null) ? $theme['typography'] : [];
+        if (isset($typo['headingFont'], $fontStacks[(string) $typo['headingFont']])) {
+            $baseVars[] = '--font-serif: ' . $fontStacks[(string) $typo['headingFont']];
+        }
+        if (isset($typo['bodyFont'], $fontStacks[(string) $typo['bodyFont']])) {
+            $baseVars[] = '--font-sans: ' . $fontStacks[(string) $typo['bodyFont']];
+        }
+        if (isset($typo['monoFont'], $fontStacks[(string) $typo['monoFont']])) {
+            $baseVars[] = '--font-mono: ' . $fontStacks[(string) $typo['monoFont']];
+        }
+
+        $shapes = is_array($theme['shapes'] ?? null) ? $theme['shapes'] : [];
+        if ($isSafe($shapes['buttonRadius'] ?? null)) {
+            $baseVars[] = '--btn-radius: ' . trim((string) $shapes['buttonRadius']);
+        }
+        if ($isSafe($shapes['buttonBorderWidth'] ?? null)) {
+            $baseVars[] = '--btn-bw: ' . trim((string) $shapes['buttonBorderWidth']);
+        }
+        if ($isSafe($shapes['cardRadius'] ?? null)) {
+            $baseVars[] = '--card-radius: ' . trim((string) $shapes['cardRadius']);
+        }
+        if ($isSafe($shapes['cardBorderWidth'] ?? null)) {
+            $baseVars[] = '--card-bw: ' . trim((string) $shapes['cardBorderWidth']);
+        }
+        if ($isSafe($shapes['imageRadius'] ?? null)) {
+            $baseVars[] = '--image-radius: ' . trim((string) $shapes['imageRadius']);
+        }
+        if (isset($shapes['cardShadow'], $shadows[(string) $shapes['cardShadow']])) {
+            $baseVars[] = '--card-shadow: ' . $shadows[(string) $shapes['cardShadow']];
+        }
+
+        if ($baseVars !== []) {
+            $blocks[] = ':root, main { ' . implode('; ', $baseVars) . '; }';
+        }
+
+        $surfaceRules = [];
+        if ($isSafe($colors['background'] ?? null)) {
+            $surfaceRules[] = 'background-color: var(--color-bg)';
+        }
+        if ($isSafe($colors['text'] ?? null)) {
+            $surfaceRules[] = 'color: var(--color-text)';
+        }
+        if (isset($typo['bodyFont'], $fontStacks[(string) $typo['bodyFont']])) {
+            $surfaceRules[] = 'font-family: var(--font-sans)';
+        }
+        if ($surfaceRules !== []) {
+            $blocks[] = 'main { ' . implode('; ', $surfaceRules) . '; }';
+        }
+
+        $hBase = [];
+        if ($isSafe($colors['heading'] ?? null)) {
+            $hBase[] = 'color: var(--color-heading)';
+        }
+        if (isset($typo['headingFont'], $fontStacks[(string) $typo['headingFont']])) {
+            $hBase[] = 'font-family: var(--font-serif)';
+        }
+        if ($hBase !== []) {
+            $blocks[] = 'main h1, main h2, main h3, main h4, main h5, main h6 { ' . implode('; ', $hBase) . '; }';
+        }
+
+        $cardDecls = [];
+        if ($isSafe($shapes['cardRadius'] ?? null)) {
+            $cardDecls[] = 'border-radius: var(--card-radius)';
+        }
+        if ($isSafe($shapes['cardBorderWidth'] ?? null)) {
+            $cardDecls[] = 'border-width: var(--card-bw)';
+        }
+        if (isset($shapes['cardShadow'], $shadows[(string) $shapes['cardShadow']])) {
+            $cardDecls[] = 'box-shadow: var(--card-shadow)';
+        }
+        if ($cardDecls !== []) {
+            $blocks[] = 'main .bs-icon-box, main .bs-testimonial-card, main .bs-accordion { ' . implode('; ', $cardDecls) . '; }';
+        }
+
+        $darkColors = is_array($theme['darkColors'] ?? null) ? $theme['darkColors'] : null;
+        $darkVars = $colorDecls($darkColors);
+        if ($darkVars !== []) {
+            $blocks[] = "@media (prefers-color-scheme: dark) {\n  :root, main { " . implode('; ', $darkVars) . "; }\n}";
+        }
+
+        $buildBp = static function (?array $bp) use ($isSafe): array {
+            if ($bp === null) {
+                return [];
+            }
+            $rules = [];
+            $scopeVars = [];
+            if ($isSafe($bp['siteWidth'] ?? null)) {
+                $scopeVars[] = '--site-width: ' . trim((string) $bp['siteWidth']);
+            }
+            if ($isSafe($bp['bodySize'] ?? null)) {
+                $scopeVars[] = 'font-size: ' . trim((string) $bp['bodySize']);
+            }
+            if ($isSafe($bp['bodyLineHeight'] ?? null)) {
+                $scopeVars[] = 'line-height: ' . trim((string) $bp['bodyLineHeight']);
+            }
+            if ($isSafe($bp['letterSpacing'] ?? null)) {
+                $scopeVars[] = 'letter-spacing: ' . trim((string) $bp['letterSpacing']);
+            }
+            if ($isSafe($bp['elementGap'] ?? null)) {
+                $scopeVars[] = '--bs-theme-gap: ' . trim((string) $bp['elementGap']);
+            }
+            if ($scopeVars !== []) {
+                $rules[] = 'main { ' . implode('; ', $scopeVars) . '; }';
+            }
+
+            $secDecls = [];
+            if ($isSafe($bp['sectionPaddingY'] ?? null)) {
+                $secDecls[] = 'padding-block: ' . trim((string) $bp['sectionPaddingY']);
+            }
+            if ($isSafe($bp['sectionPaddingX'] ?? null)) {
+                $secDecls[] = 'padding-inline: ' . trim((string) $bp['sectionPaddingX']);
+            }
+            if ($secDecls !== []) {
+                $rules[] = 'main .bs-section { ' . implode('; ', $secDecls) . '; }';
+            }
+            if ($isSafe($bp['elementGap'] ?? null)) {
+                $rules[] = 'main .bs-container, main .bs-block { gap: ' . trim((string) $bp['elementGap']) . '; }';
+            }
+
+            $headings = is_array($bp['headings'] ?? null) ? $bp['headings'] : [];
+            foreach (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as $lvl) {
+                $h = is_array($headings[$lvl] ?? null) ? $headings[$lvl] : null;
+                if ($h === null) {
+                    continue;
+                }
+                $hDecls = [];
+                if ($isSafe($h['fontSize'] ?? null)) {
+                    $hDecls[] = 'font-size: ' . trim((string) $h['fontSize']);
+                }
+                if ($isSafe($h['lineHeight'] ?? null)) {
+                    $hDecls[] = 'line-height: ' . trim((string) $h['lineHeight']);
+                }
+                if ($isSafe($h['fontWeight'] ?? null)) {
+                    $hDecls[] = 'font-weight: ' . trim((string) $h['fontWeight']);
+                }
+                if ($hDecls !== []) {
+                    $rules[] = "main {$lvl}, main .bs-heading {$lvl} { " . implode('; ', $hDecls) . '; }';
+                }
+            }
+            return $rules;
+        };
+
+        $bps = is_array($theme['breakpoints'] ?? null) ? $theme['breakpoints'] : [];
+        $desktopRules = $buildBp(is_array($bps['desktop'] ?? null) ? $bps['desktop'] : null);
+        if ($desktopRules !== []) {
+            $blocks = [...$blocks, ...$desktopRules];
+        }
+        $tabletRules = $buildBp(is_array($bps['tablet'] ?? null) ? $bps['tablet'] : null);
+        if ($tabletRules !== []) {
+            $blocks[] = "@media (min-width: 768px) and (max-width: 1024px) {\n  " . implode("\n  ", $tabletRules) . "\n}";
+        }
+        $mobileRules = $buildBp(is_array($bps['mobile'] ?? null) ? $bps['mobile'] : null);
+        if ($mobileRules !== []) {
+            $blocks[] = "@media (max-width: 767px) {\n  " . implode("\n  ", $mobileRules) . "\n}";
+        }
+
         return implode("\n", $blocks);
     }
 
@@ -1669,6 +1957,8 @@ final class PuckRenderer
             'justifyContent' => 'justify-content',
             'flexWrap' => 'flex-wrap',
             'flexBasis' => 'flex-basis',
+            'gridAutoFlow' => 'grid-auto-flow',
+            'justifyItems' => 'justify-items',
             'width' => 'width',
             'maxWidth' => 'max-width',
             'minWidth' => 'min-width',
@@ -1708,6 +1998,31 @@ final class PuckRenderer
         if (isset($s['gap']) && is_string($s['gap']) && trim($s['gap']) !== '') {
             $gUnit = isset($s['gapUnit']) && is_string($s['gapUnit']) && $s['gapUnit'] !== '' ? $s['gapUnit'] : 'px';
             $push('gap', $formatSide($s['gap'], $gUnit));
+        }
+
+        if ($isSafe($s['gridTemplateColumns'] ?? null)) {
+            $push('grid-template-columns', $s['gridTemplateColumns']);
+        } elseif (isset($s['gridColumns']) && is_numeric($s['gridColumns']) && (int) $s['gridColumns'] >= 1) {
+            $count = min(12, max(1, (int) $s['gridColumns']));
+            $minW = !empty($s['gridMinMax']) && $isSafe($s['gridMinColumnWidth'] ?? null)
+                ? trim((string) $s['gridMinColumnWidth'])
+                : (!empty($s['gridMinMax']) ? '0px' : '0');
+            $push('grid-template-columns', 'repeat(' . $count . ', minmax(' . $minW . ', 1fr))');
+        }
+        if ($isSafe($s['gridTemplateRows'] ?? null)) {
+            $push('grid-template-rows', $s['gridTemplateRows']);
+        } elseif (isset($s['gridRows']) && is_numeric($s['gridRows']) && (int) $s['gridRows'] >= 1) {
+            $count = min(12, max(1, (int) $s['gridRows']));
+            $push('grid-template-rows', 'repeat(' . $count . ', minmax(0, 1fr))');
+        }
+        $ggUnit = isset($s['gridGapUnit']) && is_string($s['gridGapUnit']) && $s['gridGapUnit'] !== ''
+            ? $s['gridGapUnit']
+            : (isset($s['gapUnit']) && is_string($s['gapUnit']) && $s['gapUnit'] !== '' ? $s['gapUnit'] : 'px');
+        if (isset($s['gridRowGap']) && is_scalar($s['gridRowGap']) && trim((string) $s['gridRowGap']) !== '') {
+            $push('row-gap', $formatSide($s['gridRowGap'], $ggUnit));
+        }
+        if (isset($s['gridColumnGap']) && is_scalar($s['gridColumnGap']) && trim((string) $s['gridColumnGap']) !== '') {
+            $push('column-gap', $formatSide($s['gridColumnGap'], $ggUnit));
         }
         if (isset($s['flexGrow']) && $s['flexGrow'] !== '') {
             $push('flex-grow', (string) $s['flexGrow']);

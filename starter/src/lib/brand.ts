@@ -168,7 +168,7 @@ export function brandCssVars(branding?: BrandingTokens | null): string {
   border-radius: var(--image-radius, 10px);
   border: var(--image-bw, 0) solid var(--image-bc, transparent);
 }`);
-  hooks.push(`main, .site-nav, .footer-grid { max-width: var(--site-width, 1380px); }`);
+  hooks.push(`.site-nav, .footer-grid { max-width: var(--site-width, 1380px); }`);
   if (branding.color_heading) hooks.push(`h1, h2, h3, h4, h5, h6 { color: var(--color-heading); }`);
   blocks.push(hooks.join('\n'));
 
