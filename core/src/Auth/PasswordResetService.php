@@ -177,4 +177,59 @@ final class PasswordResetService
 
         return true;
     }
+
+    /**
+     * Set a user's password from the server console, for when email reset is unavailable.
+     * Also lifts a lockout, voids outstanding reset links and revokes all sessions.
+     * A suspended account stays suspended.
+     *
+     * @return array<string, mixed> the user as it was before the change
+     */
+    public function resetByOperator(string $email, string $newPassword, bool $disableTwoFactor = false): array
+    {
+        $user = $this->users->findByEmail($email);
+        if ($user === null) {
+            throw new RuntimeException("No user found with email '{$email}'.");
+        }
+
+        $policyError = $this->hasher->validatePolicy($newPassword);
+        if ($policyError !== null) {
+            throw new RuntimeException($policyError);
+        }
+
+        $userId = (string) $user['id'];
+        $changes = [
+            'password_hash' => $this->hasher->hash($newPassword),
+            'failed_logins' => 0,
+            'locked_until' => null,
+        ];
+        if ($disableTwoFactor) {
+            $changes += [
+                'totp_secret_enc' => null,
+                'totp_enabled_at' => null,
+                'recovery_codes_hash' => null,
+            ];
+        }
+        $this->users->update($userId, $changes);
+
+        $resetTable = $this->connection->prefixTable('password_resets');
+        $stmt = $this->connection->getPdo()->prepare(
+            "UPDATE `{$resetTable}` SET `used_at` = ? WHERE `user_id` = ? AND `used_at` IS NULL"
+        );
+        $stmt->execute([Clock::sql(Clock::now()), $userId]);
+
+        $this->sessions->revokeAllForUser($userId);
+
+        $this->auditLogger->record(
+            actor: Actor::system(),
+            action: 'auth.password_reset',
+            subject: new Subject('user', $userId),
+            summary: "Password reset from the server console for '{$user['email']}'"
+                . ($disableTwoFactor ? ' (two-factor authentication disabled)' : ''),
+            result: 'success',
+            subjectId: $userId
+        );
+
+        return $user;
+    }
 }
