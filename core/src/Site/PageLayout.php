@@ -78,8 +78,9 @@ final class PageLayout
         $customHeader = trim((string) ($site['header_html'] ?? ''));
         $customFooter = trim((string) ($site['footer_html'] ?? ''));
 
-        $pageTheme = is_array($entry['data']['content']['root']['props']['theme'] ?? null)
-            ? $entry['data']['content']['root']['props']['theme']
+        $entryData = is_array($entry) && is_array($entry['data'] ?? null) ? $entry['data'] : [];
+        $pageTheme = is_array($entryData['content']['root']['props']['theme'] ?? null)
+            ? $entryData['content']['root']['props']['theme']
             : (is_array($site['page_theme'] ?? null) ? $site['page_theme'] : []);
         $hdrCfg = is_array($pageTheme['header'] ?? null) ? $pageTheme['header'] : [];
         $stripCfg = is_array($hdrCfg['strip'] ?? null) ? $hdrCfg['strip'] : [];
