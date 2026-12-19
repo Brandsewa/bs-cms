@@ -100,6 +100,7 @@ export function MediaPickerModal({
 
   // Upload state
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string>('');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -167,28 +168,51 @@ export function MediaPickerModal({
 
   const handleFileUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const file = files[0];
-    if (!file) return;
+    const list = Array.from(files);
     setUploadProgress(0);
     setUploadError(null);
 
-    try {
-      const result = await uploadChunked(apiClient, file, {
-        folderId: selectedFolderId || undefined,
-        onProgress: (p) => {
-          setUploadProgress(Math.round(p.fraction * 100));
-        },
-      });
+    let succeeded = 0;
+    let failed = 0;
+    let lastUploaded: MediaItem | null = null;
+    let lastError = '';
 
-      if (result.ok && result.media) {
-        successToast('Image uploaded successfully.');
-        const uploaded = normalizeMedia(result.media as Record<string, unknown>);
-        setSelectedItem(uploaded);
+    try {
+      for (let i = 0; i < list.length; i++) {
+        const file = list[i];
+        if (!file) continue;
+        setUploadStatus(list.length > 1 ? `Uploading ${i + 1} of ${list.length}: ${file.name}` : `Uploading ${file.name}...`);
+        const result = await uploadChunked(apiClient, file, {
+          folderId: selectedFolderId || undefined,
+          onProgress: (p) => {
+            const overall = ((i + p.fraction) / list.length) * 100;
+            setUploadProgress(Math.round(overall));
+          },
+        });
+
+        if (result.ok && result.media) {
+          succeeded++;
+          lastUploaded = normalizeMedia(result.media as Record<string, unknown>);
+        } else {
+          failed++;
+          lastError = result.error || `Failed to upload ${file.name}.`;
+        }
+      }
+
+      if (succeeded > 0) {
+        successToast(
+          succeeded === 1
+            ? 'Image uploaded successfully.'
+            : `${succeeded} images uploaded successfully.`,
+        );
+        if (lastUploaded) setSelectedItem(lastUploaded);
         loadMedia();
         setActiveTab('library');
-      } else {
-        setUploadError(result.error || 'Upload failed.');
-        errorToast(result.error || 'Upload failed.');
+      }
+      if (failed > 0) {
+        const msg = list.length === 1 ? lastError : `${failed} of ${list.length} uploads failed. ${lastError}`;
+        setUploadError(msg);
+        errorToast(msg);
       }
     } catch (err: unknown) {
       const errObj = err as { message?: string } | undefined;
@@ -196,6 +220,7 @@ export function MediaPickerModal({
       errorToast('Upload failed.');
     } finally {
       setUploadProgress(null);
+      setUploadStatus('');
     }
   };
 
@@ -209,24 +234,26 @@ export function MediaPickerModal({
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
       <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col p-0 overflow-hidden bg-background">
-        <DialogHeader className="p-4 border-b border-border">
-          <DialogTitle className="text-sm font-semibold flex items-center justify-between">
-            <span>{title}</span>
+        <DialogHeader className="px-5 py-4 pr-12 border-b border-border space-y-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <DialogTitle className="text-sm font-semibold leading-none">
+              {title}
+            </DialogTitle>
             <Tabs
               value={activeTab}
               onValueChange={(v) => setActiveTab(v as 'library' | 'upload')}
-              className="w-auto"
+              className="w-auto shrink-0"
             >
               <TabsList className="h-8">
-                <TabsTrigger value="library" className="text-xs px-3">
+                <TabsTrigger value="library" className="text-xs px-3 whitespace-nowrap">
                   Media Library
                 </TabsTrigger>
-                <TabsTrigger value="upload" className="text-xs px-3">
-                  Upload File
+                <TabsTrigger value="upload" className="text-xs px-3 whitespace-nowrap">
+                  Upload Files
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-          </DialogTitle>
+          </div>
         </DialogHeader>
 
         {activeTab === 'library' && (
@@ -361,6 +388,7 @@ export function MediaPickerModal({
             <input
               type="file"
               ref={fileInputRef}
+              multiple
               onChange={(e) => {
                 if (e.target.files && e.target.files.length > 0) {
                   handleFileUpload(e.target.files);
@@ -382,9 +410,9 @@ export function MediaPickerModal({
               className="w-full max-w-md border-2 border-dashed border-border hover:border-primary rounded-lg p-8 flex flex-col items-center justify-center cursor-pointer transition-colors bg-surface-50 text-center"
             >
               <Upload className="h-10 w-10 text-muted-foreground mb-3 stroke-1" />
-              <p className="text-sm font-medium text-foreground">Click or drag file to upload</p>
+              <p className="text-sm font-medium text-foreground">Click or drag file(s) to upload</p>
               <p className="text-xs text-muted-foreground mt-1">
-                Supports chunked uploads for large media assets.
+                Select one or multiple images at once. Supports chunked uploads for large assets.
               </p>
               {allowedMimeTypes.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-3 justify-center">
@@ -400,7 +428,7 @@ export function MediaPickerModal({
             {uploadProgress !== null && (
               <div className="w-full max-w-md mt-4 space-y-1">
                 <div className="flex justify-between text-xs text-foreground">
-                  <span>Uploading chunked file...</span>
+                  <span className="truncate pr-2">{uploadStatus || 'Uploading chunked file...'}</span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <div className="h-2 w-full bg-surface-200 rounded-full overflow-hidden">
@@ -418,7 +446,7 @@ export function MediaPickerModal({
           </div>
         )}
 
-        <DialogFooter className="p-3 border-t border-border bg-surface-50 flex items-center justify-between sm:justify-between">
+        <DialogFooter className="px-5 py-3 border-t border-border bg-surface-50 flex flex-wrap items-center justify-between gap-3 sm:justify-between">
           <div className="text-xs text-muted-foreground">
             {selectedItem ? (
               <span>

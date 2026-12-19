@@ -44,6 +44,8 @@ export interface LayoutSettings {
   /** Row layouts stack their children full-width on narrow screens unless set to false. */
   stackOnMobile?: boolean;
   gap?: string;
+  rowGap?: string;
+  columnGap?: string;
   gapUnit?: string;
 
   // Style Tab - CSS Grid
@@ -111,7 +113,8 @@ export const defaultSectionSettings: LayoutSettings = {
   width: '100%',
   padding: { top: '60', right: '20', bottom: '60', left: '20', unit: 'px' },
   margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
-  gap: '30',
+  rowGap: '30',
+  columnGap: '30',
   gapUnit: 'px',
   backgroundColor: '',
 };
@@ -127,7 +130,8 @@ export const defaultContainerSettings: LayoutSettings = {
   maxWidth: '1280px',
   margin: { top: '0', right: 'auto', bottom: '0', left: 'auto', unit: 'px' },
   padding: { top: '0', right: '20', bottom: '0', left: '20', unit: 'px' },
-  gap: '24',
+  rowGap: '24',
+  columnGap: '24',
   gapUnit: 'px',
 };
 
@@ -141,7 +145,8 @@ export const defaultBlockSettings: LayoutSettings = {
   width: '100%',
   margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
-  gap: '16',
+  rowGap: '16',
+  columnGap: '16',
   gapUnit: 'px',
 };
 
@@ -196,8 +201,14 @@ export function computeLayoutStyles(
     if (s.alignItems) styles.alignItems = s.alignItems;
     if (s.justifyContent) styles.justifyContent = s.justifyContent;
     if (s.flexWrap) styles.flexWrap = s.flexWrap;
-    if (s.gap) {
-      styles.gap = formatSideValue(s.gap, s.gapUnit || 'px');
+    const gUnit = s.gapUnit || 'px';
+    const hasRowGap = s.rowGap !== undefined && s.rowGap !== '';
+    const hasColGap = s.columnGap !== undefined && s.columnGap !== '';
+    if (hasRowGap || hasColGap) {
+      if (hasRowGap) styles.rowGap = formatSideValue(s.rowGap, gUnit);
+      if (hasColGap) styles.columnGap = formatSideValue(s.columnGap, gUnit);
+    } else if (s.gap !== undefined && s.gap !== '') {
+      styles.gap = formatSideValue(s.gap, gUnit);
     }
   }
 
@@ -222,11 +233,13 @@ export function computeLayoutStyles(
     }
 
     const gUnit = s.gridGapUnit || s.gapUnit || 'px';
-    if (s.gridRowGap !== undefined && s.gridRowGap !== '') {
-      styles.rowGap = formatSideValue(s.gridRowGap, gUnit);
+    const rGap = s.gridRowGap !== undefined && s.gridRowGap !== '' ? s.gridRowGap : s.rowGap;
+    const cGap = s.gridColumnGap !== undefined && s.gridColumnGap !== '' ? s.gridColumnGap : s.columnGap;
+    if (rGap !== undefined && rGap !== '') {
+      styles.rowGap = formatSideValue(rGap, gUnit);
     }
-    if (s.gridColumnGap !== undefined && s.gridColumnGap !== '') {
-      styles.columnGap = formatSideValue(s.gridColumnGap, gUnit);
+    if (cGap !== undefined && cGap !== '') {
+      styles.columnGap = formatSideValue(cGap, gUnit);
     }
     if (s.gridAutoFlow) styles.gridAutoFlow = s.gridAutoFlow;
     if (s.alignItems) styles.alignItems = s.alignItems;

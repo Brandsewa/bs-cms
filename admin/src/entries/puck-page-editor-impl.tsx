@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
-import { FieldLabel, Puck, Render, outlinePlugin } from '@puckeditor/core';
+import { FieldLabel, Puck, Render } from '@puckeditor/core';
 import type { Config, Field, SelectField } from '@puckeditor/core';
 import {
   BrxSelect,
+  MediaPickerProvider,
   createPuckConfig,
+  extractPageTheme,
   generateResponsiveCss,
   ResponsiveBreakpointProvider,
   sanitizePuckData,
@@ -22,6 +24,153 @@ import { contactFormField } from './contact-form-field';
 import { PuckQuickAdd, describePuckAction, usePuckAnnouncer } from './puck-a11y';
 import { SITE_SCOPE_CLASS, useSiteCanvasStyles } from './site-canvas-styles';
 import { themePlugin } from './puck-theme-plugin';
+import { headerFooterPlugin } from './puck-header-footer-plugin';
+
+interface PublicSitePreview {
+  site_name: string;
+  tagline?: string;
+  branding?: {
+    logo_url?: string;
+    logo_dark_url?: string;
+    logo_alt?: string;
+  } | null;
+  navigation: Array<{ label: string; url: string }>;
+  menus?: {
+    footer?: Array<{ label: string; url: string }>;
+  };
+}
+
+function SiteCanvasChrome({
+  site,
+  data,
+  children,
+}: {
+  site: PublicSitePreview;
+  data: PuckData;
+  children: React.ReactNode;
+}) {
+  const theme = extractPageTheme(data);
+  const hdr = theme?.header ?? {};
+  const strip = hdr.strip ?? {};
+  const ftr = theme?.footer ?? {};
+  const year = new Date().getFullYear();
+
+  const navItems = site.navigation.length > 0
+    ? site.navigation
+    : [
+        { label: 'Home', url: '/' },
+        { label: 'About', url: '/about' },
+        { label: 'Contact', url: '/contact' },
+      ];
+  const footerLinks = (site.menus?.footer && site.menus.footer.length > 0 ? site.menus.footer : navItems).slice(0, 6);
+
+  return (
+    <div className={SITE_SCOPE_CLASS}>
+      {strip.enabled && strip.text ? (
+        <div className="bs-header-strip" role="region" aria-label="Announcement">
+          <div className="bs-header-strip__inner">
+            <span>{strip.text}</span>
+            {strip.linkText && strip.linkUrl ? (
+              <a
+                href={strip.linkUrl}
+                className="bs-header-strip__link"
+                onClick={(e) => e.preventDefault()}
+              >
+                {strip.linkText}
+              </a>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <header className="bs-site-header" data-testid="editor-global-header">
+        <div className="bs-site-header__inner">
+          <a href="/" className="bs-site-header__brand" onClick={(e) => e.preventDefault()}>
+            {site.branding?.logo_url ? (
+              <img src={site.branding.logo_url} alt={site.branding.logo_alt || site.site_name} />
+            ) : (
+              <span>{site.site_name}</span>
+            )}
+          </a>
+          <ul className="bs-site-header__nav">
+            {navItems.map((item, idx) => (
+              <li key={idx}>
+                <a href={item.url} onClick={(e) => e.preventDefault()}>
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          {hdr.ctaLabel ? (
+            <a
+              href={hdr.ctaUrl || '#'}
+              className="bs-site-header__cta"
+              onClick={(e) => e.preventDefault()}
+            >
+              {hdr.ctaLabel}
+            </a>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="bs-site-canvas-body">{children}</div>
+
+      <footer className="bs-site-footer" data-testid="editor-global-footer">
+        <div className="bs-site-footer__grid">
+          {ftr.showBrand !== false ? (
+            <div className="footer-brand">
+              {site.branding?.logo_dark_url || site.branding?.logo_url ? (
+                <img
+                  className="footer-logo-img"
+                  src={site.branding.logo_dark_url || site.branding.logo_url}
+                  alt={site.branding.logo_alt || site.site_name}
+                />
+              ) : (
+                <p className="footer-logo">{site.site_name}</p>
+              )}
+              {site.tagline ? <p className="footer-blurb">{site.tagline}</p> : null}
+            </div>
+          ) : null}
+          <div className="footer-col">
+            <p className="footer-h">Quick Links</p>
+            <ul>
+              {footerLinks.map((item, idx) => (
+                <li key={idx}>
+                  <a href={item.url} onClick={(e) => e.preventDefault()}>
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="footer-col">
+            <p className="footer-h">Information</p>
+            <ul>
+              <li>
+                <a href="/sitemap.xml" onClick={(e) => e.preventDefault()}>
+                  Sitemap
+                </a>
+              </li>
+              <li>
+                <a href="/robots.txt" onClick={(e) => e.preventDefault()}>
+                  Robots
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <p>{ftr.copyrightText || `© ${year} ${site.site_name}. All rights reserved.`}</p>
+          <div className="footer-links">
+            <a href="/sitemap.xml" onClick={(e) => e.preventDefault()}>
+              Sitemap
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
 
 /**
  * Lazy chunk module: everything that touches the Puck runtime lives here.
@@ -195,6 +344,72 @@ export function PuckPageEditorImpl({
 }: PuckPageEditorImplProps) {
   const [uncontrolledViewport, setUncontrolledViewport] = useState<Breakpoint>('desktop');
   const viewport = controlledViewport ?? uncontrolledViewport;
+  const editorRootRef = useRef<HTMLDivElement>(null);
+
+  // Shared media picker modal for inspector controls (e.g. background image upload/selection)
+  const [mediaModalOpen, setMediaModalOpen] = useState(false);
+  const [mediaModalTitle, setMediaModalTitle] = useState('Select Media Asset');
+  const mediaCallbackRef = useRef<((url: string) => void) | null>(null);
+  const openMediaPicker = useCallback(
+    (onSelect: (url: string) => void, options?: { title?: string }) => {
+      mediaCallbackRef.current = onSelect;
+      setMediaModalTitle(options?.title || 'Select Media Asset');
+      setMediaModalOpen(true);
+    },
+    [],
+  );
+
+  // Load real site metadata so the canvas preview displays global header & footer
+  const [sitePreview, setSitePreview] = useState<PublicSitePreview>({
+    site_name: 'Site Preview',
+    navigation: [],
+  });
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/public/site', { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active || !payload || typeof payload !== 'object') return;
+        const raw = (payload as { data?: PublicSitePreview }).data ?? (payload as PublicSitePreview);
+        if (raw && typeof raw === 'object' && raw.site_name) {
+          setSitePreview({
+            site_name: String(raw.site_name),
+            tagline: raw.tagline ? String(raw.tagline) : undefined,
+            branding: raw.branding ?? null,
+            navigation: Array.isArray(raw.navigation) ? raw.navigation : [],
+            menus: raw.menus,
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback preview metadata stays active when API is unreachable (e.g. unit tests)
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Prevent clicking an already-active sidebar plugin tab (Blocks, Outline, Theme, Header)
+  // from unexpectedly collapsing the entire left panel in Puck.
+  useEffect(() => {
+    const root = editorRootRef.current;
+    if (!root) return;
+    const onCaptureClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const navItem = target.closest('[class*="_NavItem_"]');
+      if (!navItem) return;
+      const isActive = navItem.className.includes('_NavItem--active_');
+      const leftBarHidden = root.querySelector('[class*="_PuckLayout--leftSideBarVisible_"]') === null;
+      if (isActive && !leftBarHidden) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    root.addEventListener('click', onCaptureClick, true);
+    return () => root.removeEventListener('click', onCaptureClick, true);
+  }, []);
+
   const handleViewportChange = useCallback(
     (next: Breakpoint) => {
       if (onViewportChange) {
@@ -205,37 +420,45 @@ export function PuckPageEditorImpl({
     },
     [onViewportChange],
   );
-  // Stable config: the eight page-builder components with the media-picker
-  // image field. `sanitizePuckData` never throws and guarantees the Puck
-  // Data contract (root object, id'd content rows, known types only).
+  // Stable config: the page-builder components with the media-picker image field.
+  // `sanitizePuckData` never throws and guarantees the Puck Data contract.
+  const data = useMemo(() => sanitizePuckData(value), [value]);
+  const [liveData, setLiveData] = useState<PuckData>(data);
+  useEffect(() => {
+    setLiveData(data);
+  }, [data]);
+  const liveDataRef = useRef<PuckData>(liveData);
+  liveDataRef.current = liveData;
+  const sitePreviewRef = useRef<PublicSitePreview>(sitePreview);
+  sitePreviewRef.current = sitePreview;
+
   const config = useMemo<Config>(
     () => {
       const base = createPuckConfig({ imageField });
       const contactForm = base.components.ContactForm!;
       return {
-      ...base,
-      components: {
-        ...base.components,
-        // Puck types each component's fields individually; the override only swaps one field's editor.
-        ContactForm: { ...contactForm, fields: { ...contactForm.fields, formHandle: contactFormField } } as Config['components'][string],
-      },
-      // Editor-only wrapper around the page canvas: the site's stylesheet is scoped to it so the
-      // canvas uses the live site's fonts, colours and heading sizes (review P2-2).
-      root: {
-        fields: { title: { type: 'text' as const } },
-        render: ({ children }: { children: React.ReactNode }) => <div className={SITE_SCOPE_CLASS}>{children}</div>,
-      },
+        ...base,
+        components: {
+          ...base.components,
+          // Puck types each component's fields individually; the override only swaps one field's editor.
+          ContactForm: { ...contactForm, fields: { ...contactForm.fields, formHandle: contactFormField } } as Config['components'][string],
+        },
+        // Editor-only wrapper around the page canvas: renders global header/footer preview
+        // and scopes the site's stylesheet so fonts, colours, and layout match the live site.
+        root: {
+          fields: { title: { type: 'text' as const } },
+          render: ({ children }: { children: React.ReactNode }) => (
+            <SiteCanvasChrome site={sitePreviewRef.current} data={liveDataRef.current}>
+              {children}
+            </SiteCanvasChrome>
+          ),
+        },
       };
     },
     [],
   );
   useSiteCanvasStyles();
   const { announce, region: announcer } = usePuckAnnouncer();
-  const data = useMemo(() => sanitizePuckData(value), [value]);
-  const [liveData, setLiveData] = useState<PuckData>(data);
-  useEffect(() => {
-    setLiveData(data);
-  }, [data]);
   const editorResponsiveCss = useMemo(() => generateResponsiveCss(liveData, 'editor'), [liveData]);
   const mediaResponsiveCss = useMemo(() => generateResponsiveCss(liveData, 'media'), [liveData]);
 
@@ -271,7 +494,7 @@ export function PuckPageEditorImpl({
     [onChange],
   );
 
-  const plugins = useMemo(() => [themePlugin, outlinePlugin()], []);
+  const plugins = useMemo(() => [themePlugin, headerFooterPlugin], []);
 
   if (disabled) {
     return (
@@ -287,38 +510,50 @@ export function PuckPageEditorImpl({
 
   return (
     <div
+      ref={editorRootRef}
       className="bs-puck-editor rounded-md border border-[#252e40]"
       data-testid="puck-page-editor"
       data-viewport={viewport}
     >
-      <ResponsiveBreakpointProvider breakpoint={viewport} onBreakpointChange={handleViewportChange}>
-        <Puck
-          config={config}
-          data={data}
-          onChange={handleChange}
-          plugins={plugins}
-          // Plain-language screen-reader announcements for editor actions (review P3-2).
-          onAction={(action, appState, prevAppState) => {
-            const message = describePuckAction(action, appState.data, prevAppState.data, config);
-            if (message) announce(message);
-          }}
-          // Inline canvas: components render in the host document so the
-          // admin theme, page-builder styles and axe scans see the real DOM.
-          iframe={{ enabled: false }}
-          // Responsive workable height (mobile floor), Puck owns its layout.
-          height={height}
-          // Embedded mode hides Puck's header (the CMS chrome owns saving);
-          // the full-screen designer passes its own toolbar.
-          overrides={{
-            header: header ?? (() => <></>),
-            fieldTypes: {
-              select: PuckModernSelectField,
-            },
-            // Click/keyboard insertion alongside drag-and-drop (review P3-1).
-            drawer: PuckQuickAdd,
-          }}
-        />
-      </ResponsiveBreakpointProvider>
+      <MediaPickerProvider openMediaPicker={openMediaPicker}>
+        <ResponsiveBreakpointProvider breakpoint={viewport} onBreakpointChange={handleViewportChange}>
+          <Puck
+            config={config}
+            data={data}
+            onChange={handleChange}
+            plugins={plugins}
+            // Plain-language screen-reader announcements for editor actions (review P3-2).
+            onAction={(action, appState, prevAppState) => {
+              const message = describePuckAction(action, appState.data, prevAppState.data, config);
+              if (message) announce(message);
+            }}
+            // Inline canvas: components render in the host document so the
+            // admin theme, page-builder styles and axe scans see the real DOM.
+            iframe={{ enabled: false }}
+            // Responsive workable height (mobile floor), Puck owns its layout.
+            height={height}
+            // Embedded mode hides Puck's header (the CMS chrome owns saving);
+            // the full-screen designer passes its own toolbar.
+            overrides={{
+              header: header ?? (() => <></>),
+              fieldTypes: {
+                select: PuckModernSelectField,
+              },
+              // Click/keyboard insertion alongside drag-and-drop (review P3-1).
+              drawer: PuckQuickAdd,
+            }}
+          />
+        </ResponsiveBreakpointProvider>
+      </MediaPickerProvider>
+      <MediaPickerModal
+        open={mediaModalOpen}
+        onClose={() => setMediaModalOpen(false)}
+        title={mediaModalTitle}
+        onSelect={(item) => {
+          mediaCallbackRef.current?.(resolveMediaUrl(item));
+          mediaCallbackRef.current = null;
+        }}
+      />
       {announcer}
     </div>
   );

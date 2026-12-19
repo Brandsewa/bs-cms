@@ -17,6 +17,8 @@ final class PageLayout
         'serif-display' => "Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif",
         'sans-modern' => "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
         'sans-humanist' => "'Segoe UI', Frutiger, 'Helvetica Neue', 'Apple Color Emoji', sans-serif",
+        'dm-sans' => "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        'fira-sans' => "'Fira Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         'serif-body' => "'Iowan Old Style', 'Palatino Linotype', Georgia, 'Times New Roman', serif",
         'mono-technical' => "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     ];
@@ -76,10 +78,46 @@ final class PageLayout
         $customHeader = trim((string) ($site['header_html'] ?? ''));
         $customFooter = trim((string) ($site['footer_html'] ?? ''));
 
+        $pageTheme = is_array($entry['data']['content']['root']['props']['theme'] ?? null)
+            ? $entry['data']['content']['root']['props']['theme']
+            : (is_array($site['page_theme'] ?? null) ? $site['page_theme'] : []);
+        $hdrCfg = is_array($pageTheme['header'] ?? null) ? $pageTheme['header'] : [];
+        $stripCfg = is_array($hdrCfg['strip'] ?? null) ? $hdrCfg['strip'] : [];
+        $ftrCfg = is_array($pageTheme['footer'] ?? null) ? $pageTheme['footer'] : [];
+
+        $headerStripHtml = '';
+        if (!empty($stripCfg['enabled']) && trim((string) ($stripCfg['text'] ?? '')) !== '') {
+            $stripText = $esc((string) $stripCfg['text']);
+            $stripLink = '';
+            $rawStripUrl = trim((string) ($stripCfg['linkUrl'] ?? ''));
+            $rawStripLabel = trim((string) ($stripCfg['linkText'] ?? ''));
+            if ($rawStripUrl !== '' && $rawStripLabel !== '' && TiptapRenderer::isSafeUrl($rawStripUrl)) {
+                $stripLink = " <a class=\"bs-header-strip__link\" href=\"{$esc($rawStripUrl)}\">{$esc($rawStripLabel)}</a>";
+            }
+            $headerStripHtml = "    <div class=\"bs-header-strip\" role=\"region\" aria-label=\"Announcement\"><div class=\"bs-header-strip__inner\"><span>{$stripText}</span>{$stripLink}</div></div>\n";
+        }
+
+        $headerCtaHtml = '';
+        $ctaLabel = trim((string) ($hdrCfg['ctaLabel'] ?? ''));
+        $ctaUrl = trim((string) ($hdrCfg['ctaUrl'] ?? ''));
+        if ($ctaLabel !== '' && $ctaUrl !== '' && TiptapRenderer::isSafeUrl($ctaUrl)) {
+            $headerCtaHtml = "\n        <a href=\"{$esc($ctaUrl)}\" class=\"bs-site-header__cta\">{$esc($ctaLabel)}</a>";
+        }
+
+        $copyrightText = trim((string) ($ftrCfg['copyrightText'] ?? ''));
+        $copyrightHtml = $copyrightText !== ''
+            ? $esc($copyrightText)
+            : "&copy; {$year} {$esc($siteName)}. All rights reserved.";
+
+        $showFooterBrand = ($ftrCfg['showBrand'] ?? true) !== false;
+        $footerBrandSection = $showFooterBrand
+            ? "        <div class=\"footer-brand\">\n{$footerBrandHtml}\n        </div>\n"
+            : '';
+
         $headerTag = str_contains(strtolower($customHeader), '<header') ? 'div' : 'header';
         $footerTag = str_contains(strtolower($customFooter), '<footer') ? 'div' : 'footer';
 
-        $headerBlock = $customHeader !== ''
+        $headerBlock = $headerStripHtml . ($customHeader !== ''
             ? "    <{$headerTag} class=\"bs-global-header\">\n{$customHeader}\n    </{$headerTag}>"
             : <<<HTML
     <header>
@@ -89,28 +127,32 @@ final class PageLayout
         </a>
         <ul class="nav-links">
 {$navHtml}
-        </ul>
+        </ul>{$headerCtaHtml}
       </nav>
     </header>
-HTML;
+HTML);
 
         $footerBlock = $customFooter !== ''
             ? "    <{$footerTag} class=\"bs-global-footer\">\n{$customFooter}\n    </{$footerTag}>"
             : <<<HTML
     <footer>
       <div class="footer-grid">
-        <div class="footer-brand">
-{$footerBrandHtml}
-        </div>
-        <div class="footer-col">
+{$footerBrandSection}        <div class="footer-col">
           <p class="footer-h">Quick Links</p>
           <ul>
 {$footerLinksHtml}
           </ul>
         </div>
+        <div class="footer-col">
+          <p class="footer-h">Information</p>
+          <ul>
+            <li><a href="/sitemap.xml">Sitemap</a></li>
+            <li><a href="/robots.txt">Robots</a></li>
+          </ul>
+        </div>
       </div>
       <div class="footer-bottom">
-        <p>&copy; {$year} {$esc($siteName)}. All rights reserved.</p>
+        <p>{$copyrightHtml}</p>
         <div class="footer-links">
           <a href="/sitemap.xml">Sitemap</a>
         </div>
@@ -151,6 +193,9 @@ HTML;
     <meta name="description" content="{$esc($description)}" />
     <meta name="robots" content="{$robots}" />{$extraMeta}
     <link rel="canonical" href="{$esc($canonical)}" />{$faviconTag}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..900;1,9..40,100..900&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Inter:wght@100..900&family=Playfair+Display:wght@400..900&display=swap" />
     <link rel="stylesheet" href="/site-assets/tokens.css?v={$tokensVer}" />
     <link rel="stylesheet" href="/site-assets/page-builder.css?v={$pbVer}" />{$hoverCss}
     <style>{$brandCss}</style>
