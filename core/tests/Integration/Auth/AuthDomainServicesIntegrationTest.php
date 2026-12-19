@@ -159,6 +159,50 @@ final class AuthDomainServicesIntegrationTest extends TestCase
         $this->assertNotNull($userAfterLogin['last_login_at']);
     }
 
+    public function testOperatorResetUnlocksRevokesSessionsAndOptionallyDisables2fa(): void
+    {
+        $service = new PasswordResetService(
+            $this->connection,
+            $this->users,
+            $this->hasher,
+            $this->sessions,
+            $this->auditLogger,
+            $this->mailer,
+            $this->templates
+        );
+
+        $userId = $this->users->create([
+            'email' => 'operator_reset@example.com',
+            'password_hash' => $this->hasher->hash('OldSecretPassword123!'),
+            'name' => 'Operator Reset',
+            'status' => 'active',
+        ]);
+        $this->users->update($userId, [
+            'failed_logins' => 5,
+            'locked_until' => '2099-01-01 00:00:00',
+            'totp_enabled_at' => '2026-01-01 00:00:00',
+        ]);
+        $this->sessions->create($userId);
+
+        $service->resetByOperator('operator_reset@example.com', 'BrandNewPassphrase456!');
+
+        $user = $this->users->findById($userId);
+        $this->assertNotNull($user);
+        $this->assertTrue($this->hasher->verify('BrandNewPassphrase456!', (string) $user['password_hash']));
+        $this->assertSame(0, (int) $user['failed_logins']);
+        $this->assertNull($user['locked_until']);
+        $this->assertNotNull($user['totp_enabled_at']);
+        $this->assertCount(0, $this->sessions->listActiveForUser($userId));
+
+        $service->resetByOperator('operator_reset@example.com', 'AnotherPassphrase789!', true);
+        $user = $this->users->findById($userId);
+        $this->assertNotNull($user);
+        $this->assertNull($user['totp_enabled_at']);
+
+        $this->expectException(\RuntimeException::class);
+        $service->resetByOperator('operator_reset@example.com', 'short');
+    }
+
     public function testPasswordResetFlow(): void
     {
         $resetService = new PasswordResetService(
