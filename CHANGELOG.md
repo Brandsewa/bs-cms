@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] — 2026-12-19
+
+### Added
+- **Header & Footer Settings + Live Canvas Preview:** Dedicated **Header** sidebar plugin with Header Strip (announcement bar), Header, and responsive Footer customization (`columns`, `showBrand`, colors, link/hover colors, max width, padding, copyright text), previewed directly inside the Page Builder canvas and rendered on the live site.
+- **Reusable Slider Element:** Multi-slide CSS Scroll Snap `Slider` widget with Media Library image picker, captions/links, `slidesPerView`, aspect ratio, object-fit, gap, arrows, dots, and autoplay—with full PHP `PuckRenderer` parity.
+- **Media Library & Background Controls:** Upload / Media Library picker, thumbnail preview, and 9-point Background Position preset grid in Layout Inspector, plus multiple-file uploads in a single operation in both Media Library and Media Picker Modal.
+- **DM Sans & Fira Sans Fonts:** Added to the Page Builder font library, theme stacks, Google Fonts loader (weights `100`–`900`), and updated CSP headers (`style-src` / `font-src`).
+- **Responsive Row & Column Gap:** Replaced generic Flex Gap control with separate responsive Row Gap and Column Gap controls across React, responsive CSS, and PHP `PuckRenderer`.
+- **Enhanced Button & Icon Styling:** Button now supports colors, typography, font weight, border, radius, padding, dimensions, hover states, and box shadow; Icon container defaults to `150 × 150 px` with independent width and height controls.
+
+### Fixed
+- Background images failing to render on the frontend due to double-quote collision inside `style="..."` (`url('...')` in `PuckRenderer`).
+- Hero Slider applying a default overlay color instead of rendering overlays only when explicitly configured.
+- Clicking an already-active sidebar tab (Blocks, Outline, Theme, Header) unexpectedly collapsing the left panel in the Page Builder, plus compact tab layout and dark-theme active styling.
+- Overlapping close button and tabs in `MediaPickerModal`.
+
 ## [1.8.0] — 2026-12-10
 
 ### Added

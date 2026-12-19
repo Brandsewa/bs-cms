@@ -53,6 +53,42 @@ export interface ThemeShapeTokens {
   imageRadius?: string;
 }
 
+export interface HeaderStripSettings {
+  enabled?: boolean;
+  text?: string;
+  linkText?: string;
+  linkUrl?: string;
+  backgroundColor?: string;
+  textColor?: string;
+  paddingY?: string;
+}
+
+export interface HeaderSettings {
+  backgroundColor?: string;
+  textColor?: string;
+  borderColor?: string;
+  sticky?: boolean;
+  maxWidth?: string;
+  paddingY?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  strip?: HeaderStripSettings;
+}
+
+export interface FooterSettings {
+  backgroundColor?: string;
+  textColor?: string;
+  headingColor?: string;
+  borderColor?: string;
+  linkColor?: string;
+  linkHoverColor?: string;
+  columns?: 2 | 3 | 4;
+  maxWidth?: string;
+  paddingY?: string;
+  showBrand?: boolean;
+  copyrightText?: string;
+}
+
 export interface PageThemeSettings {
   preset?: string;
   colors?: ThemeColorTokens;
@@ -60,6 +96,8 @@ export interface PageThemeSettings {
   typography?: ThemeTypographyTokens;
   shapes?: ThemeShapeTokens;
   breakpoints?: Partial<Record<Breakpoint, ThemeBreakpointTokens>>;
+  header?: HeaderSettings;
+  footer?: FooterSettings;
 }
 
 export interface ThemePreset {
@@ -82,6 +120,14 @@ export const THEME_FONT_STACKS: Record<string, { label: string; stack: string }>
   'sans-humanist': {
     label: 'Humanist Sans (Segoe / Helvetica)',
     stack: "'Segoe UI', Frutiger, 'Helvetica Neue', Arial, sans-serif",
+  },
+  'dm-sans': {
+    label: 'DM Sans',
+    stack: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  },
+  'fira-sans': {
+    label: 'Fira Sans',
+    stack: "'Fira Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   },
   'serif-body': {
     label: 'Classic Serif (Palatino)',
@@ -520,6 +566,69 @@ export function generateThemeCss(
   const darkVars = buildColorDeclarations(theme.darkColors);
   if (darkVars.length > 0 && mode === 'media') {
     blocks.push(`@media (prefers-color-scheme: dark) {\n  ${rootSel} { ${darkVars.join('; ')}; }\n}`);
+  }
+
+  // 2b. Header & Footer settings
+  const hdr = theme.header;
+  if (hdr) {
+    const hVars: string[] = [];
+    if (isSafeCssValue(hdr.backgroundColor)) hVars.push(`background-color: ${hdr.backgroundColor.trim()}`);
+    if (isSafeCssValue(hdr.textColor)) hVars.push(`color: ${hdr.textColor.trim()}`);
+    if (isSafeCssValue(hdr.borderColor)) hVars.push(`border-bottom-color: ${hdr.borderColor.trim()}`);
+    if (hdr.sticky === false) hVars.push('position: relative');
+    if (hdr.sticky === true) hVars.push('position: sticky; top: 0; z-index: 40');
+    if (hVars.length > 0) {
+      blocks.push(`${scope} .bs-site-header, header { ${hVars.join('; ')}; }`);
+    }
+    if (isSafeCssValue(hdr.maxWidth)) {
+      blocks.push(`${scope} .bs-site-header__inner, .site-nav { max-width: ${hdr.maxWidth.trim()}; }`);
+    }
+    if (isSafeCssValue(hdr.paddingY)) {
+      blocks.push(`${scope} .bs-site-header__inner, .site-nav { padding-block: ${hdr.paddingY.trim()}; }`);
+    }
+    if (isSafeCssValue(hdr.textColor)) {
+      blocks.push(`${scope} .bs-site-header a, .site-nav a { color: ${hdr.textColor.trim()}; }`);
+    }
+    const strip = hdr.strip;
+    if (strip) {
+      const sDecls: string[] = [];
+      if (isSafeCssValue(strip.backgroundColor)) sDecls.push(`background-color: ${strip.backgroundColor.trim()}`);
+      if (isSafeCssValue(strip.textColor)) sDecls.push(`color: ${strip.textColor.trim()}`);
+      if (isSafeCssValue(strip.paddingY)) sDecls.push(`padding-block: ${strip.paddingY.trim()}`);
+      if (sDecls.length > 0) {
+        blocks.push(`${scope} .bs-header-strip, .bs-header-strip { ${sDecls.join('; ')}; }`);
+      }
+      if (isSafeCssValue(strip.textColor)) {
+        blocks.push(`${scope} .bs-header-strip a, .bs-header-strip a { color: ${strip.textColor.trim()}; }`);
+      }
+    }
+  }
+
+  const ftr = theme.footer;
+  if (ftr) {
+    const fDecls: string[] = [];
+    if (isSafeCssValue(ftr.backgroundColor)) fDecls.push(`background-color: ${ftr.backgroundColor.trim()}`);
+    if (isSafeCssValue(ftr.textColor)) fDecls.push(`color: ${ftr.textColor.trim()}`);
+    if (isSafeCssValue(ftr.borderColor)) fDecls.push(`border-top-color: ${ftr.borderColor.trim()}`);
+    if (isSafeCssValue(ftr.paddingY)) fDecls.push(`padding-block: ${ftr.paddingY.trim()}`);
+    if (fDecls.length > 0) {
+      blocks.push(`${scope} .bs-site-footer, footer { ${fDecls.join('; ')}; }`);
+    }
+    if (isSafeCssValue(ftr.maxWidth)) {
+      blocks.push(`${scope} .bs-site-footer__inner, .footer-grid, .footer-bottom { max-width: ${ftr.maxWidth.trim()}; }`);
+    }
+    if (isSafeCssValue(ftr.headingColor)) {
+      blocks.push(`${scope} .bs-site-footer .footer-h, .footer-h { color: ${ftr.headingColor.trim()}; }`);
+    }
+    if (isSafeCssValue(ftr.linkColor)) {
+      blocks.push(`${scope} .bs-site-footer a, footer a { color: ${ftr.linkColor.trim()}; }`);
+    }
+    if (isSafeCssValue(ftr.linkHoverColor)) {
+      blocks.push(`${scope} .bs-site-footer a:hover, footer a:hover { color: ${ftr.linkHoverColor.trim()}; }`);
+    }
+    if (ftr.columns && Number.isFinite(ftr.columns)) {
+      blocks.push(`${scope} .bs-site-footer__grid, .footer-grid { --bs-footer-cols: ${ftr.columns}; }`);
+    }
   }
 
   // 3. Breakpoint rules (Desktop -> Tablet -> Mobile)

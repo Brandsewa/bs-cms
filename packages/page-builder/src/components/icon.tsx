@@ -19,6 +19,8 @@ export interface IconSettings {
   align?: 'left' | 'center' | 'right';
 
   // Style Tab - Badge Background & Border
+  containerWidth?: string;
+  containerHeight?: string;
   backgroundColor?: string;
   padding?: SpacingValue;
   borderRadius?: string;
@@ -47,6 +49,8 @@ export const defaultIconSettings: IconSettings = {
   color: '#1e3d2b',
   strokeWidth: 2,
   align: 'left',
+  containerWidth: '150px',
+  containerHeight: '150px',
   margin: { top: '0', right: '0', bottom: '16', left: '0', unit: 'px' },
 };
 
@@ -84,6 +88,12 @@ export function computeIconBadgeStyles(s: IconSettings = {}): React.CSSPropertie
     boxSizing: 'border-box',
     lineHeight: 0,
   };
+
+  // Independent Container Width & Height (default 150 x 150 px)
+  const cw = formatSideValue(s.containerWidth ?? '150px', 'px');
+  const ch = formatSideValue(s.containerHeight ?? '150px', 'px');
+  if (cw) styles.width = cw;
+  if (ch) styles.height = ch;
 
   // Padding (inner badge space around SVG)
   const pUnit = s.padding?.unit || 'px';

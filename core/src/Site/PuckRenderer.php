@@ -201,6 +201,10 @@ final class PuckRenderer
                 }
 
                 $badgeStyles = ['display:inline-flex', 'align-items:center', 'justify-content:center', 'box-sizing:border-box', 'line-height:0'];
+                $cw = isset($s['containerWidth']) && $s['containerWidth'] !== '' ? (string) $s['containerWidth'] : '150px';
+                $ch = isset($s['containerHeight']) && $s['containerHeight'] !== '' ? (string) $s['containerHeight'] : '150px';
+                $badgeStyles[] = 'width:' . $this->formatUnitValue($cw, 'px');
+                $badgeStyles[] = 'height:' . $this->formatUnitValue($ch, 'px');
                 $p = is_array($s['padding'] ?? null) ? $s['padding'] : [];
                 $pUnit = (string) ($p['unit'] ?? 'px');
                 if (isset($p['top']) && $p['top'] !== '') {
@@ -441,14 +445,43 @@ final class PuckRenderer
                 $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
 
                 $inlineStyles = [];
-                if (!empty($props['backgroundColor'])) {
-                    $inlineStyles[] = 'background-color:' . htmlspecialchars(trim((string) $props['backgroundColor']), ENT_QUOTES);
+                $btnStyleMap = [
+                    'backgroundColor' => 'background-color',
+                    'textColor' => 'color',
+                    'hoverBackgroundColor' => '--bs-btn-hover-bg',
+                    'hoverTextColor' => '--bs-btn-hover-color',
+                    'hoverBorderColor' => '--bs-btn-hover-border',
+                    'fontFamily' => 'font-family',
+                    'fontSize' => 'font-size',
+                    'fontWeight' => 'font-weight',
+                    'letterSpacing' => 'letter-spacing',
+                    'borderWidth' => 'border-width',
+                    'borderStyle' => 'border-style',
+                    'borderColor' => 'border-color',
+                    'borderRadius' => 'border-radius',
+                    'padding' => 'padding',
+                    'width' => 'width',
+                    'minWidth' => 'min-width',
+                    'height' => 'height',
+                    'boxShadow' => 'box-shadow',
+                ];
+                foreach ($btnStyleMap as $pk => $cssProp) {
+                    if (!empty($props[$pk])) {
+                        $inlineStyles[] = $cssProp . ':' . htmlspecialchars(trim((string) $props[$pk]), ENT_QUOTES);
+                    }
                 }
-                if (!empty($props['textColor'])) {
-                    $inlineStyles[] = 'color:' . htmlspecialchars(trim((string) $props['textColor']), ENT_QUOTES);
+                if (!empty($props['textTransform']) && $props['textTransform'] !== 'none') {
+                    $inlineStyles[] = 'text-transform:' . htmlspecialchars(trim((string) $props['textTransform']), ENT_QUOTES);
                 }
-                if (!empty($props['borderRadius'])) {
-                    $inlineStyles[] = 'border-radius:' . htmlspecialchars(trim((string) $props['borderRadius']), ENT_QUOTES);
+                $hoverClasses = '';
+                if (!empty($props['hoverBackgroundColor'])) {
+                    $hoverClasses .= ' bs-button--has-hover-bg';
+                }
+                if (!empty($props['hoverTextColor'])) {
+                    $hoverClasses .= ' bs-button--has-hover-color';
+                }
+                if (!empty($props['hoverBorderColor'])) {
+                    $hoverClasses .= ' bs-button--has-hover-border';
                 }
                 $styleAttr = !empty($inlineStyles) ? ' style="' . implode(';', $inlineStyles) . '"' : '';
 
@@ -462,7 +495,7 @@ final class PuckRenderer
                 $label = '<span>' . TiptapRenderer::escapeHtml($text !== '' ? $text : 'Click here') . '</span>';
                 $btnInner = ($props['iconPosition'] ?? 'left') === 'right' ? $label . $btnIcon : $btnIcon . $label;
 
-                return "<div{$id} class=\"bs-button-wrap bs-button-wrap--{$btnAlign}{$customClass}\"><a href=\"{$safeLink}\"{$target} class=\"bs-button bs-button--{$btnStyle} bs-button--{$btnSize}\"{$styleAttr}>{$btnInner}</a></div>";
+                return "<div{$id} class=\"bs-button-wrap bs-button-wrap--{$btnAlign}{$customClass}\"><a href=\"{$safeLink}\"{$target} class=\"bs-button bs-button--{$btnStyle} bs-button--{$btnSize}{$hoverClasses}\"{$styleAttr}>{$btnInner}</a></div>";
 
             case 'Video':
                 $sourceType = (string) ($props['sourceType'] ?? 'youtube');
@@ -789,7 +822,8 @@ final class PuckRenderer
                     }
 
                     $pos = ($idx + 1) . ' of ' . $total;
-                    $slidesHtml .= "<div class=\"bs-carousel__slide bs-hero-slider__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"{$pos}\" data-bs-slide=\"\"{$slideStyle}>{$imgHtml}<div class=\"bs-hero-slider__overlay\" aria-hidden=\"true\"></div><div class=\"bs-hero-slider__content\">{$innerHtml}</div></div>";
+                    $overlayHtml = $overlay !== '' ? '<div class="bs-hero-slider__overlay" aria-hidden="true"></div>' : '';
+                    $slidesHtml .= "<div class=\"bs-carousel__slide bs-hero-slider__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"{$pos}\" data-bs-slide=\"\"{$slideStyle}>{$imgHtml}{$overlayHtml}<div class=\"bs-hero-slider__content\">{$innerHtml}</div></div>";
                 }
 
                 return $this->renderCarouselShell(
@@ -804,6 +838,71 @@ final class PuckRenderer
                     $autoplay,
                     $intervalMs,
                     'bs-hero-slider' . $customClass,
+                    implode(';', $extraStyles)
+                );
+
+            case 'Slider':
+                $meta = $this->widgetRootMeta($id, $props);
+                $slides = is_array($props['slides'] ?? null) ? array_values(array_filter($props['slides'], 'is_array')) : [];
+                $spv = max(1, min(4, (int) ($props['slidesPerView'] ?? 1)));
+                $ratio = trim((string) ($props['aspectRatio'] ?? '16 / 9')) ?: '16 / 9';
+                $fit = ($props['objectFit'] ?? 'cover') === 'contain' ? 'contain' : 'cover';
+                $gap = trim((string) ($props['gap'] ?? '16px')) ?: '16px';
+                $autoplay = ($props['autoplay'] ?? 'no') === 'yes';
+                $intervalMs = max(2000, (int) ($props['intervalMs'] ?? 5000));
+                $showArrows = ($props['showArrows'] ?? 'yes') === 'yes';
+                $showDots = ($props['showDots'] ?? 'yes') === 'yes';
+                $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+                $extraStyles = array_merge($meta['styles'], [
+                    '--bs-slider-ratio:' . htmlspecialchars($ratio, ENT_QUOTES),
+                    '--bs-slider-fit:' . $fit,
+                ]);
+
+                $total = count($slides);
+                $slidesHtml = '';
+                foreach ($slides as $idx => $slide) {
+                    $rawImg = trim((string) ($slide['image'] ?? ''));
+                    $safeImg = ($rawImg !== '' && TiptapRenderer::isSafeUrl($rawImg)) ? TiptapRenderer::escapeHtml($rawImg) : '';
+                    $title = trim((string) ($slide['title'] ?? ''));
+                    $caption = trim((string) ($slide['caption'] ?? ''));
+                    $alt = TiptapRenderer::escapeHtml((string) ($slide['alt'] ?? $title));
+                    $rawLink = trim((string) ($slide['link'] ?? ''));
+                    $safeLink = ($rawLink !== '' && TiptapRenderer::isSafeUrl($rawLink)) ? htmlspecialchars($rawLink, ENT_QUOTES) : '';
+
+                    $loadingAttr = $idx === 0 ? 'loading="eager"' : 'loading="lazy"';
+                    $mediaHtml = $safeImg !== ''
+                        ? "<img class=\"bs-slider__img\" src=\"{$safeImg}\" alt=\"{$alt}\" {$loadingAttr} decoding=\"async\" />"
+                        : '<div class="bs-slider__placeholder" aria-hidden="true">Slide ' . ($idx + 1) . '</div>';
+
+                    $metaHtml = '';
+                    if ($title !== '' || $caption !== '') {
+                        $tHtml = $title !== '' ? '<div class="bs-slider__title">' . TiptapRenderer::escapeHtml($title) . '</div>' : '';
+                        $cHtml = $caption !== '' ? '<p class="bs-slider__caption">' . TiptapRenderer::escapeHtml($caption) . '</p>' : '';
+                        $metaHtml = "<figcaption class=\"bs-slider__meta\">{$tHtml}{$cHtml}</figcaption>";
+                    }
+
+                    $bodyHtml = "<div class=\"bs-slider__media\">{$mediaHtml}</div>{$metaHtml}";
+                    if ($safeLink !== '') {
+                        $targetAttr = (($slide['linkTarget'] ?? '') === '_blank') ? ' target="_blank" rel="noopener noreferrer"' : '';
+                        $bodyHtml = "<a href=\"{$safeLink}\" class=\"bs-slider__link\"{$targetAttr}>{$bodyHtml}</a>";
+                    }
+
+                    $pos = ($idx + 1) . ' of ' . $total;
+                    $slidesHtml .= "<figure class=\"bs-carousel__slide bs-slider__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"{$pos}\" data-bs-slide=\"\">{$bodyHtml}</figure>";
+                }
+
+                return $this->renderCarouselShell(
+                    $meta['id'],
+                    'Image slider',
+                    $slidesHtml,
+                    $total,
+                    $spv,
+                    $gap,
+                    $showArrows,
+                    $showDots,
+                    $autoplay,
+                    $intervalMs,
+                    'bs-slider' . $customClass,
                     implode(';', $extraStyles)
                 );
 
@@ -1091,8 +1190,17 @@ final class PuckRenderer
             if (!empty($s['flexWrap'])) {
                 $styles[] = 'flex-wrap:' . htmlspecialchars((string) $s['flexWrap'], ENT_QUOTES);
             }
-            if (!empty($s['gap'])) {
-                $gapUnit = (string) ($s['gapUnit'] ?? 'px');
+            $gapUnit = (string) ($s['gapUnit'] ?? 'px');
+            $hasRowGap = isset($s['rowGap']) && $s['rowGap'] !== '';
+            $hasColGap = isset($s['columnGap']) && $s['columnGap'] !== '';
+            if ($hasRowGap || $hasColGap) {
+                if ($hasRowGap) {
+                    $styles[] = 'row-gap:' . $this->formatUnitValue((string) $s['rowGap'], $gapUnit);
+                }
+                if ($hasColGap) {
+                    $styles[] = 'column-gap:' . $this->formatUnitValue((string) $s['columnGap'], $gapUnit);
+                }
+            } elseif (!empty($s['gap'])) {
                 $styles[] = 'gap:' . $this->formatUnitValue((string) $s['gap'], $gapUnit);
             }
         }
@@ -1120,11 +1228,13 @@ final class PuckRenderer
             }
 
             $ggUnit = (string) ($s['gridGapUnit'] ?? ($s['gapUnit'] ?? 'px'));
-            if (isset($s['gridRowGap']) && $s['gridRowGap'] !== '') {
-                $styles[] = 'row-gap:' . $this->formatUnitValue((string) $s['gridRowGap'], $ggUnit);
+            $rGap = (isset($s['gridRowGap']) && $s['gridRowGap'] !== '') ? $s['gridRowGap'] : ($s['rowGap'] ?? '');
+            $cGap = (isset($s['gridColumnGap']) && $s['gridColumnGap'] !== '') ? $s['gridColumnGap'] : ($s['columnGap'] ?? '');
+            if ($rGap !== '') {
+                $styles[] = 'row-gap:' . $this->formatUnitValue((string) $rGap, $ggUnit);
             }
-            if (isset($s['gridColumnGap']) && $s['gridColumnGap'] !== '') {
-                $styles[] = 'column-gap:' . $this->formatUnitValue((string) $s['gridColumnGap'], $ggUnit);
+            if ($cGap !== '') {
+                $styles[] = 'column-gap:' . $this->formatUnitValue((string) $cGap, $ggUnit);
             }
             if (!empty($s['gridAutoFlow'])) {
                 $styles[] = 'grid-auto-flow:' . htmlspecialchars((string) $s['gridAutoFlow'], ENT_QUOTES);
@@ -1221,7 +1331,8 @@ final class PuckRenderer
         if (!empty($s['backgroundImage'])) {
             $bg = trim((string) $s['backgroundImage']);
             if (str_starts_with($bg, 'http') || str_starts_with($bg, '/') || str_starts_with($bg, './')) {
-                $styles[] = 'background-image:url("' . htmlspecialchars($bg, ENT_QUOTES) . '")';
+                $safeBgUrl = str_replace(["'", '"', '\\', '(', ')'], ['%27', '%22', '%5C', '%28', '%29'], $bg);
+                $styles[] = "background-image:url('{$safeBgUrl}')";
             } else {
                 $styles[] = 'background-image:' . htmlspecialchars($bg, ENT_QUOTES);
             }
@@ -1998,6 +2109,14 @@ final class PuckRenderer
         if (isset($s['gap']) && is_string($s['gap']) && trim($s['gap']) !== '') {
             $gUnit = isset($s['gapUnit']) && is_string($s['gapUnit']) && $s['gapUnit'] !== '' ? $s['gapUnit'] : 'px';
             $push('gap', $formatSide($s['gap'], $gUnit));
+        }
+        if (isset($s['rowGap']) && is_scalar($s['rowGap']) && trim((string) $s['rowGap']) !== '') {
+            $gUnit = isset($s['gapUnit']) && is_string($s['gapUnit']) && $s['gapUnit'] !== '' ? $s['gapUnit'] : 'px';
+            $push('row-gap', $formatSide($s['rowGap'], $gUnit));
+        }
+        if (isset($s['columnGap']) && is_scalar($s['columnGap']) && trim((string) $s['columnGap']) !== '') {
+            $gUnit = isset($s['gapUnit']) && is_string($s['gapUnit']) && $s['gapUnit'] !== '' ? $s['gapUnit'] : 'px';
+            $push('column-gap', $formatSide($s['columnGap'], $gUnit));
         }
 
         if ($isSafe($s['gridTemplateColumns'] ?? null)) {

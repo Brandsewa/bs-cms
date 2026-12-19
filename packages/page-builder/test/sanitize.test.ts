@@ -181,6 +181,7 @@ describe('sanitizePuckData', () => {
         'IconBoxes',
         'IconList',
         'HeroSlider',
+        'Slider',
         'ImageGallery',
         'Testimonials',
         'ShareButton',
