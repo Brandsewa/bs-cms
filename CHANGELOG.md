@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] — 2026-12-30
+
+### Added
+- **Slider Height, Text Positioning & Background Controls:** Added optional fixed `height`, `auto` aspect ratio, `slidesPerView` `1–6` (supporting 5–6 logo rows), `backgroundColor` (e.g. `transparent`), `textPosition` (`below`, `above`, `overlay-top`, `overlay-center`, `overlay-bottom`, `left`, `right`, `hidden`), and `textAlign` (`left`, `center`, `right`) with full PHP `PuckRenderer` parity.
+- **Interactive Carousel Drag & Navigation:** Added desktop mouse drag-to-slide (with click suppression and image drag prevention), keyboard Left/Right arrow navigation, scroll-position sync, and multi-slide `maxIndex` looping in `embed.js`.
+
+### Fixed
+- Outer Slider logos no longer overlap Prev/Next arrow buttons when controls are enabled.
+- Puck radio toggle groups in the Page Builder dark theme now use compact `26px` height, dark hover/active colors, and equal four-sided padding across all widget settings.
+- Added missing Puck dark semantic tokens (`--puck-color-interactive-soft*`, `--puck-color-interactive-neutral-hover`, `--puck-field-*`, `--puck-iconbutton-*`) so `ArrayField` items (hover, active, selected, drag handle, copy/delete/add buttons) maintain consistent dark contrast.
+- Portaled `BrxSelect` dropdown options now display labels and checkmarks cleanly side by side instead of stacking vertically.
+- Upgraded `phpmailer/phpmailer` from `v7.4.0` to `v7.5.3` to resolve `GHSA-p23h-7qxh-jj2j`.
+
 ## [1.9.0] — 2026-12-19
 
 ### Added
