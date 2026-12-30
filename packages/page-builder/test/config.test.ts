@@ -39,6 +39,7 @@ describe('puckConfig', () => {
       'Accordion',
       'Tabs',
       'HeroSlider',
+      'Slider',
       'ImageGallery',
       'Testimonials',
       'ShareButton',

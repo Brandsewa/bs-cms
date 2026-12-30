@@ -23,6 +23,7 @@ import {
   IconBoxes,
   IconList,
   HeroSlider,
+  Slider,
   ImageGallery,
   Testimonials,
   ShareButton,
@@ -44,6 +45,42 @@ export function createPuckConfig(options: CreatePuckConfigOptions = {}): Config 
       }
     : ImageBlock;
 
+  const heroSliderSlides = HeroSlider.fields?.slides;
+  const heroSliderComponent =
+    options.imageField && heroSliderSlides?.type === 'array'
+      ? {
+          ...HeroSlider,
+          fields: {
+            ...HeroSlider.fields,
+            slides: {
+              ...heroSliderSlides,
+              arrayFields: {
+                ...heroSliderSlides.arrayFields,
+                image: { ...options.imageField, label: 'Background image' },
+              },
+            },
+          },
+        }
+      : HeroSlider;
+
+  const sliderSlides = Slider.fields?.slides;
+  const sliderComponent =
+    options.imageField && sliderSlides?.type === 'array'
+      ? {
+          ...Slider,
+          fields: {
+            ...Slider.fields,
+            slides: {
+              ...sliderSlides,
+              arrayFields: {
+                ...sliderSlides.arrayFields,
+                image: { ...options.imageField, label: 'Slide image' },
+              },
+            },
+          },
+        }
+      : Slider;
+
   return {
     categories: {
       layout: {
@@ -58,7 +95,7 @@ export function createPuckConfig(options: CreatePuckConfigOptions = {}): Config 
       },
       interactive: {
         title: 'Interactive',
-        components: ['Accordion', 'Tabs', 'HeroSlider', 'ImageGallery', 'Testimonials', 'ShareButton', 'NavMenu', 'ContactForm', 'CollectionLoop', 'CustomHtml', 'DynamicField'],
+        components: ['Accordion', 'Tabs', 'HeroSlider', 'Slider', 'ImageGallery', 'Testimonials', 'ShareButton', 'NavMenu', 'ContactForm', 'CollectionLoop', 'CustomHtml', 'DynamicField'],
         defaultExpanded: true,
       },
     },
@@ -80,7 +117,8 @@ export function createPuckConfig(options: CreatePuckConfigOptions = {}): Config 
       Spacer,
       Accordion,
       Tabs,
-      HeroSlider,
+      HeroSlider: heroSliderComponent,
+      Slider: sliderComponent,
       ImageGallery,
       Testimonials,
       ShareButton,

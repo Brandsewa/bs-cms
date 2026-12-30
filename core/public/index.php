@@ -50,6 +50,27 @@ $request = $creator->fromGlobals();
 
 $uriPath = $request->getUri()->getPath();
 
+// Serve static public assets (e.g. /site-assets/*, /media/*) when running PHP's built-in server
+if (
+    php_sapi_name() === 'cli-server'
+    && $uriPath !== '/'
+    && !str_starts_with($uriPath, '/admin/')
+    && !str_starts_with($uriPath, '/cache-html/')
+) {
+    $publicRoot = realpath(__DIR__);
+    $candidate = realpath(__DIR__ . $uriPath);
+    if (
+        $publicRoot !== false
+        && $candidate !== false
+        && is_file($candidate)
+        && str_starts_with(str_replace('\\', '/', $candidate), str_replace('\\', '/', $publicRoot) . '/')
+        && !str_ends_with(strtolower($candidate), '.php')
+        && !str_starts_with(basename($candidate), '.')
+    ) {
+        return false;
+    }
+}
+
 // Serve Admin SPA (CLI-server static file handling and client-side route fallback to admin/index.html)
 if ($uriPath === '/admin' || str_starts_with($uriPath, '/admin/')) {
     // 1. Canonical redirect: /admin -> /admin/
@@ -123,7 +144,7 @@ if ($uriPath === '/admin' || str_starts_with($uriPath, '/admin/')) {
     if (is_file($adminIndex)) {
         http_response_code(200);
         header('Content-Type: text/html; charset=utf-8');
-        header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+        header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
         header('X-Frame-Options: DENY');
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -160,7 +181,7 @@ if (
         header('X-Frame-Options: SAMEORIGIN');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-        header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src {$scriptSrc}; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+        header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src {$scriptSrc}; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
         header('Cache-Control: public, max-age=60');
         echo $cachedBody;
         exit;

@@ -41,7 +41,7 @@ export const HeroSlider: ComponentConfig<HeroSliderProps> = {
       arrayFields: {
         image: { type: 'text', label: 'Background image URL', placeholder: 'https://…' },
         alt: { type: 'text', label: 'Image alt text' },
-        overlayColor: { type: 'text', label: 'Overlay color', placeholder: 'rgba(15, 23, 42, 0.45)' },
+        overlayColor: { type: 'text', label: 'Overlay color (optional)', placeholder: 'e.g. rgba(15, 23, 42, 0.45)' },
         heading: { type: 'text', label: 'Heading' },
         subheading: { type: 'textarea', label: 'Subheading' },
         buttonLabel: { type: 'text', label: 'Button label (optional)' },
@@ -58,7 +58,7 @@ export const HeroSlider: ComponentConfig<HeroSliderProps> = {
       defaultItemProps: {
         image: '',
         alt: '',
-        overlayColor: 'rgba(15, 23, 42, 0.45)',
+        overlayColor: '',
         heading: 'Build faster with BS CMS',
         subheading: 'Lightweight, accessible pages rendered with zero bloat.',
         buttonLabel: 'Get started',
@@ -100,7 +100,7 @@ export const HeroSlider: ComponentConfig<HeroSliderProps> = {
       {
         image: '',
         alt: '',
-        overlayColor: 'rgba(15, 23, 42, 0.5)',
+        overlayColor: '',
         heading: 'Welcome to your site',
         subheading: 'Create clean, fast, accessible landing pages in minutes.',
         buttonLabel: 'Learn more',
@@ -110,7 +110,7 @@ export const HeroSlider: ComponentConfig<HeroSliderProps> = {
       {
         image: '',
         alt: '',
-        overlayColor: 'rgba(30, 61, 43, 0.65)',
+        overlayColor: '',
         heading: 'Designed for speed',
         subheading: 'CSS scroll snap and native HTML keep your bundle tiny.',
         buttonLabel: 'Explore',
@@ -169,8 +169,8 @@ export const HeroSlider: ComponentConfig<HeroSliderProps> = {
               aria-label={`${idx + 1} of ${total}`}
               data-bs-slide=""
               style={
-                slide.overlayColor
-                  ? ({ '--bs-hero-overlay': slide.overlayColor } as React.CSSProperties)
+                slide.overlayColor?.trim()
+                  ? ({ '--bs-hero-overlay': slide.overlayColor.trim() } as React.CSSProperties)
                   : undefined
               }
             >
@@ -184,7 +184,9 @@ export const HeroSlider: ComponentConfig<HeroSliderProps> = {
                   decoding="async"
                 />
               )}
-              <div className="bs-hero-slider__overlay" aria-hidden="true" />
+              {slide.overlayColor?.trim() ? (
+                <div className="bs-hero-slider__overlay" aria-hidden="true" />
+              ) : null}
               <div className="bs-hero-slider__content">
                 {slide.heading && <h2 className="bs-hero-slider__heading">{slide.heading}</h2>}
                 {slide.subheading && <p className="bs-hero-slider__subheading">{slide.subheading}</p>}

@@ -351,6 +351,32 @@ export function BricksIconInspector({
 
             {openGroup === 'badge' && (
               <div className="brx-accordion-body">
+                {/* Container Dimensions (Width x Height, default 150x150px) */}
+                <div className="brx-grid-2">
+                  <div className="brx-control-field">
+                    <label className="brx-label">Container Width</label>
+                    <input
+                      type="text"
+                      className="brx-input"
+                      aria-label="Icon container width"
+                      value={eff.containerWidth ?? '150px'}
+                      onChange={(e) => update({ containerWidth: e.target.value })}
+                      placeholder="150px"
+                    />
+                  </div>
+                  <div className="brx-control-field">
+                    <label className="brx-label">Container Height</label>
+                    <input
+                      type="text"
+                      className="brx-input"
+                      aria-label="Icon container height"
+                      value={eff.containerHeight ?? '150px'}
+                      onChange={(e) => update({ containerHeight: e.target.value })}
+                      placeholder="150px"
+                    />
+                  </div>
+                </div>
+
                 {/* Background Color */}
                 <div className="brx-control-field">
                   <label className="brx-label">Badge Background Color</label>

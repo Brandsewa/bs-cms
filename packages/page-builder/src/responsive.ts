@@ -64,6 +64,14 @@ export function settingsToCssDeclarations(s: Record<string, unknown>): string[] 
     const gUnit = typeof s.gapUnit === 'string' && s.gapUnit ? s.gapUnit : 'px';
     push('gap', formatSide(s.gap, gUnit));
   }
+  if (typeof s.rowGap === 'string' && s.rowGap.trim() !== '') {
+    const gUnit = typeof s.gapUnit === 'string' && s.gapUnit ? s.gapUnit : 'px';
+    push('row-gap', formatSide(s.rowGap, gUnit));
+  }
+  if (typeof s.columnGap === 'string' && s.columnGap.trim() !== '') {
+    const gUnit = typeof s.gapUnit === 'string' && s.gapUnit ? s.gapUnit : 'px';
+    push('column-gap', formatSide(s.columnGap, gUnit));
+  }
   if (s.flexGrow !== undefined && s.flexGrow !== '') push('flex-grow', String(s.flexGrow));
   if (s.flexShrink !== undefined && s.flexShrink !== '') push('flex-shrink', String(s.flexShrink));
   if (typeof s.flexBasis === 'string' && s.flexBasis) push('flex-basis', s.flexBasis);
@@ -122,6 +130,8 @@ export function settingsToCssDeclarations(s: Record<string, unknown>): string[] 
   if (typeof s.minWidth === 'string' && s.minWidth) push('min-width', s.minWidth);
   if (typeof s.height === 'string' && s.height) push('height', s.height);
   if (typeof s.minHeight === 'string' && s.minHeight) push('min-height', s.minHeight);
+  if (typeof s.containerWidth === 'string' && s.containerWidth) push('width', s.containerWidth);
+  if (typeof s.containerHeight === 'string' && s.containerHeight) push('height', s.containerHeight);
   if (typeof s.overflow === 'string' && s.overflow) push('overflow', s.overflow);
   if (typeof s.aspectRatio === 'string' && s.aspectRatio) push('aspect-ratio', s.aspectRatio);
   if (typeof s.objectFit === 'string' && s.objectFit) push('object-fit', s.objectFit);

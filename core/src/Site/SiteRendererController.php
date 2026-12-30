@@ -99,7 +99,7 @@ final class SiteRendererController
      */
     public static function pageCsp(string $scriptSrc): string
     {
-        return "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src {$scriptSrc}; img-src 'self' data: https:; "
+        return "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src {$scriptSrc}; img-src 'self' data: https:; "
             . "media-src 'self' https:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; "
             . "connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     }

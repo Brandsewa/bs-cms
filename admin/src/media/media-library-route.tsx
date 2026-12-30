@@ -60,6 +60,7 @@ export function MediaLibraryRoute() {
 
   // Upload
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadFolders = useCallback(async () => {
@@ -109,28 +110,47 @@ export function MediaLibraryRoute() {
 
   const handleFileUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const file = files[0];
-    if (!file) return;
+    const list = Array.from(files);
 
     setUploadProgress(0);
+    let succeeded = 0;
+    let failed = 0;
     try {
-      const result = await uploadChunked(apiClient, file, {
-        folderId: selectedFolderId || undefined,
-        onProgress: (p) => {
-          setUploadProgress(Math.round(p.fraction * 100));
-        },
-      });
+      for (let i = 0; i < list.length; i++) {
+        const file = list[i];
+        if (!file) continue;
+        setUploadStatus(list.length > 1 ? `Uploading ${i + 1} of ${list.length}: ${file.name}` : `Uploading ${file.name}...`);
+        const result = await uploadChunked(apiClient, file, {
+          folderId: selectedFolderId || undefined,
+          onProgress: (p) => {
+            const overall = ((i + p.fraction) / list.length) * 100;
+            setUploadProgress(Math.round(overall));
+          },
+        });
 
-      if (result.ok && result.media) {
-        successToast('File uploaded successfully.');
+        if (result.ok && result.media) {
+          succeeded++;
+        } else {
+          failed++;
+        }
+      }
+
+      if (succeeded > 0) {
+        successToast(
+          succeeded === 1
+            ? 'File uploaded successfully.'
+            : `${succeeded} files uploaded successfully.`,
+        );
         loadMedia();
-      } else {
-        errorToast(result.error || 'Upload failed.');
+      }
+      if (failed > 0) {
+        errorToast(`${failed} of ${list.length} uploads failed.`);
       }
     } catch {
       errorToast('Upload failed.');
     } finally {
       setUploadProgress(null);
+      setUploadStatus('');
     }
   };
 
@@ -201,7 +221,11 @@ export function MediaLibraryRoute() {
           <input
             type="file"
             ref={fileInputRef}
-            onChange={(e) => handleFileUpload(e.target.files)}
+            multiple
+            onChange={(e) => {
+              handleFileUpload(e.target.files);
+              e.target.value = '';
+            }}
             className="hidden"
           />
           <Button
@@ -219,7 +243,7 @@ export function MediaLibraryRoute() {
             className="text-xs h-8 gap-1.5"
           >
             <Upload className="h-4 w-4" />
-            Upload File
+            Upload Files
           </Button>
         </div>
       </div>
@@ -227,7 +251,7 @@ export function MediaLibraryRoute() {
       {uploadProgress !== null && (
         <div className="p-3 bg-primary/10 border border-primary/20 rounded-md space-y-1">
           <div className="flex justify-between text-xs font-medium text-primary">
-            <span>Uploading chunked media asset...</span>
+            <span className="truncate pr-2">{uploadStatus || 'Uploading chunked media asset...'}</span>
             <span>{uploadProgress}%</span>
           </div>
           <div className="h-1.5 w-full bg-primary/20 rounded-full overflow-hidden">

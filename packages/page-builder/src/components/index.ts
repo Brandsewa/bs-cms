@@ -37,6 +37,13 @@ export { Logo, type LogoProps } from './logo.js';
 export { IconBoxes, type IconBoxesProps, type IconBoxItem } from './icon-boxes.js';
 export { IconList, type IconListProps, type IconListItem } from './icon-list.js';
 export { HeroSlider, type HeroSliderProps, type HeroSlide } from './hero-slider.js';
+export {
+  Slider,
+  type SliderProps,
+  type SliderSlide,
+  type SliderTextPosition,
+  type SliderTextAlign,
+} from './slider.js';
 export { ImageGallery, type ImageGalleryProps, type GalleryItem } from './image-gallery.js';
 export { Testimonials, type TestimonialsProps, type TestimonialItem } from './testimonials.js';
 export { ShareButton, type ShareButtonProps } from './share-button.js';
@@ -69,6 +76,11 @@ export {
   type BrxSelectOption,
   type BrxSelectProps,
 } from './bricks-controls/brx-select.js';
+export {
+  MediaPickerProvider,
+  useMediaPicker,
+  type MediaPickerContextValue,
+} from './bricks-controls/media-context.js';
 export {
   type LayoutSettings,
   type LayoutHtmlTag,
@@ -108,6 +120,7 @@ export const componentTypes = [
   'IconBoxes',
   'IconList',
   'HeroSlider',
+  'Slider',
   'ImageGallery',
   'Testimonials',
   'ShareButton',

@@ -5,10 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.7.0] — 2026-12-10
+## [1.10.0] — 2026-12-30
 
 ### Added
-- Seven lightweight page-builder widgets with full Style & Responsive (Desktop/Tablet/Mobile) controls and PHP `PuckRenderer` parity: **Hero Slider**, **Image Gallery + Carousel** (with native `<dialog>` lightbox), **Icon Boxes**, **Icon List** (with inline and collapsible `<details>` info boxes), **Testimonials** (card slider/grid with star ratings and reviewer avatar/icon), **Logo** (native `<picture>` light/dark mode and width/height controls), and **Web Share Button** (`navigator.share` with clipboard fallback).
+- **Slider Height, Text Positioning & Background Controls:** Added optional fixed `height`, `auto` aspect ratio, `slidesPerView` `1–6` (supporting 5–6 logo rows), `backgroundColor` (e.g. `transparent`), `textPosition` (`below`, `above`, `overlay-top`, `overlay-center`, `overlay-bottom`, `left`, `right`, `hidden`), and `textAlign` (`left`, `center`, `right`) with full PHP `PuckRenderer` parity.
+- **Interactive Carousel Drag & Navigation:** Added desktop mouse drag-to-slide (with click suppression and image drag prevention), keyboard Left/Right arrow navigation, scroll-position sync, and multi-slide `maxIndex` looping in `embed.js`.
+
+### Fixed
+- Outer Slider logos no longer overlap Prev/Next arrow buttons when controls are enabled.
+- Puck radio toggle groups in the Page Builder dark theme now use compact `26px` height, dark hover/active colors, and equal four-sided padding across all widget settings.
+- Added missing Puck dark semantic tokens (`--puck-color-interactive-soft*`, `--puck-color-interactive-neutral-hover`, `--puck-field-*`, `--puck-iconbutton-*`) so `ArrayField` items (hover, active, selected, drag handle, copy/delete/add buttons) maintain consistent dark contrast.
+- Portaled `BrxSelect` dropdown options now display labels and checkmarks cleanly side by side instead of stacking vertically.
+- Upgraded `phpmailer/phpmailer` from `v7.4.0` to `v7.5.3` to resolve `GHSA-p23h-7qxh-jj2j`.
+
+## [1.9.0] — 2026-12-19
+
+### Added
+- **Header & Footer Settings + Live Canvas Preview:** Dedicated **Header** sidebar plugin with Header Strip (announcement bar), Header, and responsive Footer customization (`columns`, `showBrand`, colors, link/hover colors, max width, padding, copyright text), previewed directly inside the Page Builder canvas and rendered on the live site.
+- **Reusable Slider Element:** Multi-slide CSS Scroll Snap `Slider` widget with Media Library image picker, captions/links, `slidesPerView`, aspect ratio, object-fit, gap, arrows, dots, and autoplay—with full PHP `PuckRenderer` parity.
+- **Media Library & Background Controls:** Upload / Media Library picker, thumbnail preview, and 9-point Background Position preset grid in Layout Inspector, plus multiple-file uploads in a single operation in both Media Library and Media Picker Modal.
+- **DM Sans & Fira Sans Fonts:** Added to the Page Builder font library, theme stacks, Google Fonts loader (weights `100`–`900`), and updated CSP headers (`style-src` / `font-src`).
+- **Responsive Row & Column Gap:** Replaced generic Flex Gap control with separate responsive Row Gap and Column Gap controls across React, responsive CSS, and PHP `PuckRenderer`.
+- **Enhanced Button & Icon Styling:** Button now supports colors, typography, font weight, border, radius, padding, dimensions, hover states, and box shadow; Icon container defaults to `150 × 150 px` with independent width and height controls.
+
+### Fixed
+- Background images failing to render on the frontend due to double-quote collision inside `style="..."` (`url('...')` in `PuckRenderer`).
+- Hero Slider applying a default overlay color instead of rendering overlays only when explicitly configured.
+- Clicking an already-active sidebar tab (Blocks, Outline, Theme, Header) unexpectedly collapsing the left panel in the Page Builder, plus compact tab layout and dark-theme active styling.
+- Overlapping close button and tabs in `MediaPickerModal`.
+
+## [1.8.0] — 2026-12-10
+
+### Added
 - **Page Designer Theme Tab** (between **Blocks** and **Outline**): curated theme presets, light/dark color palettes with live WCAG contrast badges, breakpoint-aware typography (`H1`–`H6` & body), layout/spacing, shapes/surfaces, and JSON import/export with live canvas and PHP `PuckRenderer` parity.
 - **Visual Grid Builder** in **Layout & Flexbox** (Columns/Rows steppers, live track preview, `Use min/max`, linked/unlinked Row & Column Gap, Auto Flow, Align/Justify Items, and Custom Track Templates) plus icons for Display, Direction, Align Items, and Justify Content.
 
@@ -17,6 +45,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Breakpoint overrides for Desktop, Tablet, and Mobile are now independent (Tablet edits no longer cascade into Mobile).
 - Inspector dropdowns (`BrxSelect`) portal to `document.body` so options always appear in front without clipping.
 - Upgraded `phpmailer/phpmailer` to `^7.4` to resolve security advisories.
+
+## [1.7.0] — 2026-12-03
+
+### Added
+- Seven lightweight page-builder widgets with full Style & Responsive (Desktop/Tablet/Mobile) controls and PHP `PuckRenderer` parity: **Hero Slider**, **Image Gallery + Carousel** (with native `<dialog>` lightbox), **Icon Boxes**, **Icon List** (with inline and collapsible `<details>` info boxes), **Testimonials** (card slider/grid with star ratings and reviewer avatar/icon), **Logo** (native `<picture>` light/dark mode and width/height controls), and **Web Share Button** (`navigator.share` with clipboard fallback).
 
 ## [1.6.2] — 2026-12-02
 

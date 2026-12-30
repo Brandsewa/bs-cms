@@ -33,8 +33,32 @@
   --puck-color-interactive: #3b82f6;
   --puck-color-interactive-hover: #60a5fa;
   --puck-color-interactive-active: #2563eb;
+  --puck-color-interactive-soft: rgb(59 130 246 / 0.14);
+  --puck-color-interactive-soft-hover: #1e293b;
+  --puck-color-interactive-neutral-hover: #253047;
   --puck-color-interactive-inverse: #ffffff;
+  --puck-color-interactive-inverse-hover: #93c5fd;
+  --puck-color-interactive-inverse-active: #60a5fa;
   --puck-color-focus-ring: #60a5fa;
+
+  /* Form / ArrayField / IconButton dark tokens (prevents light-theme hover/active flashes) */
+  --puck-field-color-bg: #121722;
+  --puck-field-color-bg-hover: #1e293b;
+  --puck-field-color-bg-active: rgb(59 130 246 / 0.14);
+  --puck-field-color-surface: #0f141e;
+  --puck-field-color-text: #e6edf3;
+  --puck-field-color-text-hover: #f8fafc;
+  --puck-field-color-text-active: #60a5fa;
+  --puck-field-color-border: #252e40;
+  --puck-field-color-border-focus: #3b82f6;
+  --puck-field-color-border-dragging: #60a5fa;
+  --puck-field-array-add-color-icon: #60a5fa;
+
+  --puck-iconbutton-color-bg-hover: #253047;
+  --puck-iconbutton-color-bg-active: rgb(59 130 246 / 0.22);
+  --puck-iconbutton-color-icon: #9aa5b5;
+  --puck-iconbutton-color-icon-hover: #f8fafc;
+  --puck-iconbutton-color-icon-active: #60a5fa;
 
   /* Selection highlight on the canvas */
   --puck-color-selection-bg: rgb(59 130 246 / 0.14);
@@ -98,13 +122,16 @@
   align-items: stretch !important;
   width: 100% !important;
   margin: 0 !important;
-  padding: 4px 6px !important;
-  gap: 4px !important;
+  padding: 4px !important;
+  gap: 2px !important;
   list-style: none !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
 }
 
 .bs-puck-editor [class*="_PuckLayout-nav_"] li {
   flex: 1 1 0 !important;
+  min-width: 0 !important;
   display: flex !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -122,21 +149,25 @@
 .bs-puck-editor [class*="_PuckLayout-nav_"] li > button,
 .bs-puck-editor [class*="_PuckLayout-nav_"] li > a {
   flex: 1 1 0 !important;
+  min-width: 0 !important;
   width: 100% !important;
   display: inline-flex !important;
-  flex-direction: row !important;
+  flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 2px !important;
-  padding: 5px 6px !important;
-  font-size: 11px !important;
-  line-height: 1 !important;
+  gap: 3px !important;
+  padding: 5px 2px !important;
+  font-size: 10px !important;
+  line-height: 1.1 !important;
   font-weight: 500 !important;
   border-radius: 6px !important;
   color: #8b949e;
   border: none !important;
   background: transparent;
   cursor: pointer;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 .bs-puck-editor [class*="_PuckLayout-nav_"] li > div > *,
@@ -146,22 +177,29 @@
   justify-content: center !important;
   margin: 0 !important;
   padding: 0 !important;
-  line-height: 1 !important;
+  line-height: 1.1 !important;
 }
 
 .bs-puck-editor [class*="_PuckLayout-nav_"] li svg {
-  width: 12px !important;
-  height: 12px !important;
+  width: 13px !important;
+  height: 13px !important;
   display: block !important;
   flex-shrink: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
 }
 
-.bs-puck-editor [class*="_PuckLayout-nav_"] li > div[aria-selected="true"],
-.bs-puck-editor [class*="_PuckLayout-nav_"] li > button[aria-selected="true"],
+.bs-puck-editor [class*="_NavItem--active_"] > [class*="_NavItem-link_"],
+.bs-puck-editor [class*="_NavItem--active_"] > div,
+.bs-puck-editor [class*="_NavItem--active_"] > button {
+  color: #60a5fa !important;
+  background-color: rgb(59 130 246 / 0.16) !important;
+  border: none !important;
+}
+
 .bs-puck-editor [class*="_PuckLayout-nav_"] li > div:hover,
-.bs-puck-editor [class*="_PuckLayout-nav_"] li > button:hover {
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > button:hover,
+.bs-puck-editor [class*="_PuckLayout-nav_"] li > a:hover {
   color: #e6edf3;
   background-color: #1a2130;
 }
@@ -261,7 +299,7 @@
   margin: 0 !important;
 }
 
-.bs-puck-editor [class*="_PuckFields_"] label,
+.bs-puck-editor [class*="_PuckFields_"] label:not([class*="_Input-radio_"]),
 .bs-puck-editor [class*="_Input-label_"] {
   font-size: 11px !important;
   color: #9aa5b5;
@@ -291,26 +329,63 @@
   border-radius: 6px !important;
 }
 
-.bs-puck-editor [class*="_PuckFields_"] [class*="_RadioGroupItems_"] {
+.bs-puck-editor [class*="_RadioGroupItems_"],
+.bs-puck-editor [class*="_Input-radioGroupItems_"] {
   background-color: #0b0f17 !important;
   border: 1px solid #252e40 !important;
   border-radius: 6px !important;
   padding: 2px !important;
+  gap: 2px !important;
+  display: flex !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
 }
 
-.bs-puck-editor [class*="_PuckFields_"] [class*="_Radio_"] {
+.bs-puck-editor [class*="_Input-radio_"] {
+  border-inline-end: 0 !important;
+  border-radius: 4px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex: 1 1 0 !important;
+}
+
+.bs-puck-editor [class*="_Radio_"],
+.bs-puck-editor [class*="_Input-radioInner_"] {
   background: transparent !important;
-  color: #8b949e !important;
+  color: #9aa5b5 !important;
   font-size: 11px !important;
+  line-height: 16px !important;
+  margin: 0 !important;
   padding: 4px 8px !important;
   min-height: 24px !important;
+  height: 26px !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   border-radius: 4px !important;
+  box-sizing: border-box !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
 }
 
-.bs-puck-editor [class*="_PuckFields_"] [class*="_Radio_"]:has(input:checked),
-.bs-puck-editor [class*="_PuckFields_"] [class*="_Radio--selected_"] {
-  background-color: #1a2130 !important;
+.bs-puck-editor [class*="_Radio_"]:hover,
+.bs-puck-editor [class*="_Input-radioInner_"]:hover {
+  background-color: #232d42 !important;
+  color: #f1f5f9 !important;
+}
+
+.bs-puck-editor [class*="_Radio_"]:has(input:checked),
+.bs-puck-editor [class*="_Radio--selected_"],
+.bs-puck-editor [class*="_Input-radio_"] [class*="_Input-radioInput_"]:checked ~ [class*="_Input-radioInner_"] {
+  background-color: #1e293b !important;
   color: #60a5fa !important;
+  font-weight: 600 !important;
+}
+
+.bs-puck-editor [class*="_Input-radio_"] [class*="_Input-radioInput_"]:checked ~ [class*="_Input-radioInner_"]:hover {
+  background-color: #273549 !important;
+  color: #93c5fd !important;
 }
 
 .bs-puck-editor [class*="_PuckFields_"] input:focus,

@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Columns3,
   EyeOff,
+  ImagePlus,
   LayoutGrid,
   Minus,
   Plus,
@@ -22,6 +23,7 @@ import {
   resolveEffectiveSettings,
 } from '../../responsive.js';
 import { ResponsiveBreakpointBar, useResponsiveBreakpoint } from './responsive-context.js';
+import { useMediaPicker } from './media-context.js';
 
 interface BricksLayoutInspectorProps {
   type: 'section' | 'container' | 'block';
@@ -62,11 +64,13 @@ export function BricksLayoutInspector({
   const [activeTab, setActiveTab] = useState<'content' | 'style'>(styleOnly ? 'style' : 'content');
   const [openGroup, setOpenGroup] = useState<string>(styleOnly ? '' : 'layout');
   const [breakpoint, setBreakpoint] = useResponsiveBreakpoint();
+  const { openMediaPicker } = useMediaPicker();
 
   // Spacing link toggles
   const [marginLinked, setMarginLinked] = useState<boolean>(false);
   const [paddingLinked, setPaddingLinked] = useState<boolean>(true);
   const [gridGapLinked, setGridGapLinked] = useState<boolean>(true);
+  const [flexGapLinked, setFlexGapLinked] = useState<boolean>(false);
 
   const eff = resolveEffectiveSettings(value as Record<string, unknown>, breakpoint) as LayoutSettings;
 
@@ -541,62 +545,102 @@ export function BricksLayoutInspector({
                       </div>
                     </div>
 
-                    {/* Flex Wrap & Gap Row */}
-                    <div className="brx-grid-2">
-                      <div className="brx-control-field">
-                        <label className="brx-label">Flex Wrap</label>
-                        <BrxSelect
-                          value={eff.flexWrap || 'nowrap'}
-                          disabled={readOnly}
-                          ariaLabel="Flex Wrap"
-                          options={[
-                            { value: 'nowrap', label: 'No Wrap' },
-                            { value: 'wrap', label: 'Wrap' },
-                            { value: 'wrap-reverse', label: 'Wrap Reverse' },
-                          ]}
-                          onChange={(val) => update({ flexWrap: val as LayoutSettings['flexWrap'] })}
-                        />
-                      </div>
+                    {/* Flex Wrap */}
+                    <div className="brx-control-field">
+                      <label className="brx-label">Flex Wrap</label>
+                      <BrxSelect
+                        value={eff.flexWrap || 'nowrap'}
+                        disabled={readOnly}
+                        ariaLabel="Flex Wrap"
+                        options={[
+                          { value: 'nowrap', label: 'No Wrap' },
+                          { value: 'wrap', label: 'Wrap' },
+                          { value: 'wrap-reverse', label: 'Wrap Reverse' },
+                        ]}
+                        onChange={(val) => update({ flexWrap: val as LayoutSettings['flexWrap'] })}
+                      />
+                    </div>
 
-                      <div className="brx-control-field">
-                        <div className="brx-control-header">
-                          <label className="brx-label">Gap</label>
-                          <BrxSelect
-                            className="brx-unit-select"
-                            value={eff.gapUnit || 'px'}
-                            disabled={readOnly}
-                            ariaLabel="Gap Unit"
-                            options={[
-                              { value: 'px', label: 'px' },
-                              { value: 'rem', label: 'rem' },
-                              { value: '%', label: '%' },
-                            ]}
-                            onChange={(val) => update({ gapUnit: val })}
-                          />
+                    {/* Separate Row Gap & Column Gap (Responsive) */}
+                    {(() => {
+                      const fUnit = eff.gapUnit || 'px';
+                      const curRowGap = eff.rowGap ?? eff.gap ?? '';
+                      const curColGap = eff.columnGap ?? eff.gap ?? '';
+                      const updateFlexGap = (side: 'row' | 'col', raw: string) => {
+                        if (flexGapLinked) {
+                          update({ rowGap: raw, columnGap: raw, gap: undefined, gapUnit: fUnit });
+                        } else if (side === 'row') {
+                          update({ rowGap: raw, columnGap: curColGap, gap: undefined, gapUnit: fUnit });
+                        } else {
+                          update({ rowGap: curRowGap, columnGap: raw, gap: undefined, gapUnit: fUnit });
+                        }
+                      };
+                      return (
+                        <div className="brx-subgroup">
+                          <div className="brx-subgroup-header">
+                            <span className="brx-sublabel">Row &amp; Column Gap</span>
+                            <div className="brx-subgroup-actions">
+                              <button
+                                type="button"
+                                className={`brx-link-btn ${flexGapLinked ? 'active' : ''}`}
+                                title={flexGapLinked ? 'Unlink Row & Column Gap' : 'Link Row & Column Gap'}
+                                onClick={() => setFlexGapLinked((v) => !v)}
+                              >
+                                🔗
+                              </button>
+                              <BrxSelect
+                                className="brx-unit-select"
+                                value={fUnit}
+                                disabled={readOnly}
+                                ariaLabel="Gap Unit"
+                                options={[
+                                  { value: 'px', label: 'px' },
+                                  { value: 'rem', label: 'rem' },
+                                  { value: '%', label: '%' },
+                                ]}
+                                onChange={(val) => update({ gapUnit: val })}
+                              />
+                            </div>
+                          </div>
+                          <div className="brx-grid-2">
+                            <div>
+                              <span className="brx-mini-label">Row Gap</span>
+                              <input
+                                type="text"
+                                className="brx-input"
+                                aria-label="Row Gap"
+                                value={curRowGap}
+                                onChange={(e) => updateFlexGap('row', e.target.value)}
+                                placeholder="e.g. 24"
+                              />
+                            </div>
+                            <div>
+                              <span className="brx-mini-label">Column Gap</span>
+                              <input
+                                type="text"
+                                className="brx-input"
+                                aria-label="Column Gap"
+                                value={curColGap}
+                                onChange={(e) => updateFlexGap('col', e.target.value)}
+                                placeholder="e.g. 24"
+                              />
+                            </div>
+                          </div>
+                          <div className="brx-tag-grid" style={{ marginTop: 6 }}>
+                            {['0', '8', '16', '24', '32', '48'].map((preset) => (
+                              <button
+                                key={preset}
+                                type="button"
+                                className={`brx-tag-pill ${curRowGap === preset && curColGap === preset ? 'active' : ''}`}
+                                onClick={() => update({ rowGap: preset, columnGap: preset, gap: undefined, gapUnit: 'px' })}
+                              >
+                                {preset}px
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                        <input
-                          type="text"
-                          className="brx-input"
-                          value={eff.gap || ''}
-                          onChange={(e) => update({ gap: e.target.value })}
-                          placeholder="e.g. 24"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Quick Gap Chips */}
-                    <div className="brx-tag-grid">
-                      {['0', '8', '16', '24', '32', '48'].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          className={`brx-tag-pill ${eff.gap === preset ? 'active' : ''}`}
-                          onClick={() => update({ gap: preset, gapUnit: 'px' })}
-                        >
-                          {preset}px
-                        </button>
-                      ))}
-                    </div>
+                      );
+                    })()}
 
                     {/* Flex Child Sizing (Grow, Shrink, Basis) */}
                     <div className="brx-subgroup">
@@ -1357,7 +1401,24 @@ export function BricksLayoutInspector({
 
                 {/* Background Image / Gradient */}
                 <div className="brx-control-field">
-                  <label className="brx-label">Background Image URL / Gradient</label>
+                  <label className="brx-label">Background Image / Gradient</label>
+                  {eff.backgroundImage && (eff.backgroundImage.startsWith('http') || eff.backgroundImage.startsWith('/') || eff.backgroundImage.startsWith('./')) && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                      <img
+                        src={eff.backgroundImage}
+                        alt=""
+                        style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 4, border: '1px solid #2d3748', flexShrink: 0 }}
+                      />
+                      <button
+                        type="button"
+                        className="brx-tag-pill"
+                        disabled={readOnly}
+                        onClick={() => update({ backgroundImage: '' })}
+                      >
+                        Clear Image
+                      </button>
+                    </div>
+                  )}
                   <input
                     type="text"
                     className="brx-input"
@@ -1365,6 +1426,23 @@ export function BricksLayoutInspector({
                     onChange={(e) => update({ backgroundImage: e.target.value })}
                     placeholder="https://... or linear-gradient(...)"
                   />
+                  {openMediaPicker && (
+                    <button
+                      type="button"
+                      className="brx-tag-pill"
+                      style={{ marginTop: 6, width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '6px 8px' }}
+                      disabled={readOnly}
+                      onClick={() =>
+                        openMediaPicker(
+                          (url) => update({ backgroundImage: url }),
+                          { title: 'Select Background Image' },
+                        )
+                      }
+                    >
+                      <ImagePlus size={13} aria-hidden="true" />
+                      <span>Upload / Media Library</span>
+                    </button>
+                  )}
                 </div>
 
                 {eff.backgroundImage && (
@@ -1404,12 +1482,51 @@ export function BricksLayoutInspector({
 
                     <div className="brx-control-field">
                       <label className="brx-label">Position</label>
+                      <div
+                        className="brx-bg-pos-grid"
+                        role="group"
+                        aria-label="Background position presets"
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(3, 1fr)',
+                          gap: 4,
+                          marginBottom: 6,
+                        }}
+                      >
+                        {[
+                          { label: 'TL', value: 'left top', title: 'Top Left' },
+                          { label: 'TC', value: 'center top', title: 'Top Center' },
+                          { label: 'TR', value: 'right top', title: 'Top Right' },
+                          { label: 'CL', value: 'left center', title: 'Center Left' },
+                          { label: 'C', value: 'center center', title: 'Center' },
+                          { label: 'CR', value: 'right center', title: 'Center Right' },
+                          { label: 'BL', value: 'left bottom', title: 'Bottom Left' },
+                          { label: 'BC', value: 'center bottom', title: 'Bottom Center' },
+                          { label: 'BR', value: 'right bottom', title: 'Bottom Right' },
+                        ].map((pos) => {
+                          const active = (eff.backgroundPosition || 'center center') === pos.value;
+                          return (
+                            <button
+                              key={pos.value}
+                              type="button"
+                              title={pos.title}
+                              aria-label={pos.title}
+                              aria-pressed={active}
+                              className={`brx-tag-pill ${active ? 'active' : ''}`}
+                              style={{ padding: '4px 0', fontSize: 10, textAlign: 'center' }}
+                              onClick={() => update({ backgroundPosition: pos.value })}
+                            >
+                              {pos.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                       <input
                         type="text"
                         className="brx-input"
                         value={eff.backgroundPosition || 'center center'}
                         onChange={(e) => update({ backgroundPosition: e.target.value })}
-                        placeholder="center center"
+                        placeholder="center center or 50% 30%"
                       />
                     </div>
                   </>

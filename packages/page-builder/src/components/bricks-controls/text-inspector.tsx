@@ -19,12 +19,14 @@ interface BricksTextInspectorProps {
 
 const FONT_FAMILIES = [
   { label: 'Default (Inherit)', value: '' },
+  { label: 'DM Sans', value: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif" },
+  { label: 'Fira Sans', value: "'Fira Sans', -apple-system, BlinkMacSystemFont, sans-serif" },
+  { label: 'Inter', value: '"Inter", -apple-system, BlinkMacSystemFont, sans-serif' },
+  { label: 'Playfair Display', value: '"Playfair Display", Georgia, serif' },
   { label: 'Sans-Serif (System)', value: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' },
   { label: 'Serif (Editorial)', value: 'Georgia, Cambria, "Times New Roman", Times, serif' },
   { label: 'Monospace (Code)', value: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' },
   { label: 'Geist Sans', value: '"Geist Variable", "Geist", -apple-system, BlinkMacSystemFont, sans-serif' },
-  { label: 'Inter', value: '"Inter", -apple-system, BlinkMacSystemFont, sans-serif' },
-  { label: 'Playfair Display', value: '"Playfair Display", Georgia, serif' },
 ];
 
 const COLOR_SWATCHES = [
@@ -528,20 +530,28 @@ export function BricksTextInspector({
 
                 {/* Font Weight */}
                 <div className="brx-subgroup">
-                  <label className="brx-mini-label">Font Weight</label>
-                  <div className="brx-weight-pills">
+                  <div className="brx-subgroup-header">
+                    <label className="brx-mini-label">Font Weight</label>
+                    <span className="brx-meta-hint">{eff.fontWeight || 'Inherit'}</span>
+                  </div>
+                  <div className="brx-weight-pills" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {[
-                      { label: '300', val: '300' },
-                      { label: '400', val: '400' },
-                      { label: '500', val: '500' },
-                      { label: '600', val: '600' },
-                      { label: '700', val: '700' },
-                      { label: '800', val: '800' },
+                      { label: '100', val: '100', title: 'Thin (100)' },
+                      { label: '200', val: '200', title: 'Extra Light (200)' },
+                      { label: '300', val: '300', title: 'Light (300)' },
+                      { label: '400', val: '400', title: 'Regular (400)' },
+                      { label: '500', val: '500', title: 'Medium (500)' },
+                      { label: '600', val: '600', title: 'SemiBold (600)' },
+                      { label: '700', val: '700', title: 'Bold (700)' },
+                      { label: '800', val: '800', title: 'ExtraBold (800)' },
+                      { label: '900', val: '900', title: 'Black (900)' },
                     ].map((w) => (
                       <button
                         key={w.val}
                         type="button"
-                        className={`brx-weight-btn ${(eff.fontWeight || '400') === w.val ? 'active' : ''}`}
+                        title={w.title}
+                        aria-pressed={String(eff.fontWeight ?? '') === w.val}
+                        className={`brx-weight-btn ${String(eff.fontWeight ?? '') === w.val ? 'active' : ''}`}
                         onClick={() => update({ fontWeight: w.val })}
                       >
                         {w.label}
