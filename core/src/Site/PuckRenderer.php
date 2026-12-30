@@ -844,19 +844,41 @@ final class PuckRenderer
             case 'Slider':
                 $meta = $this->widgetRootMeta($id, $props);
                 $slides = is_array($props['slides'] ?? null) ? array_values(array_filter($props['slides'], 'is_array')) : [];
-                $spv = max(1, min(4, (int) ($props['slidesPerView'] ?? 1)));
+                $spv = max(1, min(6, (int) ($props['slidesPerView'] ?? 1)));
                 $ratio = trim((string) ($props['aspectRatio'] ?? '16 / 9')) ?: '16 / 9';
+                $height = trim((string) ($props['height'] ?? ''));
                 $fit = ($props['objectFit'] ?? 'cover') === 'contain' ? 'contain' : 'cover';
+                $bgColor = trim((string) ($props['backgroundColor'] ?? ''));
+                $allowedTextPos = ['below', 'above', 'overlay-top', 'overlay-center', 'overlay-bottom', 'left', 'right', 'hidden'];
+                $rawTextPos = (string) ($props['textPosition'] ?? 'below');
+                $textPosition = in_array($rawTextPos, $allowedTextPos, true) ? $rawTextPos : 'below';
+                $allowedTextAlign = ['left', 'center', 'right'];
+                $rawTextAlign = (string) ($props['textAlign'] ?? 'left');
+                $textAlign = in_array($rawTextAlign, $allowedTextAlign, true) ? $rawTextAlign : 'left';
+                $isOverlay = str_starts_with($textPosition, 'overlay-');
                 $gap = trim((string) ($props['gap'] ?? '16px')) ?: '16px';
                 $autoplay = ($props['autoplay'] ?? 'no') === 'yes';
                 $intervalMs = max(2000, (int) ($props['intervalMs'] ?? 5000));
                 $showArrows = ($props['showArrows'] ?? 'yes') === 'yes';
                 $showDots = ($props['showDots'] ?? 'yes') === 'yes';
                 $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
+                $sliderClasses = ['bs-slider', 'bs-slider--text-' . $textPosition];
+                if ($height !== '') {
+                    $sliderClasses[] = 'bs-slider--fixed-height';
+                }
                 $extraStyles = array_merge($meta['styles'], [
                     '--bs-slider-ratio:' . htmlspecialchars($ratio, ENT_QUOTES),
                     '--bs-slider-fit:' . $fit,
+                    '--bs-slider-text-align:' . $textAlign,
                 ]);
+                if ($height !== '' && !str_contains($height, ';')) {
+                    $extraStyles[] = '--bs-slider-height:' . htmlspecialchars($height, ENT_QUOTES);
+                }
+                if ($bgColor !== '' && !str_contains($bgColor, ';')) {
+                    $safeBg = htmlspecialchars($bgColor, ENT_QUOTES);
+                    $extraStyles[] = '--bs-slider-bg:' . $safeBg;
+                    $extraStyles[] = '--bs-slider-media-bg:' . $safeBg;
+                }
 
                 $total = count($slides);
                 $slidesHtml = '';
@@ -875,13 +897,16 @@ final class PuckRenderer
                         : '<div class="bs-slider__placeholder" aria-hidden="true">Slide ' . ($idx + 1) . '</div>';
 
                     $metaHtml = '';
-                    if ($title !== '' || $caption !== '') {
+                    if ($textPosition !== 'hidden' && ($title !== '' || $caption !== '')) {
                         $tHtml = $title !== '' ? '<div class="bs-slider__title">' . TiptapRenderer::escapeHtml($title) . '</div>' : '';
                         $cHtml = $caption !== '' ? '<p class="bs-slider__caption">' . TiptapRenderer::escapeHtml($caption) . '</p>' : '';
-                        $metaHtml = "<figcaption class=\"bs-slider__meta\">{$tHtml}{$cHtml}</figcaption>";
+                        $metaClass = $isOverlay ? 'bs-slider__meta bs-slider__meta--overlay' : 'bs-slider__meta';
+                        $metaHtml = "<figcaption class=\"{$metaClass}\">{$tHtml}{$cHtml}</figcaption>";
                     }
 
-                    $bodyHtml = "<div class=\"bs-slider__media\">{$mediaHtml}</div>{$metaHtml}";
+                    $bodyHtml = $isOverlay
+                        ? "<div class=\"bs-slider__media\">{$mediaHtml}{$metaHtml}</div>"
+                        : "<div class=\"bs-slider__media\">{$mediaHtml}</div>{$metaHtml}";
                     if ($safeLink !== '') {
                         $targetAttr = (($slide['linkTarget'] ?? '') === '_blank') ? ' target="_blank" rel="noopener noreferrer"' : '';
                         $bodyHtml = "<a href=\"{$safeLink}\" class=\"bs-slider__link\"{$targetAttr}>{$bodyHtml}</a>";
@@ -902,7 +927,7 @@ final class PuckRenderer
                     $showDots,
                     $autoplay,
                     $intervalMs,
-                    'bs-slider' . $customClass,
+                    implode(' ', $sliderClasses) . $customClass,
                     implode(';', $extraStyles)
                 );
 

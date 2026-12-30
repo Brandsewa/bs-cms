@@ -299,4 +299,64 @@ describe('New lightweight widgets SSR rendering', () => {
     expect(html).toContain('[id="features-box"]');
     expect(html).toContain('background-color: #1e3d2b !important');
   });
+
+  it('renders Slider with fixed height, 5 slidesPerView, transparent bg, and textPosition variants', () => {
+    const html = renderPuckToHtml(
+      page([
+        {
+          type: 'Slider',
+          props: {
+            id: 'logo-slider',
+            slidesPerView: 5,
+            aspectRatio: 'auto',
+            height: '64px',
+            objectFit: 'contain',
+            backgroundColor: 'transparent',
+            textPosition: 'hidden',
+            textAlign: 'center',
+            gap: '24px',
+            showArrows: 'no',
+            showDots: 'no',
+            slides: [
+              { image: 'https://example.com/spotify.svg', alt: 'Spotify', title: 'Spotify' },
+              { image: 'https://example.com/microsoft.svg', alt: 'Microsoft', title: 'Microsoft' },
+              { image: 'https://example.com/google.svg', alt: 'Google', title: 'Google' },
+              { image: 'https://example.com/webflow.svg', alt: 'Webflow', title: 'Webflow' },
+              { image: 'https://example.com/dribbble.svg', alt: 'Dribbble', title: 'Dribbble' },
+            ],
+          },
+        },
+        {
+          type: 'Slider',
+          props: {
+            id: 'overlay-slider',
+            slidesPerView: 1,
+            height: '280px',
+            textPosition: 'overlay-center',
+            textAlign: 'center',
+            slides: [
+              {
+                image: 'https://example.com/banner.jpg',
+                alt: 'Banner',
+                title: 'Overlay Title',
+                caption: 'Centered caption',
+              },
+            ],
+          },
+        },
+      ]),
+    );
+    expect(html).toContain('bs-slider--fixed-height');
+    expect(html).toContain('bs-slider--text-hidden');
+    expect(html).toContain('--bs-slides-per-view:5');
+    expect(html).toContain('--bs-slider-height:64px');
+    expect(html).toContain('--bs-slider-bg:transparent');
+    expect(html).toContain('--bs-slider-text-align:center');
+    expect(html).not.toContain('<figcaption class="bs-slider__meta">Spotify</figcaption>');
+
+    expect(html).toContain('bs-slider--text-overlay-center');
+    expect(html).toContain('bs-slider__meta--overlay');
+    expect(html).toContain('Overlay Title');
+    expect(html).toContain('Centered caption');
+  });
 });
