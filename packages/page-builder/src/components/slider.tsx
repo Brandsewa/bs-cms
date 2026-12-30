@@ -14,11 +14,27 @@ export interface SliderSlide {
   linkTarget?: '_self' | '_blank';
 }
 
+export type SliderTextPosition =
+  | 'below'
+  | 'above'
+  | 'overlay-top'
+  | 'overlay-center'
+  | 'overlay-bottom'
+  | 'left'
+  | 'right'
+  | 'hidden';
+
+export type SliderTextAlign = 'left' | 'center' | 'right';
+
 export interface SliderProps {
   slides: SliderSlide[];
   slidesPerView: number;
   aspectRatio: string;
+  height?: string;
   objectFit: 'cover' | 'contain';
+  backgroundColor?: string;
+  textPosition?: SliderTextPosition;
+  textAlign?: SliderTextAlign;
   gap: string;
   autoplay: 'no' | 'yes';
   intervalMs: number;
@@ -27,6 +43,19 @@ export interface SliderProps {
   customClass?: string;
   settings?: LayoutSettings;
 }
+
+const VALID_TEXT_POSITIONS: ReadonlySet<string> = new Set([
+  'below',
+  'above',
+  'overlay-top',
+  'overlay-center',
+  'overlay-bottom',
+  'left',
+  'right',
+  'hidden',
+]);
+
+const VALID_TEXT_ALIGNS: ReadonlySet<string> = new Set(['left', 'center', 'right']);
 
 /**
  * Reusable Slider element built on the shared CSS Scroll Snap `CarouselShell`.
@@ -72,6 +101,8 @@ export const Slider: ComponentConfig<SliderProps> = {
         { label: '2', value: 2 },
         { label: '3', value: 3 },
         { label: '4', value: 4 },
+        { label: '5', value: 5 },
+        { label: '6', value: 6 },
       ],
     },
     aspectRatio: {
@@ -83,7 +114,13 @@ export const Slider: ComponentConfig<SliderProps> = {
         { label: '3:2 (Photo)', value: '3 / 2' },
         { label: '1:1 (Square)', value: '1 / 1' },
         { label: '21:9 (Ultrawide)', value: '21 / 9' },
+        { label: 'Auto (image height)', value: 'auto' },
       ],
+    },
+    height: {
+      type: 'text',
+      label: 'Slide height (optional)',
+      placeholder: 'e.g. 80px, 120px, 320px (overrides aspect ratio)',
     },
     objectFit: {
       type: 'radio',
@@ -91,6 +128,34 @@ export const Slider: ComponentConfig<SliderProps> = {
       options: [
         { label: 'Cover', value: 'cover' },
         { label: 'Contain', value: 'contain' },
+      ],
+    },
+    backgroundColor: {
+      type: 'text',
+      label: 'Slide background (optional)',
+      placeholder: 'e.g. transparent or #ffffff',
+    },
+    textPosition: {
+      type: 'select',
+      label: 'Text position',
+      options: [
+        { label: 'Below image', value: 'below' },
+        { label: 'Above image', value: 'above' },
+        { label: 'Overlay — Top', value: 'overlay-top' },
+        { label: 'Overlay — Center', value: 'overlay-center' },
+        { label: 'Overlay — Bottom', value: 'overlay-bottom' },
+        { label: 'Left of image', value: 'left' },
+        { label: 'Right of image', value: 'right' },
+        { label: 'Hidden', value: 'hidden' },
+      ],
+    },
+    textAlign: {
+      type: 'radio',
+      label: 'Text alignment',
+      options: [
+        { label: 'Left', value: 'left' },
+        { label: 'Center', value: 'center' },
+        { label: 'Right', value: 'right' },
       ],
     },
     gap: { type: 'text', label: 'Gap between slides', placeholder: '16px' },
@@ -130,7 +195,11 @@ export const Slider: ComponentConfig<SliderProps> = {
     ],
     slidesPerView: 1,
     aspectRatio: '16 / 9',
+    height: '',
     objectFit: 'cover',
+    backgroundColor: '',
+    textPosition: 'below',
+    textAlign: 'left',
     gap: '16px',
     autoplay: 'no',
     intervalMs: 5000,
@@ -144,7 +213,11 @@ export const Slider: ComponentConfig<SliderProps> = {
     slides = [],
     slidesPerView = 1,
     aspectRatio = '16 / 9',
+    height = '',
     objectFit = 'cover',
+    backgroundColor = '',
+    textPosition = 'below',
+    textAlign = 'left',
     gap = '16px',
     autoplay = 'no',
     intervalMs = 5000,
@@ -154,9 +227,40 @@ export const Slider: ComponentConfig<SliderProps> = {
     settings,
   }) => {
     const { rootId, extraClass, rootStyle } = resolveWidgetRoot(id, settings);
-    const className = ['bs-slider', customClass?.trim(), extraClass].filter(Boolean).join(' ');
+    const trimmedHeight = height?.trim() || '';
+    const trimmedBg = backgroundColor?.trim() || '';
+    const resolvedTextPosition: SliderTextPosition = VALID_TEXT_POSITIONS.has(textPosition)
+      ? (textPosition as SliderTextPosition)
+      : 'below';
+    const resolvedTextAlign: SliderTextAlign = VALID_TEXT_ALIGNS.has(textAlign)
+      ? (textAlign as SliderTextAlign)
+      : 'left';
+    const isOverlay = resolvedTextPosition.startsWith('overlay-');
+    const className = [
+      'bs-slider',
+      `bs-slider--text-${resolvedTextPosition}`,
+      trimmedHeight ? 'bs-slider--fixed-height' : '',
+      customClass?.trim(),
+      extraClass,
+    ]
+      .filter(Boolean)
+      .join(' ');
     const total = slides.length;
-    const spv = Math.max(1, Math.min(4, Number(slidesPerView) || 1));
+    const spv = Math.max(1, Math.min(6, Number(slidesPerView) || 1));
+
+    const sliderStyle: Record<string, string | number | undefined> = {
+      ...(rootStyle as Record<string, string | number | undefined>),
+      '--bs-slider-ratio': aspectRatio || '16 / 9',
+      '--bs-slider-fit': objectFit || 'cover',
+      '--bs-slider-text-align': resolvedTextAlign,
+    };
+    if (trimmedHeight) {
+      sliderStyle['--bs-slider-height'] = trimmedHeight;
+    }
+    if (trimmedBg) {
+      sliderStyle['--bs-slider-bg'] = trimmedBg;
+      sliderStyle['--bs-slider-media-bg'] = trimmedBg;
+    }
 
     return (
       <CarouselShell
@@ -170,18 +274,14 @@ export const Slider: ComponentConfig<SliderProps> = {
         autoplay={autoplay === 'yes'}
         intervalMs={intervalMs || 5000}
         className={className}
-        style={
-          {
-            ...rootStyle,
-            '--bs-slider-ratio': aspectRatio || '16 / 9',
-            '--bs-slider-fit': objectFit || 'cover',
-          } as React.CSSProperties
-        }
+        style={sliderStyle as React.CSSProperties}
       >
         {slides.map((slide, idx) => {
           const safeImg = isSafeMediaUrl(slide.image) ? slide.image.trim() : '';
           const safeLink = slide.link && isSafeLinkUrl(slide.link) ? slide.link.trim() : '';
-          const hasText = Boolean(slide.title?.trim() || slide.caption?.trim());
+          const hasText =
+            resolvedTextPosition !== 'hidden' &&
+            Boolean(slide.title?.trim() || slide.caption?.trim());
 
           const media = safeImg ? (
             <img
@@ -197,17 +297,26 @@ export const Slider: ComponentConfig<SliderProps> = {
             </div>
           );
 
-          const body = (
+          const meta = hasText ? (
+            <figcaption
+              className={
+                isOverlay ? 'bs-slider__meta bs-slider__meta--overlay' : 'bs-slider__meta'
+              }
+            >
+              {slide.title?.trim() && <div className="bs-slider__title">{slide.title}</div>}
+              {slide.caption?.trim() && <p className="bs-slider__caption">{slide.caption}</p>}
+            </figcaption>
+          ) : null;
+
+          const body = isOverlay ? (
+            <div className="bs-slider__media">
+              {media}
+              {meta}
+            </div>
+          ) : (
             <>
-              <div className="bs-slider__media">
-                {media}
-              </div>
-              {hasText && (
-                <figcaption className="bs-slider__meta">
-                  {slide.title?.trim() && <div className="bs-slider__title">{slide.title}</div>}
-                  {slide.caption?.trim() && <p className="bs-slider__caption">{slide.caption}</p>}
-                </figcaption>
-              )}
+              <div className="bs-slider__media">{media}</div>
+              {meta}
             </>
           );
 

@@ -597,8 +597,24 @@
         var currentIndex = 0;
         var autoplayTimer = null;
 
+        function getMaxIndex() {
+          if (typeof track.clientWidth !== 'number' || typeof track.scrollWidth !== 'number') {
+            return Math.max(0, total - 1);
+          }
+          var maxScroll = track.scrollWidth - track.clientWidth;
+          if (maxScroll <= 1) return 0;
+          var trackLeft = track.offsetLeft || 0;
+          for (var s = 0; s < total; s++) {
+            if (slides[s].offsetLeft - trackLeft >= maxScroll - 2) {
+              return s;
+            }
+          }
+          return Math.max(0, total - 1);
+        }
+
         function updateUI(idx) {
           currentIndex = idx;
+          var maxIdx = getMaxIndex();
           for (var d = 0; d < dots.length; d++) {
             var isCurrent = d === idx;
             dots[d].setAttribute('aria-current', isCurrent ? 'true' : 'false');
@@ -606,7 +622,7 @@
           }
           if (!loop && prevBtn && nextBtn) {
             var prevDisabled = idx <= 0;
-            var nextDisabled = idx >= total - 1;
+            var nextDisabled = idx >= maxIdx;
             if (prevDisabled && doc.activeElement === prevBtn) {
               nextBtn.focus();
             } else if (nextDisabled && doc.activeElement === nextBtn) {
@@ -621,11 +637,18 @@
         }
 
         function goTo(idx) {
+          var maxIdx = getMaxIndex();
           var targetIdx = idx;
           if (loop) {
-            targetIdx = ((idx % total) + total) % total;
+            if (maxIdx > 0 && targetIdx > maxIdx) {
+              targetIdx = 0;
+            } else if (maxIdx > 0 && targetIdx < 0) {
+              targetIdx = maxIdx;
+            } else {
+              targetIdx = ((idx % total) + total) % total;
+            }
           } else {
-            targetIdx = Math.max(0, Math.min(total - 1, idx));
+            targetIdx = Math.max(0, Math.min(maxIdx, idx));
           }
           var targetSlide = slides[targetIdx];
           if (targetSlide && typeof track.scrollTo === 'function') {
@@ -656,18 +679,98 @@
           })(j);
         }
 
+        // Sync currentIndex from scrollLeft (handles multi-slide tracks & manual drag/swipe)
+        var scrollRaf = null;
+        if (typeof track.addEventListener === 'function') {
+          track.addEventListener('scroll', function () {
+            if (scrollRaf) return;
+            var compute = function () {
+              scrollRaf = null;
+              var trackLeft = track.offsetLeft || 0;
+              var scrollLeft = track.scrollLeft || 0;
+              var closest = 0;
+              var closestDist = Infinity;
+              for (var s = 0; s < total; s++) {
+                var dist = Math.abs((slides[s].offsetLeft - trackLeft) - scrollLeft);
+                if (dist < closestDist) {
+                  closestDist = dist;
+                  closest = s;
+                }
+              }
+              if (closest !== currentIndex) {
+                updateUI(closest);
+              }
+            };
+            if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+              scrollRaf = window.requestAnimationFrame(compute);
+            } else {
+              compute();
+            }
+          });
+
+          // Mouse drag-to-slide support for desktop users
+          var isDragging = false;
+          var startX = 0;
+          var startScroll = 0;
+          var dragged = false;
+
+          track.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            isDragging = true;
+            dragged = false;
+            startX = e.clientX;
+            startScroll = track.scrollLeft || 0;
+            track.classList.add('is-dragging');
+          });
+          track.addEventListener('pointermove', function (e) {
+            if (!isDragging) return;
+            var dx = e.clientX - startX;
+            if (Math.abs(dx) > 4) dragged = true;
+            track.scrollLeft = startScroll - dx;
+          });
+          var endDrag = function () {
+            if (!isDragging) return;
+            isDragging = false;
+            track.classList.remove('is-dragging');
+          };
+          track.addEventListener('pointerup', endDrag);
+          track.addEventListener('pointerleave', endDrag);
+          track.addEventListener('pointercancel', endDrag);
+          track.addEventListener('click', function (e) {
+            if (dragged) {
+              e.preventDefault();
+              dragged = false;
+            }
+          }, true);
+
+          // Keyboard arrow navigation when track is focused
+          track.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              goTo(currentIndex + 1);
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              goTo(currentIndex - 1);
+            }
+          });
+        }
+
         if (typeof IntersectionObserver === 'function') {
           var observer = new IntersectionObserver(
             function (entries) {
+              var bestIdx = -1;
               for (var e = 0; e < entries.length; e++) {
                 if (entries[e].isIntersecting && entries[e].intersectionRatio >= 0.6) {
                   for (var s = 0; s < slides.length; s++) {
-                    if (slides[s] === entries[e].target) {
-                      updateUI(s);
+                    if (slides[s] === entries[e].target && (bestIdx === -1 || s < bestIdx)) {
+                      bestIdx = s;
                       break;
                     }
                   }
                 }
+              }
+              if (bestIdx >= 0 && bestIdx !== currentIndex) {
+                updateUI(bestIdx);
               }
             },
             { root: track, threshold: 0.6 }
