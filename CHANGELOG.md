@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] — 2026-12-31
+
+### Fixed
+- **Slider Logo Carousel Scaling & Alignment:** Set default Slider height to `120px` with `auto` aspect ratio, `slidesPerView: 5`, `contain` fit, transparent background, and hidden text by default. Switched `.bs-slider__img` to `width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain;` so logos never upscale beyond their natural dimensions, centered slides horizontally and vertically, preserved explicit `cover` mode via `.bs-slider--fit-cover`, and added responsive slide-per-view clamps on tablet (`<= 1024px`: max 3) and mobile (`<= 640px`: max 2) with full PHP `PuckRenderer` parity.
+- **Security:** Upgraded `ws` from `8.23.1` to `8.23.4` in `package-lock.json` to resolve high-severity DoS advisories.
+
 ## [1.10.0] — 2026-12-30
 
 ### Added
