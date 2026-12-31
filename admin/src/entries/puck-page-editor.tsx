@@ -31,12 +31,26 @@ export interface PuckPageEditorProps {
   viewport?: 'desktop' | 'tablet' | 'mobile';
   /** Called when an inspector breakpoint pill changes the active viewport. */
   onViewportChange?: (viewport: 'desktop' | 'tablet' | 'mobile') => void;
+  /** Optional editor-only canvas width in pixels (null = full workspace width). */
+  canvasWidth?: number | null;
+  /** Current entry ID (used by Copy Section modal to exclude current page). */
+  currentEntryId?: string;
 }
 
-export function PuckPageEditor({ value, onChange, disabled = false, header, height, viewport, onViewportChange }: PuckPageEditorProps) {
+export function PuckPageEditor({ value, onChange, disabled = false, header, height, viewport, onViewportChange, canvasWidth, currentEntryId }: PuckPageEditorProps) {
   return (
     <Suspense fallback={<PuckEditorSkeleton />}>
-      <PuckPageEditorImpl value={value} onChange={onChange} disabled={disabled} header={header} height={height} viewport={viewport} onViewportChange={onViewportChange} />
+      <PuckPageEditorImpl
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        header={header}
+        height={height}
+        viewport={viewport}
+        onViewportChange={onViewportChange}
+        canvasWidth={canvasWidth}
+        currentEntryId={currentEntryId}
+      />
     </Suspense>
   );
 }

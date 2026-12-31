@@ -157,7 +157,6 @@ export const Tabs: ComponentConfig<TabsProps> = {
       label: 'Default active tab (0-based index)',
       min: 0,
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
   },
   defaultProps: {
     items: [

@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
-import { FieldLabel, Puck, Render } from '@puckeditor/core';
+import { ActionBar, FieldLabel, Puck, Render, usePuck } from '@puckeditor/core';
 import type { Config, Field, SelectField } from '@puckeditor/core';
 import {
   BrxSelect,
   MediaPickerProvider,
+  ThemePaletteProvider,
+  buildThemePalette,
+  cloneSectionSubtree,
   createPuckConfig,
   extractPageTheme,
   generateResponsiveCss,
+  insertSectionAfterInPuckData,
   ResponsiveBreakpointProvider,
   sanitizePuckData,
 } from '@bs/page-builder';
@@ -18,13 +22,19 @@ import '@bs/page-builder/styles.css';
 import '@puckeditor/core/no-external.css';
 import './puck-theme.css';
 import { Button } from '@bs/ui';
-import { ImagePlus } from 'lucide-react';
+import { CopyPlus, ImagePlus, Upload } from 'lucide-react';
 import { MediaPickerModal, type MediaItem } from '../media/media-picker-modal';
 import { contactFormField } from './contact-form-field';
+import { CopySectionModal } from './copy-section-modal';
 import { PuckQuickAdd, describePuckAction, usePuckAnnouncer } from './puck-a11y';
 import { SITE_SCOPE_CLASS, useSiteCanvasStyles } from './site-canvas-styles';
 import { themePlugin } from './puck-theme-plugin';
 import { headerFooterPlugin } from './puck-header-footer-plugin';
+
+const SIDEBAR_LEFT_MIN = 240;
+const SIDEBAR_LEFT_MAX = 420;
+const SIDEBAR_RIGHT_MIN = 300;
+const SIDEBAR_RIGHT_MAX = 520;
 
 interface PublicSitePreview {
   site_name: string;
@@ -33,6 +43,8 @@ interface PublicSitePreview {
     logo_url?: string;
     logo_dark_url?: string;
     logo_alt?: string;
+    site_width?: string;
+    [key: string]: unknown;
   } | null;
   navigation: Array<{ label: string; url: string }>;
   menus?: {
@@ -64,8 +76,14 @@ function SiteCanvasChrome({
       ];
   const footerLinks = (site.menus?.footer && site.menus.footer.length > 0 ? site.menus.footer : navItems).slice(0, 6);
 
+  const scopeStyle = (
+    site.branding?.site_width && typeof site.branding.site_width === 'string'
+      ? { ['--site-width' as string]: site.branding.site_width }
+      : undefined
+  ) as React.CSSProperties | undefined;
+
   return (
-    <div className={SITE_SCOPE_CLASS}>
+    <div className={SITE_SCOPE_CLASS} style={scopeStyle}>
       {strip.enabled && strip.text ? (
         <div className="bs-header-strip" role="region" aria-label="Announcement">
           <div className="bs-header-strip__inner">
@@ -195,6 +213,12 @@ interface MediaImageFieldProps {
  */
 export function MediaImageField({ value, onChange, readOnly }: MediaImageFieldProps) {
   const [open, setOpen] = useState(false);
+  const [initialTab, setInitialTab] = useState<'library' | 'upload'>('library');
+
+  const openModal = (tab: 'library' | 'upload') => {
+    setInitialTab(tab);
+    setOpen(true);
+  };
 
   return (
     <div className="space-y-2">
@@ -203,20 +227,31 @@ export function MediaImageField({ value, onChange, readOnly }: MediaImageFieldPr
           <img
             src={value}
             alt=""
-            className="h-16 w-16 shrink-0 rounded-md border border-border bg-surface-100 object-cover"
+            className="h-16 w-16 shrink-0 rounded-md border border-border bg-surface-100 object-contain"
           />
           <div className="flex min-w-0 flex-col gap-1.5">
             <span className="max-w-[220px] truncate text-[11px] text-muted-foreground">
               {value}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-1.5">
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 className="h-7 text-xs"
                 disabled={readOnly}
-                onClick={() => setOpen(true)}
+                onClick={() => openModal('upload')}
+              >
+                <Upload className="mr-1 h-3 w-3" />
+                Upload
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                disabled={readOnly}
+                onClick={() => openModal('library')}
               >
                 Replace
               </Button>
@@ -234,23 +269,37 @@ export function MediaImageField({ value, onChange, readOnly }: MediaImageFieldPr
           </div>
         </div>
       ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-7 text-xs"
-          disabled={readOnly}
-          onClick={() => setOpen(true)}
-        >
-          <ImagePlus className="mr-1 h-3.5 w-3.5" />
-          Choose from media library
-        </Button>
+        <div className="flex flex-wrap gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            disabled={readOnly}
+            onClick={() => openModal('upload')}
+          >
+            <Upload className="mr-1 h-3.5 w-3.5" />
+            Upload
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            disabled={readOnly}
+            onClick={() => openModal('library')}
+          >
+            <ImagePlus className="mr-1 h-3.5 w-3.5" />
+            Media library
+          </Button>
+        </div>
       )}
 
       <MediaPickerModal
         open={open}
+        initialTab={initialTab}
         onClose={() => setOpen(false)}
-        title="Select Image"
+        title={initialTab === 'upload' ? 'Upload Image' : 'Select Image'}
         onSelect={(item) => onChange(resolveMediaUrl(item))}
       />
     </div>
@@ -326,6 +375,71 @@ export interface PuckPageEditorImplProps {
   viewport?: Breakpoint;
   /** Called when an inspector breakpoint pill changes the active viewport. */
   onViewportChange?: (viewport: Breakpoint) => void;
+  /** Optional editor-only canvas width in pixels (null = fill workspace). */
+  canvasWidth?: number | null;
+  /** Current page entry ID (excluded from Copy Section target picker). */
+  currentEntryId?: string;
+}
+
+/**
+ * Reliable "Copy Section" action inside Puck's floating ActionBar: reads the
+ * exact selected Section ID directly from Puck's state (no DOM guessing).
+ */
+function SectionCopyActionBarButton({
+  onOpenCopy,
+}: {
+  onOpenCopy: (sectionId: string) => void;
+}) {
+  const { selectedItem } = usePuck();
+  if (!selectedItem || selectedItem.type !== 'Section') return null;
+  const id = (selectedItem.props as { id?: unknown } | undefined)?.id;
+  if (typeof id !== 'string' || !id) return null;
+  return (
+    <ActionBar.Action
+      label="Copy Section (duplicate or copy to another page)"
+      onClick={() => onOpenCopy(id)}
+    >
+      <CopyPlus size={14} />
+    </ActionBar.Action>
+  );
+}
+
+/**
+ * Helper mounted inside `<Puck>` (via a lightweight bridge) so our Copy Section
+ * modal can dispatch deep-cloned sections directly into Puck's live app state.
+ */
+function PuckCopySectionBridge({
+  sectionId,
+  open,
+  onClose,
+  currentEntryId,
+}: {
+  sectionId: string | null;
+  open: boolean;
+  onClose: () => void;
+  currentEntryId?: string;
+}) {
+  const { appState, dispatch } = usePuck();
+  const handleDuplicateHere = useCallback(
+    (id: string) => {
+      const cloned = cloneSectionSubtree(appState.data, id);
+      if (!cloned) return;
+      const next = insertSectionAfterInPuckData(appState.data, id, cloned);
+      dispatch({ type: 'setData', data: next });
+    },
+    [appState.data, dispatch],
+  );
+
+  return (
+    <CopySectionModal
+      open={open}
+      onClose={onClose}
+      sectionId={sectionId}
+      sourceData={appState.data}
+      currentEntryId={currentEntryId}
+      onDuplicateHere={handleDuplicateHere}
+    />
+  );
 }
 
 /**
@@ -341,19 +455,57 @@ export function PuckPageEditorImpl({
   height = 'max(72vh, 540px)',
   viewport: controlledViewport,
   onViewportChange,
+  canvasWidth = null,
+  currentEntryId,
 }: PuckPageEditorImplProps) {
   const [uncontrolledViewport, setUncontrolledViewport] = useState<Breakpoint>('desktop');
   const viewport = controlledViewport ?? uncontrolledViewport;
   const editorRootRef = useRef<HTMLDivElement>(null);
 
+  // Copy Section modal state
+  const [copySectionId, setCopySectionId] = useState<string | null>(null);
+  const [copyModalOpen, setCopyModalOpen] = useState(false);
+
+  // Clamp saved Puck sidebar widths to sensible min/max bounds on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('puck-sidebar-widths');
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { left?: number; right?: number };
+      const next = { ...parsed };
+      let changed = false;
+      if (typeof parsed.left === 'number') {
+        const clamped = Math.min(SIDEBAR_LEFT_MAX, Math.max(SIDEBAR_LEFT_MIN, parsed.left));
+        if (clamped !== parsed.left) {
+          next.left = clamped;
+          changed = true;
+        }
+      }
+      if (typeof parsed.right === 'number') {
+        const clamped = Math.min(SIDEBAR_RIGHT_MAX, Math.max(SIDEBAR_RIGHT_MIN, parsed.right));
+        if (clamped !== parsed.right) {
+          next.right = clamped;
+          changed = true;
+        }
+      }
+      if (changed) {
+        localStorage.setItem('puck-sidebar-widths', JSON.stringify(next));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   // Shared media picker modal for inspector controls (e.g. background image upload/selection)
   const [mediaModalOpen, setMediaModalOpen] = useState(false);
   const [mediaModalTitle, setMediaModalTitle] = useState('Select Media Asset');
+  const [mediaModalInitialTab, setMediaModalInitialTab] = useState<'library' | 'upload'>('library');
   const mediaCallbackRef = useRef<((url: string) => void) | null>(null);
   const openMediaPicker = useCallback(
-    (onSelect: (url: string) => void, options?: { title?: string }) => {
+    (onSelect: (url: string) => void, options?: { title?: string; initialTab?: 'library' | 'upload' }) => {
       mediaCallbackRef.current = onSelect;
       setMediaModalTitle(options?.title || 'Select Media Asset');
+      setMediaModalInitialTab(options?.initialTab || 'library');
       setMediaModalOpen(true);
     },
     [],
@@ -496,6 +648,19 @@ export function PuckPageEditorImpl({
 
   const plugins = useMemo(() => [themePlugin, headerFooterPlugin], []);
 
+  const themePalette = useMemo(
+    () => buildThemePalette(extractPageTheme(liveData), sitePreview.branding ?? null),
+    [liveData, sitePreview.branding],
+  );
+
+  const editorStyle = useMemo(() => {
+    const s: Record<string, string> = {};
+    if (canvasWidth && Number.isFinite(canvasWidth) && canvasWidth > 0) {
+      s['--bs-canvas-width'] = `${Math.round(canvasWidth)}px`;
+    }
+    return Object.keys(s).length > 0 ? (s as React.CSSProperties) : undefined;
+  }, [canvasWidth]);
+
   if (disabled) {
     return (
       <div
@@ -514,39 +679,74 @@ export function PuckPageEditorImpl({
       className="bs-puck-editor rounded-md border border-[#252e40]"
       data-testid="puck-page-editor"
       data-viewport={viewport}
+      data-custom-canvas={canvasWidth ? 'true' : undefined}
+      style={editorStyle}
     >
-      <MediaPickerProvider openMediaPicker={openMediaPicker}>
-        <ResponsiveBreakpointProvider breakpoint={viewport} onBreakpointChange={handleViewportChange}>
-          <Puck
-            config={config}
-            data={data}
-            onChange={handleChange}
-            plugins={plugins}
-            // Plain-language screen-reader announcements for editor actions (review P3-2).
-            onAction={(action, appState, prevAppState) => {
-              const message = describePuckAction(action, appState.data, prevAppState.data, config);
-              if (message) announce(message);
-            }}
-            // Inline canvas: components render in the host document so the
-            // admin theme, page-builder styles and axe scans see the real DOM.
-            iframe={{ enabled: false }}
-            // Responsive workable height (mobile floor), Puck owns its layout.
-            height={height}
-            // Embedded mode hides Puck's header (the CMS chrome owns saving);
-            // the full-screen designer passes its own toolbar.
-            overrides={{
-              header: header ?? (() => <></>),
-              fieldTypes: {
-                select: PuckModernSelectField,
-              },
-              // Click/keyboard insertion alongside drag-and-drop (review P3-1).
-              drawer: PuckQuickAdd,
-            }}
-          />
-        </ResponsiveBreakpointProvider>
-      </MediaPickerProvider>
+      <ThemePaletteProvider palette={themePalette}>
+        <MediaPickerProvider openMediaPicker={openMediaPicker}>
+          <ResponsiveBreakpointProvider breakpoint={viewport} onBreakpointChange={handleViewportChange}>
+            <Puck
+              config={config}
+              data={data}
+              onChange={handleChange}
+              plugins={plugins}
+              // Plain-language screen-reader announcements for editor actions (review P3-2).
+              onAction={(action, appState, prevAppState) => {
+                const message = describePuckAction(action, appState.data, prevAppState.data, config);
+                if (message) announce(message);
+              }}
+              // Inline canvas: components render in the host document so the
+              // admin theme, page-builder styles and axe scans see the real DOM.
+              iframe={{ enabled: false }}
+              // Responsive workable height (mobile floor), Puck owns its layout.
+              height={height}
+              // Embedded mode hides Puck's header (the CMS chrome owns saving);
+              // the full-screen designer passes its own toolbar.
+              overrides={{
+                header: header ?? (() => <></>),
+                fieldTypes: {
+                  select: PuckModernSelectField,
+                },
+                // Add "Copy Section" action to Section action bars
+                actionBar: ({ children, label, parentAction }) => (
+                  <ActionBar label={label}>
+                    <ActionBar.Group>
+                      {parentAction}
+                      {label ? <ActionBar.Label label={label} /> : null}
+                    </ActionBar.Group>
+                    <ActionBar.Group>
+                      {children}
+                      {label === 'Section' ? (
+                        <SectionCopyActionBarButton
+                          onOpenCopy={(sectionId) => {
+                            setCopySectionId(sectionId);
+                            setCopyModalOpen(true);
+                          }}
+                        />
+                      ) : null}
+                    </ActionBar.Group>
+                  </ActionBar>
+                ),
+                // Click/keyboard insertion alongside drag-and-drop (review P3-1).
+                drawer: (drawerProps) => (
+                  <>
+                    <PuckQuickAdd {...drawerProps} />
+                    <PuckCopySectionBridge
+                      sectionId={copySectionId}
+                      open={copyModalOpen}
+                      onClose={() => setCopyModalOpen(false)}
+                      currentEntryId={currentEntryId}
+                    />
+                  </>
+                ),
+              }}
+            />
+          </ResponsiveBreakpointProvider>
+        </MediaPickerProvider>
+      </ThemePaletteProvider>
       <MediaPickerModal
         open={mediaModalOpen}
+        initialTab={mediaModalInitialTab}
         onClose={() => setMediaModalOpen(false)}
         title={mediaModalTitle}
         onSelect={(item) => {

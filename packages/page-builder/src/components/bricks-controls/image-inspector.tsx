@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { SpacingValue } from '../text.js';
 import { BrxSelect } from './brx-select.js';
+import { BrxColorPicker } from './brx-color-picker.js';
 import {
   applyResponsivePatch,
   clearResponsiveKeys,
@@ -67,12 +68,12 @@ export const defaultImageSettings: ImageSettings = {
   linkUrl: '',
   linkTarget: '_self',
   aspectRatio: '',
-  objectFit: 'cover',
+  objectFit: 'contain',
   objectPosition: 'center center',
   width: '',
   maxWidth: '100%',
   height: '',
-  margin: { top: '0', right: '0', bottom: '16', left: '0', unit: 'px' },
+  margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   borderStyle: 'none',
   borderRadius: '',
@@ -362,7 +363,7 @@ export function BricksImageInspector({
                   <div className="brx-field">
                     <label className="brx-label">Object Fit</label>
                     <BrxSelect
-                      value={eff.objectFit ?? 'cover'}
+                      value={eff.objectFit ?? 'contain'}
                       onChange={(v) => update({ objectFit: v as ImageSettings['objectFit'] })}
                       options={[
                         { label: 'Default', value: '' },
@@ -500,22 +501,13 @@ export function BricksImageInspector({
                 </div>
                 <div className="brx-field">
                   <label className="brx-label">Image Overlay Color</label>
-                  <input
-                    type="text"
-                    className="brx-input"
+                  <BrxColorPicker
                     value={eff.popupOverlay ?? ''}
-                    onChange={(e) => update({ popupOverlay: e.target.value })}
+                    onChange={(popupOverlay) => update({ popupOverlay })}
                     placeholder="rgba(0,0,0,0.25)"
-                  />
-                </div>
-                <div className="brx-field">
-                  <label className="brx-label">CSS Classes</label>
-                  <input
-                    type="text"
-                    className="brx-input"
-                    value={eff.customClass ?? ''}
-                    onChange={(e) => update({ customClass: e.target.value })}
-                    placeholder="custom-image-class"
+                    ariaLabel="Image overlay color"
+                    disabled={readOnly}
+                    defaultSwatchHex="#000000"
                   />
                 </div>
               </div>

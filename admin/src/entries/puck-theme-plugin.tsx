@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { usePuck, type Plugin } from '@puckeditor/core';
 import {
+  BrxColorPicker,
   BrxSelect,
   THEME_FONT_STACKS,
   THEME_PRESETS,
@@ -71,27 +72,16 @@ interface ColorFieldRowProps {
 }
 
 function ColorFieldRow({ label, value, placeholder = 'auto', onChange }: ColorFieldRowProps) {
-  const swatchHex = /^#[0-9a-fA-F]{6}$/.test(value ?? '') ? (value as string) : '#1e3d2b';
   return (
-    <div className="bs-theme-field">
+    <div className="bs-theme-field bs-theme-field--stacked">
       <span className="bs-theme-field__label">{label}</span>
-      <div className="bs-theme-color-input">
-        <input
-          type="color"
-          aria-label={`${label} color picker`}
-          value={swatchHex}
-          onChange={(e) => onChange(e.target.value)}
-          className="bs-theme-swatch"
-        />
-        <input
-          type="text"
-          aria-label={`${label} hex value`}
-          value={value ?? ''}
-          placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
-          className="bs-theme-input bs-theme-input--mono"
-        />
-      </div>
+      <BrxColorPicker
+        compact
+        value={value ?? ''}
+        placeholder={placeholder}
+        ariaLabel={label}
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -240,7 +230,7 @@ export function ThemePluginPanel() {
   );
 
   const updateHeading = useCallback(
-    (lvl: HeadingLevel, field: 'fontSize' | 'lineHeight' | 'fontWeight', value: string) => {
+    (lvl: HeadingLevel, field: 'fontSize' | 'lineHeight' | 'letterSpacing' | 'fontWeight', value: string) => {
       const prevBps = theme.breakpoints ?? {};
       const prevBp = prevBps[breakpoint] ?? {};
       const prevHeadings = prevBp.headings ?? {};
@@ -523,6 +513,18 @@ export function ThemePluginPanel() {
             />
           </label>
         </div>
+        <div className="bs-theme-grid-2" style={{ marginTop: 6 }}>
+          <label className="bs-theme-mini-field">
+            <span>Letter Spacing</span>
+            <input
+              type="text"
+              className="bs-theme-input"
+              placeholder="0px"
+              value={resolveBpValue(theme.breakpoints, breakpoint, 'letterSpacing') ?? ''}
+              onChange={(e) => updateBreakpoint({ letterSpacing: e.target.value })}
+            />
+          </label>
+        </div>
 
         <div className="bs-theme-group-label">Heading Elements ({breakpoint})</div>
         <div className="bs-theme-heading-tabs" role="tablist" aria-label="Heading level">
@@ -561,14 +563,26 @@ export function ThemePluginPanel() {
             />
           </label>
         </div>
-        <div className="bs-theme-field" style={{ marginTop: 6 }}>
-          <span className="bs-theme-field__label">Weight</span>
-          <BrxSelect
-            value={resolvedHeading.fontWeight ?? ''}
-            options={WEIGHT_OPTIONS}
-            ariaLabel={`${activeHeading.toUpperCase()} font weight`}
-            onChange={(v) => updateHeading(activeHeading, 'fontWeight', v)}
-          />
+        <div className="bs-theme-grid-2" style={{ marginTop: 6 }}>
+          <label className="bs-theme-mini-field">
+            <span>Letter Spacing</span>
+            <input
+              type="text"
+              className="bs-theme-input"
+              placeholder="0px"
+              value={resolvedHeading.letterSpacing ?? ''}
+              onChange={(e) => updateHeading(activeHeading, 'letterSpacing', e.target.value)}
+            />
+          </label>
+          <div className="bs-theme-mini-field">
+            <span>Weight</span>
+            <BrxSelect
+              value={resolvedHeading.fontWeight ?? ''}
+              options={WEIGHT_OPTIONS}
+              ariaLabel={`${activeHeading.toUpperCase()} font weight`}
+              onChange={(v) => updateHeading(activeHeading, 'fontWeight', v)}
+            />
+          </div>
         </div>
       </ThemeSection>
 
@@ -580,7 +594,7 @@ export function ThemePluginPanel() {
             <input
               type="text"
               className="bs-theme-input"
-              placeholder="1380px"
+              placeholder="1200px"
               value={resolveBpValue(theme.breakpoints, breakpoint, 'siteWidth') ?? ''}
               onChange={(e) => updateBreakpoint({ siteWidth: e.target.value })}
             />

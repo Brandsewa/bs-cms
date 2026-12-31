@@ -10,10 +10,11 @@ export interface RichTextProps {
 export const defaultRichTextSettings: TextSettings = {
   text: '<p>Here goes your rich text. Use paragraphs, lists, bold, and links.</p>',
   tag: 'div',
-  margin: { top: '0', right: '0', bottom: '16', left: '0', unit: 'px' },
+  margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   fontWeight: '400',
-  lineHeight: '1.65',
+  lineHeight: '',
+  letterSpacing: '',
   textAlign: 'left',
 };
 

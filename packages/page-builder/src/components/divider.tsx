@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
+import { BrxColorPicker } from './bricks-controls/brx-color-picker.js';
 
 export interface DividerProps {
   style: 'solid' | 'dashed' | 'dotted' | 'double';
@@ -28,7 +29,19 @@ export const Divider: ComponentConfig<DividerProps> = {
         { label: 'Double', value: 'double' },
       ],
     },
-    color: { type: 'text', label: 'Color', placeholder: '#e2e8f0' },
+    color: {
+      type: 'custom',
+      label: 'Color',
+      render: ({ value, onChange, readOnly }) => (
+        <BrxColorPicker
+          value={typeof value === 'string' ? value : ''}
+          onChange={onChange}
+          placeholder="#e2e8f0"
+          ariaLabel="Divider color"
+          disabled={readOnly}
+        />
+      ),
+    },
     thickness: { type: 'text', label: 'Thickness', placeholder: '1px' },
     width: { type: 'text', label: 'Width', placeholder: '100% or 120px' },
     align: {
@@ -40,8 +53,7 @@ export const Divider: ComponentConfig<DividerProps> = {
         { label: 'Right', value: 'right' },
       ],
     },
-    spacing: { type: 'text', label: 'Vertical spacing', placeholder: '24px' },
-    customClass: { type: 'text', label: 'Custom CSS class' },
+    spacing: { type: 'text', label: 'Vertical spacing', placeholder: '0' },
   },
   defaultProps: {
     style: 'solid',
@@ -49,7 +61,7 @@ export const Divider: ComponentConfig<DividerProps> = {
     thickness: '1px',
     width: '100%',
     align: 'center',
-    spacing: '24px',
+    spacing: '0',
     customClass: '',
   },
   render: ({

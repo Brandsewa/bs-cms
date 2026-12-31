@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { usePuck, type Plugin } from '@puckeditor/core';
 import {
+  BrxColorPicker,
   BrxSelect,
   extractPageTheme,
   type FooterSettings,
@@ -50,27 +51,16 @@ function ColorRow({
   placeholder?: string;
   onChange: (val: string) => void;
 }) {
-  const swatchHex = /^#[0-9a-fA-F]{6}$/.test(value ?? '') ? (value as string) : '#1e3d2b';
   return (
-    <div className="bs-theme-field">
+    <div className="bs-theme-field bs-theme-field--stacked">
       <span className="bs-theme-field__label">{label}</span>
-      <div className="bs-theme-color-input">
-        <input
-          type="color"
-          aria-label={`${label} color picker`}
-          value={swatchHex}
-          onChange={(e) => onChange(e.target.value)}
-          className="bs-theme-swatch"
-        />
-        <input
-          type="text"
-          aria-label={`${label} value`}
-          value={value ?? ''}
-          placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
-          className="bs-theme-input bs-theme-input--mono"
-        />
-      </div>
+      <BrxColorPicker
+        compact
+        value={value ?? ''}
+        placeholder={placeholder}
+        ariaLabel={label}
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -264,7 +254,7 @@ export function HeaderFooterPluginPanel() {
             type="text"
             className="bs-theme-input"
             value={header.maxWidth ?? ''}
-            placeholder="1380px"
+            placeholder="1200px"
             onChange={(e) => updateHeader({ maxWidth: e.target.value })}
           />
         </div>
@@ -365,7 +355,7 @@ export function HeaderFooterPluginPanel() {
             type="text"
             className="bs-theme-input"
             value={footer.maxWidth ?? ''}
-            placeholder="1380px"
+            placeholder="1200px"
             onChange={(e) => updateFooter({ maxWidth: e.target.value })}
           />
         </div>

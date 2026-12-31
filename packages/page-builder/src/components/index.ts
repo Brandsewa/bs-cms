@@ -82,6 +82,20 @@ export {
   type MediaPickerContextValue,
 } from './bricks-controls/media-context.js';
 export {
+  ThemePaletteProvider,
+  useThemePalette,
+  buildThemePalette,
+  type ThemePaletteSwatch,
+} from './bricks-controls/theme-palette-context.js';
+export {
+  BrxColorPicker,
+  type BrxColorPickerProps,
+} from './bricks-controls/brx-color-picker.js';
+export {
+  RichTextEditor,
+  type RichTextEditorProps,
+} from './bricks-controls/rich-text-editor.js';
+export {
   type LayoutSettings,
   type LayoutHtmlTag,
   type SpacingValue,

@@ -168,7 +168,9 @@ export function settingsToCssDeclarations(s: Record<string, unknown>): string[] 
   }
   if (typeof s.fontWeight === 'string' && s.fontWeight) push('font-weight', s.fontWeight);
   if (typeof s.lineHeight === 'string' && s.lineHeight) push('line-height', s.lineHeight);
-  if (typeof s.letterSpacing === 'string' && s.letterSpacing) push('letter-spacing', s.letterSpacing);
+  if (typeof s.letterSpacing === 'string' && s.letterSpacing) {
+    push('letter-spacing', formatSide(s.letterSpacing, 'px'));
+  }
   if (typeof s.textAlign === 'string' && s.textAlign) push('text-align', s.textAlign);
   if (typeof s.align === 'string' && s.align) push('text-align', s.align);
   if (typeof s.textTransform === 'string' && s.textTransform) push('text-transform', s.textTransform);

@@ -79,6 +79,7 @@ export interface MediaPickerModalProps {
   onSelect: (item: MediaItem) => void;
   allowedMimeTypes?: string[];
   title?: string;
+  initialTab?: 'library' | 'upload';
 }
 
 const DEFAULT_ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
@@ -89,8 +90,9 @@ export function MediaPickerModal({
   onSelect,
   allowedMimeTypes = DEFAULT_ALLOWED_MIME_TYPES,
   title = 'Select Media Asset',
+  initialTab = 'library',
 }: MediaPickerModalProps) {
-  const [activeTab, setActiveTab] = useState<'library' | 'upload'>('library');
+  const [activeTab, setActiveTab] = useState<'library' | 'upload'>(initialTab);
   const [items, setItems] = useState<MediaItem[]>([]);
   const [folders, setFolders] = useState<MediaFolder[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
@@ -156,9 +158,9 @@ export function MediaPickerModal({
       setSelectedItem(null);
       setUploadProgress(null);
       setUploadError(null);
-      setActiveTab('library');
+      setActiveTab(initialTab);
     }
-  }, [open, loadFolders]);
+  }, [open, loadFolders, initialTab]);
 
   useEffect(() => {
     if (open) {

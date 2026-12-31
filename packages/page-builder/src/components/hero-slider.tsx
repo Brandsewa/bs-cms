@@ -92,7 +92,6 @@ export const HeroSlider: ComponentConfig<HeroSliderProps> = {
         { label: 'No', value: 'no' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
     settings: widgetStyleField,
   },
   defaultProps: {

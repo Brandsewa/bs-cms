@@ -95,6 +95,8 @@ export interface LayoutSettings {
   // Style Tab - Typography (Inherited)
   color?: string;
   textAlign?: 'left' | 'center' | 'right' | 'justify';
+  lineHeight?: string;
+  letterSpacing?: string;
 
   // Style Tab - Custom CSS & Classes
   customClass?: string;
@@ -111,10 +113,10 @@ export const defaultSectionSettings: LayoutSettings = {
   justifyContent: 'flex-start',
   flexWrap: 'nowrap',
   width: '100%',
-  padding: { top: '60', right: '20', bottom: '60', left: '20', unit: 'px' },
+  padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
-  rowGap: '30',
-  columnGap: '30',
+  rowGap: '0',
+  columnGap: '0',
   gapUnit: 'px',
   backgroundColor: '',
 };
@@ -127,11 +129,11 @@ export const defaultContainerSettings: LayoutSettings = {
   justifyContent: 'flex-start',
   flexWrap: 'nowrap',
   width: '100%',
-  maxWidth: '1280px',
+  maxWidth: '',
   margin: { top: '0', right: 'auto', bottom: '0', left: 'auto', unit: 'px' },
-  padding: { top: '0', right: '20', bottom: '0', left: '20', unit: 'px' },
-  rowGap: '24',
-  columnGap: '24',
+  padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
+  rowGap: '0',
+  columnGap: '0',
   gapUnit: 'px',
 };
 
@@ -142,11 +144,11 @@ export const defaultBlockSettings: LayoutSettings = {
   alignItems: 'stretch',
   justifyContent: 'flex-start',
   flexWrap: 'nowrap',
-  width: '100%',
+  width: '',
   margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
-  rowGap: '16',
-  columnGap: '16',
+  rowGap: '0',
+  columnGap: '0',
   gapUnit: 'px',
 };
 
@@ -173,11 +175,13 @@ export function isRowLayout(s: LayoutSettings = {}): boolean {
  * keep the two in sync (tested on both sides).
  */
 export function layoutClassNames(s: LayoutSettings = {}, kind: 'section' | 'container' | 'block'): string {
+  const row = isRowLayout(s);
   return [
     `bs-${kind}`,
+    row && s.flexWrap !== 'wrap' && s.flexWrap !== 'wrap-reverse' ? 'bs-layout--row' : '',
     kind === 'section' && s.deferRendering ? 'bs-section--deferred' : '',
     s.revealAnimation === 'fade-up' ? 'bs-reveal-fade-up' : '',
-    isRowLayout(s) && s.stackOnMobile !== false ? 'bs-layout--stack-mobile' : '',
+    row && s.stackOnMobile !== false ? 'bs-layout--stack-mobile' : '',
     s.customClass,
   ]
     .filter(Boolean)
@@ -204,11 +208,14 @@ export function computeLayoutStyles(
     const gUnit = s.gapUnit || 'px';
     const hasRowGap = s.rowGap !== undefined && s.rowGap !== '';
     const hasColGap = s.columnGap !== undefined && s.columnGap !== '';
-    if (hasRowGap || hasColGap) {
+    const hasGap = s.gap !== undefined && s.gap !== '';
+    const hasNonZeroRow = hasRowGap && String(s.rowGap).trim() !== '0';
+    const hasNonZeroCol = hasColGap && String(s.columnGap).trim() !== '0';
+    if (hasGap && !hasNonZeroRow && !hasNonZeroCol) {
+      styles.gap = formatSideValue(s.gap, gUnit);
+    } else if (hasRowGap || hasColGap) {
       if (hasRowGap) styles.rowGap = formatSideValue(s.rowGap, gUnit);
       if (hasColGap) styles.columnGap = formatSideValue(s.columnGap, gUnit);
-    } else if (s.gap !== undefined && s.gap !== '') {
-      styles.gap = formatSideValue(s.gap, gUnit);
     }
   }
 
@@ -290,25 +297,34 @@ export function computeLayoutStyles(
   if (kind === 'section' && !styles.width) {
     styles.width = '100%';
   }
-  // Container default max-width is 1200px
+  // Container inherits Site Max Width from Theme Settings (default 1200px)
   if (kind === 'container') {
     if (!styles.width) styles.width = '100%';
-    if (!styles.maxWidth) styles.maxWidth = '1200px';
+    if (!styles.maxWidth) styles.maxWidth = 'var(--site-width, 1200px)';
   }
 
   // Background
   if (s.backgroundColor) styles.backgroundColor = s.backgroundColor;
   if (s.backgroundImage) {
     const bg = s.backgroundImage.trim();
-    if (bg.startsWith('http') || bg.startsWith('/') || bg.startsWith('./')) {
+    const isBgUrl = bg.startsWith('http') || bg.startsWith('/') || bg.startsWith('./') || bg.startsWith('data:');
+    if (isBgUrl) {
       styles.backgroundImage = `url("${bg}")`;
+      // Preserve natural dimensions & aspect ratio without unwanted stretching or tiling
+      styles.backgroundSize = s.backgroundSize || 'contain';
+      styles.backgroundPosition = s.backgroundPosition || 'center center';
+      styles.backgroundRepeat = s.backgroundRepeat || 'no-repeat';
     } else {
       styles.backgroundImage = bg;
+      if (s.backgroundSize) styles.backgroundSize = s.backgroundSize;
+      if (s.backgroundPosition) styles.backgroundPosition = s.backgroundPosition;
+      if (s.backgroundRepeat) styles.backgroundRepeat = s.backgroundRepeat;
     }
+  } else {
+    if (s.backgroundSize) styles.backgroundSize = s.backgroundSize;
+    if (s.backgroundPosition) styles.backgroundPosition = s.backgroundPosition;
+    if (s.backgroundRepeat) styles.backgroundRepeat = s.backgroundRepeat;
   }
-  if (s.backgroundSize) styles.backgroundSize = s.backgroundSize;
-  if (s.backgroundPosition) styles.backgroundPosition = s.backgroundPosition;
-  if (s.backgroundRepeat) styles.backgroundRepeat = s.backgroundRepeat;
 
   // Border & Radius
   if (s.borderWidth) styles.borderWidth = s.borderWidth;
@@ -328,6 +344,8 @@ export function computeLayoutStyles(
     vars['--bs-outline-color'] = s.color;
   }
   if (s.textAlign) styles.textAlign = s.textAlign;
+  if (s.lineHeight) styles.lineHeight = s.lineHeight;
+  if (s.letterSpacing) styles.letterSpacing = formatSideValue(s.letterSpacing, 'px');
 
   return styles;
 }

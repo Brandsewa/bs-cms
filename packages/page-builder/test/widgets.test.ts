@@ -382,4 +382,32 @@ describe('New lightweight widgets SSR rendering', () => {
     expect(html).toContain('--bs-slider-fit:contain');
     expect(html).not.toContain('bs-slider__meta');
   });
+
+  it('renders Accordion with rich-text formatting, sanitized HTML, and style variation', () => {
+    const html = renderPuckToHtml(
+      page([
+        {
+          type: 'Accordion',
+          props: {
+            id: 'acc-1',
+            variant: 'separated',
+            firstOpen: 'yes',
+            allowMultiple: 'no',
+            items: [
+              {
+                title: 'Formatted FAQ',
+                content: '<h3>Overview</h3><p><strong>Bold</strong> and <em>italic</em></p><ul><li>One</li><li>Two</li></ul><script>alert(1)</script>',
+              },
+            ],
+          },
+        },
+      ]),
+    );
+    expect(html).toContain('bs-accordion--separated');
+    expect(html).toContain('<h3>Overview</h3>');
+    expect(html).toContain('<strong>Bold</strong>');
+    expect(html).toContain('<em>italic</em>');
+    expect(html).toContain('<ul><li>One</li><li>Two</li></ul>');
+    expect(html).not.toContain('<script>');
+  });
 });

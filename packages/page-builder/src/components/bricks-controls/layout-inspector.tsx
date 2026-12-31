@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { LayoutSettings, SpacingValue, LayoutHtmlTag } from '../layout-common.js';
 import { BrxSelect } from './brx-select.js';
+import { BrxColorPicker } from './brx-color-picker.js';
 import { contrastAdvice, LIGHT_TEXT } from './contrast.js';
 import {
   applyResponsivePatch,
@@ -32,19 +33,6 @@ interface BricksLayoutInspectorProps {
   readOnly?: boolean;
   styleOnly?: boolean;
 }
-
-const COLOR_SWATCHES = [
-  '#000000',
-  '#ffffff',
-  '#1e3d2b', // Brand deep green
-  '#f7f5ee', // Brand light cream
-  '#3b82f6', // Blue
-  '#10b981', // Emerald
-  '#f59e0b', // Amber
-  '#ef4444', // Red
-  '#0f172a', // Slate dark
-  '#f8fafc', // Slate light
-];
 
 const SHADOW_PRESETS = [
   { label: 'None', value: 'none' },
@@ -1256,20 +1244,20 @@ export function BricksLayoutInspector({
                       className="brx-input"
                       value={eff.maxWidth || ''}
                       onChange={(e) => update({ maxWidth: e.target.value })}
-                      placeholder="1200px / none"
+                      placeholder="Theme default (1200px)"
                     />
                   </div>
                 </div>
 
                 {/* Quick Width Presets */}
                 <div className="brx-tag-grid">
-                  {['100%', '1200px', '1380px', 'auto', 'none'].map((preset) => (
+                  {['100%', '1200px', '1440px', 'auto', 'none'].map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       className="brx-tag-pill"
                       onClick={() =>
-                        preset === '1200px' || preset === '1380px' || preset === 'none'
+                        preset === '1200px' || preset === '1440px' || preset === 'none'
                           ? update({ maxWidth: preset })
                           : update({ width: preset })
                       }
@@ -1346,43 +1334,14 @@ export function BricksLayoutInspector({
                 {/* Background Color */}
                 <div className="brx-control-field">
                   <label className="brx-label">Background Color</label>
-                  <div className="brx-color-row">
-                    <input
-                      type="color"
-                      className="brx-color-picker"
-                      value={eff.backgroundColor || '#ffffff'}
-                      onChange={(e) => update({ backgroundColor: e.target.value })}
-                    />
-                    <input
-                      type="text"
-                      className="brx-input brx-color-input"
-                      value={eff.backgroundColor || ''}
-                      onChange={(e) => update({ backgroundColor: e.target.value })}
-                      placeholder="#1e3d2b or transparent"
-                    />
-                    {eff.backgroundColor && (
-                      <button
-                        type="button"
-                        className="brx-tag-pill"
-                        title="Clear color"
-                        onClick={() => update({ backgroundColor: '' })}
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                  <div className="brx-palette-dots">
-                    {COLOR_SWATCHES.map((hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        className="brx-palette-dot"
-                        style={{ backgroundColor: hex }}
-                        title={hex}
-                        onClick={() => update({ backgroundColor: hex })}
-                      />
-                    ))}
-                  </div>
+                  <BrxColorPicker
+                    value={eff.backgroundColor || ''}
+                    onChange={(backgroundColor) => update({ backgroundColor })}
+                    placeholder="#1e3d2b or transparent"
+                    ariaLabel="Background color"
+                    disabled={readOnly}
+                    defaultSwatchHex="#ffffff"
+                  />
                   {contrastHint && (
                     <div className="brx-contrast-warning" role="status">
                       <span>
@@ -1427,21 +1386,37 @@ export function BricksLayoutInspector({
                     placeholder="https://... or linear-gradient(...)"
                   />
                   {openMediaPicker && (
-                    <button
-                      type="button"
-                      className="brx-tag-pill"
-                      style={{ marginTop: 6, width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '6px 8px' }}
-                      disabled={readOnly}
-                      onClick={() =>
-                        openMediaPicker(
-                          (url) => update({ backgroundImage: url }),
-                          { title: 'Select Background Image' },
-                        )
-                      }
-                    >
-                      <ImagePlus size={13} aria-hidden="true" />
-                      <span>Upload / Media Library</span>
-                    </button>
+                    <div className="brx-grid-2" style={{ marginTop: 6 }}>
+                      <button
+                        type="button"
+                        className="brx-tag-pill"
+                        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '6px 8px' }}
+                        disabled={readOnly}
+                        onClick={() =>
+                          openMediaPicker(
+                            (url) => update({ backgroundImage: url }),
+                            { title: 'Upload Background Image', initialTab: 'upload' },
+                          )
+                        }
+                      >
+                        <ImagePlus size={13} aria-hidden="true" />
+                        <span>Upload</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="brx-tag-pill"
+                        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '6px 8px' }}
+                        disabled={readOnly}
+                        onClick={() =>
+                          openMediaPicker(
+                            (url) => update({ backgroundImage: url }),
+                            { title: 'Select Background Image', initialTab: 'library' },
+                          )
+                        }
+                      >
+                        <span>Media Library</span>
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -1451,13 +1426,13 @@ export function BricksLayoutInspector({
                       <div className="brx-control-field">
                         <label className="brx-label">Size</label>
                         <BrxSelect
-                          value={eff.backgroundSize || 'cover'}
+                          value={eff.backgroundSize || 'contain'}
                           disabled={readOnly}
                           ariaLabel="Background Size"
                           options={[
-                            { value: 'cover', label: 'Cover' },
-                            { value: 'contain', label: 'Contain' },
-                            { value: 'auto', label: 'Auto' },
+                            { value: 'contain', label: 'Contain (fit)' },
+                            { value: 'cover', label: 'Cover (fill)' },
+                            { value: 'auto', label: 'Auto (natural)' },
                           ]}
                           onChange={(val) => update({ backgroundSize: val as LayoutSettings['backgroundSize'] })}
                         />
@@ -1532,363 +1507,6 @@ export function BricksLayoutInspector({
                   </>
                 )}
 
-                {(eff.display || 'flex') === 'grid' && (() => {
-                  const gridCols = Math.min(12, Math.max(1, Number(eff.gridColumns) || 2));
-                  const gridRows = Math.min(12, Math.max(1, Number(eff.gridRows) || 1));
-                  const minMaxOn = Boolean(eff.gridMinMax);
-                  const colLabel = minMaxOn ? `minmax(${eff.gridMinColumnWidth || '0px'}, 1fr)` : '1fr';
-                  const previewCols = Math.min(gridCols, 6);
-                  const previewRows = Math.min(gridRows, 4);
-                  const gUnit = eff.gridGapUnit || eff.gapUnit || 'px';
-
-                  const setGridCols = (next: number) => {
-                    const clamped = Math.min(12, Math.max(1, next));
-                    update({ gridColumns: clamped, gridTemplateColumns: '' });
-                  };
-                  const setGridRows = (next: number) => {
-                    const clamped = Math.min(12, Math.max(1, next));
-                    update({ gridRows: clamped, gridTemplateRows: '' });
-                  };
-                  const updateGridGap = (side: 'row' | 'col', raw: string) => {
-                    if (gridGapLinked) {
-                      update({ gridRowGap: raw, gridColumnGap: raw, gridGapUnit: gUnit });
-                    } else if (side === 'row') {
-                      update({ gridRowGap: raw, gridGapUnit: gUnit });
-                    } else {
-                      update({ gridColumnGap: raw, gridGapUnit: gUnit });
-                    }
-                  };
-
-                  return (
-                    <div className="brx-grid-builder" data-testid="visual-grid-builder">
-                      {/* Header + Use min/max toggle + Reset */}
-                      <div className="brx-grid-builder__header">
-                        <span className="brx-grid-builder__title">Visual Grid Builder</span>
-                        <div className="brx-grid-builder__actions">
-                          <label className="brx-toggle-label" title="Use minmax() track sizing">
-                            <span>Use min/max</span>
-                            <input
-                              type="checkbox"
-                              checked={minMaxOn}
-                              onChange={(e) => update({ gridMinMax: e.target.checked })}
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            className="brx-grid-reset-btn"
-                            title="Reset Grid settings"
-                            aria-label="Reset Grid settings"
-                            onClick={() =>
-                              update({
-                                gridColumns: 2,
-                                gridRows: 1,
-                                gridMinMax: false,
-                                gridMinColumnWidth: '',
-                                gridTemplateColumns: '',
-                                gridTemplateRows: '',
-                                gridRowGap: '',
-                                gridColumnGap: '',
-                                gridAutoFlow: 'row',
-                                justifyItems: 'stretch',
-                                alignItems: 'stretch',
-                              })
-                            }
-                          >
-                            <RotateCcw size={11} />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Columns & Rows Steppers */}
-                      <div className="brx-grid-2">
-                        <div className="brx-control-field">
-                          <label className="brx-label" htmlFor="brx-grid-cols">Columns</label>
-                          <div className="brx-stepper">
-                            <button
-                              type="button"
-                              aria-label="Decrease columns"
-                              className="brx-stepper__btn"
-                              disabled={gridCols <= 1}
-                              onClick={() => setGridCols(gridCols - 1)}
-                            >
-                              <Minus size={11} />
-                            </button>
-                            <input
-                              id="brx-grid-cols"
-                              type="number"
-                              min={1}
-                              max={12}
-                              className="brx-stepper__input"
-                              value={gridCols}
-                              onChange={(e) => setGridCols(Number(e.target.value) || 1)}
-                            />
-                            <button
-                              type="button"
-                              aria-label="Increase columns"
-                              className="brx-stepper__btn"
-                              disabled={gridCols >= 12}
-                              onClick={() => setGridCols(gridCols + 1)}
-                            >
-                              <Plus size={11} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="brx-control-field">
-                          <label className="brx-label" htmlFor="brx-grid-rows">Rows</label>
-                          <div className="brx-stepper">
-                            <button
-                              type="button"
-                              aria-label="Decrease rows"
-                              className="brx-stepper__btn"
-                              disabled={gridRows <= 1}
-                              onClick={() => setGridRows(gridRows - 1)}
-                            >
-                              <Minus size={11} />
-                            </button>
-                            <input
-                              id="brx-grid-rows"
-                              type="number"
-                              min={1}
-                              max={12}
-                              className="brx-stepper__input"
-                              value={gridRows}
-                              onChange={(e) => setGridRows(Number(e.target.value) || 1)}
-                            />
-                            <button
-                              type="button"
-                              aria-label="Increase rows"
-                              className="brx-stepper__btn"
-                              disabled={gridRows >= 12}
-                              onClick={() => setGridRows(gridRows + 1)}
-                            >
-                              <Plus size={11} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {minMaxOn && (
-                        <div className="brx-control-field">
-                          <label className="brx-label" htmlFor="brx-grid-minmax-w">Min Column Width</label>
-                          <input
-                            id="brx-grid-minmax-w"
-                            type="text"
-                            className="brx-input"
-                            placeholder="e.g. 200px or 0px"
-                            value={eff.gridMinColumnWidth || ''}
-                            onChange={(e) => update({ gridMinColumnWidth: e.target.value })}
-                          />
-                        </div>
-                      )}
-
-                      {/* Live Visual Grid Preview */}
-                      <div className="brx-grid-preview" aria-label={`Grid preview ${gridCols} by ${gridRows}`}>
-                        <div className="brx-grid-preview__col-headers" style={{ gridTemplateColumns: `28px repeat(${previewCols}, minmax(0, 1fr))` }}>
-                          <span />
-                          {Array.from({ length: previewCols }).map((_, cIdx) => (
-                            <span key={cIdx} className="brx-grid-track-chip" title={colLabel}>
-                              {minMaxOn ? 'min' : '1fr'}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="brx-grid-preview__body">
-                          <div className="brx-grid-preview__row-headers" style={{ gridTemplateRows: `repeat(${previewRows}, 24px)` }}>
-                            {Array.from({ length: previewRows }).map((_, rIdx) => (
-                              <span key={rIdx} className="brx-grid-track-chip">1fr</span>
-                            ))}
-                          </div>
-                          <div
-                            className="brx-grid-preview__cells"
-                            style={{
-                              gridTemplateColumns: `repeat(${previewCols}, minmax(0, 1fr))`,
-                              gridTemplateRows: `repeat(${previewRows}, 24px)`,
-                            }}
-                          >
-                            {Array.from({ length: previewCols * previewRows }).map((_, idx) => (
-                              <span key={idx} className="brx-grid-preview__cell">
-                                {idx + 1}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                        {(gridCols > previewCols || gridRows > previewRows) && (
-                          <div className="brx-grid-preview__note">
-                            Showing {previewCols}×{previewRows} of {gridCols}×{gridRows} tracks
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Row Gap & Column Gap */}
-                      <div className="brx-subgroup">
-                        <div className="brx-subgroup-header">
-                          <span className="brx-sublabel">Row &amp; Column Gap</span>
-                          <div className="brx-subgroup-actions">
-                            <button
-                              type="button"
-                              className={`brx-link-btn ${gridGapLinked ? 'active' : ''}`}
-                              title={gridGapLinked ? 'Unlink Row & Column Gap' : 'Link Row & Column Gap'}
-                              onClick={() => setGridGapLinked((v) => !v)}
-                            >
-                              🔗
-                            </button>
-                            <BrxSelect
-                              className="brx-unit-select"
-                              value={gUnit}
-                              disabled={readOnly}
-                              ariaLabel="Grid Gap Unit"
-                              options={[
-                                { value: 'px', label: 'px' },
-                                { value: 'rem', label: 'rem' },
-                                { value: '%', label: '%' },
-                              ]}
-                              onChange={(val) => update({ gridGapUnit: val })}
-                            />
-                          </div>
-                        </div>
-                        <div className="brx-grid-2">
-                          <div>
-                            <span className="brx-mini-label">Row Gap</span>
-                            <input
-                              type="text"
-                              className="brx-input"
-                              aria-label="Row Gap"
-                              placeholder="16"
-                              value={eff.gridRowGap ?? ''}
-                              onChange={(e) => updateGridGap('row', e.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <span className="brx-mini-label">Column Gap</span>
-                            <input
-                              type="text"
-                              className="brx-input"
-                              aria-label="Column Gap"
-                              placeholder="16"
-                              value={eff.gridColumnGap ?? ''}
-                              onChange={(e) => updateGridGap('col', e.target.value)}
-                            />
-                          </div>
-                        </div>
-                        <div className="brx-tag-grid">
-                          {['0', '8', '16', '24', '32'].map((preset) => (
-                            <button
-                              key={preset}
-                              type="button"
-                              className={`brx-tag-pill ${eff.gridRowGap === preset && eff.gridColumnGap === preset ? 'active' : ''}`}
-                              onClick={() => update({ gridRowGap: preset, gridColumnGap: preset, gridGapUnit: 'px' })}
-                            >
-                              {preset}px
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Grid Auto Flow */}
-                      <div className="brx-control-field">
-                        <div className="brx-control-header">
-                          <label className="brx-label">Auto Flow</label>
-                          <span className="brx-meta-hint">Item placement</span>
-                        </div>
-                        <div className="brx-segmented-bar" role="group" aria-label="Grid auto flow">
-                          {(
-                            [
-                              { val: 'row', label: 'Row', title: 'Fill rows left to right', Icon: ArrowRight },
-                              { val: 'column', label: 'Column', title: 'Fill columns top to bottom', Icon: ArrowDown },
-                              { val: 'dense', label: 'Dense', title: 'Pack items into gaps automatically', Icon: LayoutGrid },
-                            ] as const
-                          ).map(({ val, label, title, Icon }) => {
-                            const active = (eff.gridAutoFlow || 'row') === val;
-                            return (
-                              <button
-                                key={val}
-                                type="button"
-                                title={title}
-                                aria-label={title}
-                                aria-pressed={active}
-                                className={`brx-segment-btn ${active ? 'active' : ''}`}
-                                onClick={() => update({ gridAutoFlow: val })}
-                              >
-                                <Icon size={12} aria-hidden="true" />
-                                <span>{label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Align Items & Justify Items */}
-                      <div className="brx-control-field">
-                        <label className="brx-label">Align Items (Vertical)</label>
-                        <div className="brx-segmented-bar" role="group" aria-label="Grid align items">
-                          {(['flex-start', 'center', 'flex-end', 'stretch'] as const).map((val) => {
-                            const active = (eff.alignItems || 'stretch') === val;
-                            const lbl = val === 'flex-start' ? 'Start' : val === 'flex-end' ? 'End' : val === 'center' ? 'Center' : 'Stretch';
-                            return (
-                              <button
-                                key={val}
-                                type="button"
-                                aria-pressed={active}
-                                className={`brx-segment-btn ${active ? 'active' : ''}`}
-                                onClick={() => update({ alignItems: val })}
-                              >
-                                {lbl}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="brx-control-field">
-                        <label className="brx-label">Justify Items (Horizontal)</label>
-                        <div className="brx-segmented-bar" role="group" aria-label="Grid justify items">
-                          {(['start', 'center', 'end', 'stretch'] as const).map((val) => {
-                            const active = (eff.justifyItems || 'stretch') === val;
-                            const lbl = val.charAt(0).toUpperCase() + val.slice(1);
-                            return (
-                              <button
-                                key={val}
-                                type="button"
-                                aria-pressed={active}
-                                className={`brx-segment-btn ${active ? 'active' : ''}`}
-                                onClick={() => update({ justifyItems: val })}
-                              >
-                                {lbl}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Custom Track Templates */}
-                      <div className="brx-subgroup">
-                        <span className="brx-sublabel">Custom Track Templates (Optional)</span>
-                        <div className="brx-grid-2">
-                          <div>
-                            <span className="brx-mini-label">Columns CSS</span>
-                            <input
-                              type="text"
-                              className="brx-input"
-                              placeholder={`repeat(${gridCols}, 1fr)`}
-                              value={eff.gridTemplateColumns || ''}
-                              onChange={(e) => update({ gridTemplateColumns: e.target.value })}
-                            />
-                          </div>
-                          <div>
-                            <span className="brx-mini-label">Rows CSS</span>
-                            <input
-                              type="text"
-                              className="brx-input"
-                              placeholder="auto"
-                              value={eff.gridTemplateRows || ''}
-                              onChange={(e) => update({ gridTemplateRows: e.target.value })}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             )}
           </div>
@@ -1947,21 +1565,14 @@ export function BricksLayoutInspector({
                 {eff.borderStyle && eff.borderStyle !== 'none' && (
                   <div className="brx-control-field">
                     <label className="brx-label">Border Color</label>
-                    <div className="brx-color-row">
-                      <input
-                        type="color"
-                        className="brx-color-picker"
-                        value={eff.borderColor || '#cbd5e1'}
-                        onChange={(e) => update({ borderColor: e.target.value })}
-                      />
-                      <input
-                        type="text"
-                        className="brx-input brx-color-input"
-                        value={eff.borderColor || ''}
-                        onChange={(e) => update({ borderColor: e.target.value })}
-                        placeholder="#cbd5e1"
-                      />
-                    </div>
+                    <BrxColorPicker
+                      value={eff.borderColor || ''}
+                      onChange={(borderColor) => update({ borderColor })}
+                      placeholder="#cbd5e1"
+                      ariaLabel="Border color"
+                      disabled={readOnly}
+                      defaultSwatchHex="#cbd5e1"
+                    />
                   </div>
                 )}
 
@@ -2030,19 +1641,66 @@ export function BricksLayoutInspector({
                 {/* Text Color */}
                 <div className="brx-control-field">
                   <label className="brx-label">Default Text Color</label>
-                  <div className="brx-color-row">
+                  <BrxColorPicker
+                    value={eff.color || ''}
+                    onChange={(color) => update({ color })}
+                    placeholder="#1e3d2b"
+                    ariaLabel="Default text color"
+                    disabled={readOnly}
+                    defaultSwatchHex="#000000"
+                  />
+                </div>
+
+                {/* Line Height */}
+                <div className="brx-control-field">
+                  <div className="brx-control-header">
+                    <label className="brx-label">Line Height</label>
+                    <span className="brx-meta-hint">{eff.lineHeight || 'Theme default'}</span>
+                  </div>
+                  <div className="brx-slider-row">
                     <input
-                      type="color"
-                      className="brx-color-picker"
-                      value={eff.color || '#000000'}
-                      onChange={(e) => update({ color: e.target.value })}
+                      type="range"
+                      min="0.8"
+                      max="3"
+                      step="0.05"
+                      aria-label="Line height slider"
+                      value={parseFloat(eff.lineHeight || '1.5') || 1.5}
+                      onChange={(e) => update({ lineHeight: e.target.value })}
                     />
                     <input
                       type="text"
-                      className="brx-input brx-color-input"
-                      value={eff.color || ''}
-                      onChange={(e) => update({ color: e.target.value })}
-                      placeholder="#1e3d2b"
+                      className="brx-input brx-narrow-input"
+                      aria-label="Line height"
+                      placeholder="1.5"
+                      value={eff.lineHeight || ''}
+                      onChange={(e) => update({ lineHeight: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Letter Spacing */}
+                <div className="brx-control-field">
+                  <div className="brx-control-header">
+                    <label className="brx-label">Letter Spacing</label>
+                    <span className="brx-meta-hint">{eff.letterSpacing || 'Default (0)'}</span>
+                  </div>
+                  <div className="brx-slider-row">
+                    <input
+                      type="range"
+                      min="-2"
+                      max="12"
+                      step="0.5"
+                      aria-label="Letter spacing slider"
+                      value={parseFloat(eff.letterSpacing || '0') || 0}
+                      onChange={(e) => update({ letterSpacing: `${e.target.value}px` })}
+                    />
+                    <input
+                      type="text"
+                      className="brx-input brx-narrow-input"
+                      aria-label="Letter spacing"
+                      placeholder="0px"
+                      value={eff.letterSpacing || ''}
+                      onChange={(e) => update({ letterSpacing: e.target.value })}
                     />
                   </div>
                 </div>
@@ -2067,51 +1725,38 @@ export function BricksLayoutInspector({
             )}
           </div>
 
-          {/* ACCORDION 7: CUSTOM CSS */}
-          <div className="brx-accordion-item">
-            <button
-              type="button"
-              className={`brx-accordion-header ${openGroup === 'custom' ? 'open' : ''}`}
-              onClick={() => toggleGroup('custom')}
-            >
-              <span className="brx-accordion-title">
-                <svg className="brx-group-icon" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
-                  <path fillRule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
+          {/* ACCORDION 7: PERFORMANCE & MOTION (sections & blocks only; custom CSS/classes removed) */}
+          {(type === 'section' || type === 'block') && (
+            <div className="brx-accordion-item">
+              <button
+                type="button"
+                className={`brx-accordion-header ${openGroup === 'motion' ? 'open' : ''}`}
+                onClick={() => toggleGroup('motion')}
+              >
+                <span className="brx-accordion-title">
+                  <svg className="brx-group-icon" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+                    <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
+                  </svg>
+                  Performance &amp; Motion
+                </span>
+                <svg className={`brx-chevron ${openGroup === 'motion' ? 'rotate' : ''}`} viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
+                  <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                 </svg>
-                Custom CSS &amp; Classes
-              </span>
-              <svg className={`brx-chevron ${openGroup === 'custom' ? 'rotate' : ''}`} viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
-                <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-              </svg>
-            </button>
+              </button>
 
-            {openGroup === 'custom' && (
-              <div className="brx-accordion-body">
-                <div className="brx-control-field">
-                  <div className="brx-control-header">
-                    <label className="brx-label">CSS Class Names</label>
-                    <span className="brx-meta-hint">Space-separated</span>
-                  </div>
-                  <input
-                    type="text"
-                    className="brx-input"
-                    value={eff.customClass || ''}
-                    onChange={(e) => update({ customClass: e.target.value })}
-                    placeholder="my-custom-card shadow-hover"
-                  />
-                </div>
-                {type === 'section' && (
-                  <label className="brx-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12 }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(eff.deferRendering)}
-                      onChange={(e) => update({ deferRendering: e.target.checked })}
-                    />
-                    <span>Defer off-screen rendering (below fold)</span>
-                  </label>
-                )}
-                {(type === 'section' || type === 'block') && (
-                  <div className="brx-control-field" style={{ marginTop: 8 }}>
+              {openGroup === 'motion' && (
+                <div className="brx-accordion-body">
+                  {type === 'section' && (
+                    <label className="brx-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(eff.deferRendering)}
+                        onChange={(e) => update({ deferRendering: e.target.checked })}
+                      />
+                      <span>Defer off-screen rendering (below fold)</span>
+                    </label>
+                  )}
+                  <div className="brx-control-field" style={{ marginTop: type === 'section' ? 8 : 0 }}>
                     <div className="brx-control-header">
                       <span className="brx-mini-label">Scroll reveal</span>
                     </div>
@@ -2124,10 +1769,10 @@ export function BricksLayoutInspector({
                       ]}
                     />
                   </div>
-                )}
-              </div>
-            )}
-          </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

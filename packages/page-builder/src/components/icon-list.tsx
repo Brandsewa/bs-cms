@@ -84,7 +84,6 @@ export const IconList: ComponentConfig<IconListProps> = {
       ],
     },
     iconColor: { type: 'text', label: 'Icon color (optional)', placeholder: '#1e3d2b' },
-    customClass: { type: 'text', label: 'Custom CSS class' },
     settings: widgetStyleField,
   },
   defaultProps: {

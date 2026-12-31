@@ -3,6 +3,8 @@ import type { ComponentConfig } from '@puckeditor/core';
 import { isSafeLinkUrl } from '../url.js';
 import { LucideIcon } from './lucide-icon.js';
 import { IconPicker } from './bricks-controls/icon-picker.js';
+import { BrxColorPicker } from './bricks-controls/brx-color-picker.js';
+import { formatSideValue } from './layout-common.js';
 
 export interface ButtonProps {
   text: string;
@@ -24,6 +26,7 @@ export interface ButtonProps {
   fontFamily?: string;
   fontSize?: string;
   fontWeight?: string;
+  lineHeight?: string;
   letterSpacing?: string;
   textTransform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
   // Border & Radius
@@ -48,6 +51,9 @@ export interface ButtonProps {
  */
 export const Button: ComponentConfig<ButtonProps> = {
   label: 'Button',
+  // Inline: avoids Puck's extra wrapper collapsing .bs-button-wrap width inside flex layouts,
+  // keeping button alignment identical between the builder canvas and live preview.
+  inline: true,
   fields: {
     text: { type: 'text', label: 'Text' },
     link: { type: 'text', label: 'Link URL', placeholder: 'https://… or /contact' },
@@ -107,11 +113,71 @@ export const Button: ComponentConfig<ButtonProps> = {
         { label: 'Right', value: 'right' },
       ],
     },
-    backgroundColor: { type: 'text', label: 'Background color', placeholder: '#1e3d2b' },
-    textColor: { type: 'text', label: 'Text color', placeholder: '#ffffff' },
-    hoverBackgroundColor: { type: 'text', label: 'Hover background', placeholder: '#152b1e' },
-    hoverTextColor: { type: 'text', label: 'Hover text color', placeholder: '#ffffff' },
-    hoverBorderColor: { type: 'text', label: 'Hover border color', placeholder: '#152b1e' },
+    backgroundColor: {
+      type: 'custom',
+      label: 'Background color',
+      render: ({ value, onChange, readOnly }) => (
+        <BrxColorPicker
+          value={typeof value === 'string' ? value : ''}
+          onChange={onChange}
+          placeholder="#1e3d2b"
+          ariaLabel="Button background color"
+          disabled={readOnly}
+        />
+      ),
+    },
+    textColor: {
+      type: 'custom',
+      label: 'Text color',
+      render: ({ value, onChange, readOnly }) => (
+        <BrxColorPicker
+          value={typeof value === 'string' ? value : ''}
+          onChange={onChange}
+          placeholder="#ffffff"
+          ariaLabel="Button text color"
+          disabled={readOnly}
+        />
+      ),
+    },
+    hoverBackgroundColor: {
+      type: 'custom',
+      label: 'Hover background',
+      render: ({ value, onChange, readOnly }) => (
+        <BrxColorPicker
+          value={typeof value === 'string' ? value : ''}
+          onChange={onChange}
+          placeholder="#152b1e"
+          ariaLabel="Button hover background"
+          disabled={readOnly}
+        />
+      ),
+    },
+    hoverTextColor: {
+      type: 'custom',
+      label: 'Hover text color',
+      render: ({ value, onChange, readOnly }) => (
+        <BrxColorPicker
+          value={typeof value === 'string' ? value : ''}
+          onChange={onChange}
+          placeholder="#ffffff"
+          ariaLabel="Button hover text color"
+          disabled={readOnly}
+        />
+      ),
+    },
+    hoverBorderColor: {
+      type: 'custom',
+      label: 'Hover border color',
+      render: ({ value, onChange, readOnly }) => (
+        <BrxColorPicker
+          value={typeof value === 'string' ? value : ''}
+          onChange={onChange}
+          placeholder="#152b1e"
+          ariaLabel="Button hover border color"
+          disabled={readOnly}
+        />
+      ),
+    },
     fontFamily: {
       type: 'select',
       label: 'Font family',
@@ -140,7 +206,8 @@ export const Button: ComponentConfig<ButtonProps> = {
         { label: '900 Black', value: '900' },
       ],
     },
-    letterSpacing: { type: 'text', label: 'Letter spacing', placeholder: 'e.g. 0.02em' },
+    lineHeight: { type: 'text', label: 'Line height', placeholder: 'e.g. 1.25 or 24px' },
+    letterSpacing: { type: 'text', label: 'Letter spacing', placeholder: 'e.g. 0.02em or 1px' },
     textTransform: {
       type: 'select',
       label: 'Text transform',
@@ -163,7 +230,19 @@ export const Button: ComponentConfig<ButtonProps> = {
         { label: 'Dotted', value: 'dotted' },
       ],
     },
-    borderColor: { type: 'text', label: 'Border color', placeholder: '#1e3d2b' },
+    borderColor: {
+      type: 'custom',
+      label: 'Border color',
+      render: ({ value, onChange, readOnly }) => (
+        <BrxColorPicker
+          value={typeof value === 'string' ? value : ''}
+          onChange={onChange}
+          placeholder="#1e3d2b"
+          ariaLabel="Button border color"
+          disabled={readOnly}
+        />
+      ),
+    },
     borderRadius: { type: 'text', label: 'Border radius', placeholder: '6px' },
     padding: { type: 'text', label: 'Padding', placeholder: 'e.g. 12px 24px' },
     width: { type: 'text', label: 'Width', placeholder: 'auto or 200px or 100%' },
@@ -180,7 +259,6 @@ export const Button: ComponentConfig<ButtonProps> = {
         { label: 'Glow', value: '0 0 0 4px rgba(30, 61, 43, 0.2)' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
   },
   defaultProps: {
     text: 'Click here',
@@ -199,6 +277,7 @@ export const Button: ComponentConfig<ButtonProps> = {
     fontFamily: '',
     fontSize: '',
     fontWeight: '',
+    lineHeight: '',
     letterSpacing: '',
     textTransform: 'none',
     borderWidth: '',
@@ -230,6 +309,7 @@ export const Button: ComponentConfig<ButtonProps> = {
     fontFamily,
     fontSize,
     fontWeight,
+    lineHeight,
     letterSpacing,
     textTransform,
     borderWidth,
@@ -242,6 +322,7 @@ export const Button: ComponentConfig<ButtonProps> = {
     height,
     boxShadow,
     customClass,
+    puck,
   }) => {
     const safeLink = link && isSafeLinkUrl(link) ? link : '#';
     const isBlank = linkTarget === '_blank';
@@ -270,9 +351,10 @@ export const Button: ComponentConfig<ButtonProps> = {
     if (hoverTextColor?.trim()) inlineStyle['--bs-btn-hover-color'] = hoverTextColor.trim();
     if (hoverBorderColor?.trim()) inlineStyle['--bs-btn-hover-border'] = hoverBorderColor.trim();
     if (fontFamily?.trim()) inlineStyle.fontFamily = fontFamily.trim();
-    if (fontSize?.trim()) inlineStyle.fontSize = fontSize.trim();
+    if (fontSize?.trim()) inlineStyle.fontSize = formatSideValue(fontSize.trim(), 'px');
     if (fontWeight?.trim()) inlineStyle.fontWeight = fontWeight.trim();
-    if (letterSpacing?.trim()) inlineStyle.letterSpacing = letterSpacing.trim();
+    if (lineHeight?.trim()) inlineStyle.lineHeight = lineHeight.trim();
+    if (letterSpacing?.trim()) inlineStyle.letterSpacing = formatSideValue(letterSpacing.trim(), 'px');
     if (textTransform && textTransform !== 'none') inlineStyle.textTransform = textTransform;
     if (borderWidth?.trim()) inlineStyle.borderWidth = borderWidth.trim();
     if (borderStyle) inlineStyle.borderStyle = borderStyle;
@@ -289,7 +371,7 @@ export const Button: ComponentConfig<ButtonProps> = {
     ) : null;
 
     return (
-      <div id={id} className={wrapClass}>
+      <div id={id} className={wrapClass} ref={puck?.dragRef ?? undefined}>
         <a
           href={safeLink}
           target={isBlank ? '_blank' : undefined}

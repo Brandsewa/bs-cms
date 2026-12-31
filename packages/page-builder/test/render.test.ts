@@ -347,7 +347,7 @@ describe('renderPuckToHtml', () => {
       firstOpen: 'yes',
       allowMultiple: 'no',
     });
-    expect(accHtml).toContain('class="bs-accordion"');
+    expect(accHtml).toContain('class="bs-accordion bs-accordion--bordered"');
     expect(accHtml).toContain('<details class="bs-accordion__item" name="acc-1" open="">');
     expect(accHtml).toContain('Q1');
     expect(accHtml).toContain('A1');

@@ -125,7 +125,6 @@ export const Testimonials: ComponentConfig<TestimonialsProps> = {
         { label: 'No', value: 'no' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
     settings: widgetStyleField,
   },
   defaultProps: {

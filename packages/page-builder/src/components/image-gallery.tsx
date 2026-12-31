@@ -102,7 +102,6 @@ export const ImageGallery: ComponentConfig<ImageGalleryProps> = {
         { label: 'No', value: 'no' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
     settings: widgetStyleField,
   },
   defaultProps: {
@@ -114,7 +113,7 @@ export const ImageGallery: ComponentConfig<ImageGalleryProps> = {
     layout: 'grid',
     columns: 3,
     aspectRatio: '4 / 3',
-    gap: '1rem',
+    gap: '0',
     enableLightbox: 'yes',
     showArrows: 'yes',
     showDots: 'yes',

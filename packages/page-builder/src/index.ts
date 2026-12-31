@@ -54,6 +54,14 @@ export {
   MediaPickerProvider,
   useMediaPicker,
   type MediaPickerContextValue,
+  ThemePaletteProvider,
+  useThemePalette,
+  buildThemePalette,
+  type ThemePaletteSwatch,
+  BrxColorPicker,
+  type BrxColorPickerProps,
+  RichTextEditor,
+  type RichTextEditorProps,
   Slider,
   type SliderProps,
   type SliderSlide,
@@ -71,6 +79,12 @@ export {
 // Config + rendering
 export { createPuckConfig, puckConfig } from './config.js';
 export { sanitizePuckData, sanitizeRichTextHtml } from './sanitize.js';
+export {
+  cloneSectionSubtree,
+  insertSectionAfterInPuckData,
+  appendSectionToPuckData,
+  type ClonedSection,
+} from './copy-section.js';
 export { renderPuckToHtml } from './render.js';
 export {
   type Breakpoint,
