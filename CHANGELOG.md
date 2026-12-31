@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] — 2026-12-31
+
+### Added
+- **Copy Section:** Added `CopySectionModal` and `cloneSectionSubtree` helpers in the Page Builder ActionBar to duplicate sections in place (including nested containers, blocks, widgets, styles, layout, and settings with fresh unique IDs), copy sections to other existing pages, or create new draft pages from a section.
+- **Canvas Width Control:** Added a **Canvas** width selector (`Full width`, `1440px`, `1280px`, `1200px`, `1024px`, `768px`, `375px`, and custom px input) beside the desktop/tablet/mobile switcher to dynamically resize and center the editor canvas without changing website content width or saved page settings.
+- **Global Theme Color Palette in Color Pickers:** Added `ThemePaletteProvider` and `BrxColorPicker` displaying site branding and page theme colors as one-click swatches inside every Page Builder color picker.
+- **Accordion Rich-Text Editor & Style Variations:** Added a dependency-free `RichTextEditor` (headings, bold, italic, bullet/numbered lists, line breaks, HTML source toggle), sanitized rich-text rendering in React and PHP, and 5 accordion style variations (`bordered`, `separated`, `minimal`, `filled`, `flush`).
+- **Line Height & Letter Spacing Controls:** Added interactive slider + input controls for line height and letter spacing across `BricksTextInspector`, `BricksLayoutInspector`, `Button`, and `ThemePluginPanel`.
+
+### Fixed
+- **Background Images & Image Scaling:** Defaulted URL background images to `contain`, `no-repeat`, and `center center` in both React and PHP renderers; updated `.bs-image__img` to preserve natural dimensions (`max-width: 100%; width: auto; height: auto;`) and removed a duplicate Visual Grid Builder block from the Background inspector.
+- **Global Site Width (`1200px`):** Standardized default site max-width to `var(--site-width, 1200px)` across containers, theme presets, `PageLayout.php`, `brand.ts`, and `tokens.css`, and synced global `branding.site_width` into the editor canvas.
+- **Equal Column Layout:** Cleared `defaultBlockSettings.width` and added `.bs-layout--row` rules so flex row child blocks share available container width equally in both the builder and live site.
+- **Sidebar Min/Max Resizing:** Clamped Puck left (`240px–420px`) and right (`300px–520px`) sidebars with `minmax(0, 1fr)` center canvas sizing to prevent squeezed controls or overlapping panels.
+- **Button Alignment Parity:** Enabled `inline: true` with `dragRef` on `Button` so alignment matches between the builder canvas and live preview.
+- **Immediate Manual Font-Size Changes:** Normalized bare numeric `fontSize` and `letterSpacing` inputs to `px` across React, PHP, and responsive CSS generation.
+- **Default Spacing `0`:** Set default padding, margin, and gaps to `0` across layout and content widgets while preserving legacy saved `gap` values.
+- **Image Upload Option:** Added `initialTab` support to `MediaPickerModal` and restored explicit **Upload** buttons alongside **Media library** / **Replace** in `MediaImageField` and background image controls.
+- **Custom CSS / Class Removal:** Removed custom CSS and custom class settings from widget inspectors and field definitions while keeping existing saved classes rendering safely.
+
 ## [1.10.1] — 2026-12-31
 
 ### Fixed
