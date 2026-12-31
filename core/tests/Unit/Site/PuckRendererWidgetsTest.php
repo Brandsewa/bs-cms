@@ -342,5 +342,23 @@ final class PuckRendererWidgetsTest extends TestCase
         $this->assertStringContainsString('my-custom-box', $styled);
         $this->assertStringContainsString('background-color:#f7f5ee', $styled);
         $this->assertStringContainsString('[id="features-box"]', $styled);
+
+        $slider = $renderer->render(self::page([
+            [
+                'type' => 'Slider',
+                'props' => [
+                    'id' => 'slider-default',
+                    'slides' => [
+                        ['image' => 'https://example.com/logo.png', 'alt' => 'Logo', 'title' => 'Logo'],
+                    ],
+                ],
+            ],
+        ]));
+        $this->assertStringContainsString('bs-slider--fixed-height', $slider);
+        $this->assertStringContainsString('bs-slider--fit-contain', $slider);
+        $this->assertStringContainsString('bs-slider--text-hidden', $slider);
+        $this->assertStringContainsString('--bs-slider-height:120px', $slider);
+        $this->assertStringContainsString('--bs-slider-ratio:auto', $slider);
+        $this->assertStringContainsString('--bs-slider-fit:contain', $slider);
     }
 }
