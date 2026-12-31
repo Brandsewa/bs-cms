@@ -7,7 +7,7 @@ import { problemToast, successToast } from '@bs/ui';
 import { PuckPageEditor } from './puck-page-editor';
 import { extractEntryContent, staticPreviewOrigin, toContentPayload } from './puck-content';
 import { PageDesignerSkeleton } from './entry-skeletons';
-import type { PuckData } from '@bs/page-builder';
+import { BrxSelect, type PuckData } from '@bs/page-builder';
 
 /**
  * Full-screen visual designer for pages: owns the `content` field end to end.
@@ -53,6 +53,19 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [canvasPreset, setCanvasPreset] = useState<string>('full');
+  const [customCanvasPx, setCustomCanvasPx] = useState<string>('1200');
+
+  const effectiveCanvasWidth = useMemo<number | null>(() => {
+    if (canvasPreset === 'full') return null;
+    if (canvasPreset === 'custom') {
+      const n = Number.parseInt(customCanvasPx, 10);
+      if (Number.isFinite(n) && n >= 280 && n <= 2560) return n;
+      return null;
+    }
+    const n = Number.parseInt(canvasPreset, 10);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }, [canvasPreset, customCanvasPx]);
 
   const initialSnapshotRef = useRef<string | null>(null);
   const contentRef = useRef<PuckData | null>(null);
@@ -306,39 +319,95 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
           )}
         </div>
 
-        <div
-          className="flex shrink-0 items-center gap-0.5 rounded-md border border-[#252e40] bg-[#0b0f17] p-0.5"
-          role="group"
-          aria-label="Preview viewport"
-          data-testid="designer-viewport-switcher"
-        >
-          {(
-            [
-              { id: 'desktop', label: 'Desktop', Icon: Monitor },
-              { id: 'tablet', label: 'Tablet (768px)', Icon: Tablet },
-              { id: 'mobile', label: 'Mobile (375px)', Icon: Smartphone },
-            ] as const
-          ).map(({ id, label, Icon }) => {
-            const active = viewport === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-label={label}
-                aria-pressed={active}
-                title={label}
-                data-testid={`viewport-${id}`}
-                onClick={() => setViewport(id)}
-                className={`inline-flex h-6 w-7 items-center justify-center rounded transition-colors ${
-                  active
-                    ? 'bg-[#1a2130] text-[#60a5fa] shadow-sm'
-                    : 'text-[#8b949e] hover:text-[#e6edf3]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-              </button>
-            );
-          })}
+        <div className="flex shrink-0 items-center gap-2">
+          <div
+            className="flex shrink-0 items-center gap-0.5 rounded-md border border-[#252e40] bg-[#0b0f17] p-0.5"
+            role="group"
+            aria-label="Preview viewport"
+            data-testid="designer-viewport-switcher"
+          >
+            {(
+              [
+                { id: 'desktop', label: 'Desktop', Icon: Monitor },
+                { id: 'tablet', label: 'Tablet (768px)', Icon: Tablet },
+                { id: 'mobile', label: 'Mobile (375px)', Icon: Smartphone },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = viewport === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={active}
+                  title={label}
+                  data-testid={`viewport-${id}`}
+                  onClick={() => {
+                    setViewport(id);
+                    if (id === 'desktop') setCanvasPreset('full');
+                    if (id === 'tablet') setCanvasPreset('768');
+                    if (id === 'mobile') setCanvasPreset('375');
+                  }}
+                  className={`inline-flex h-6 w-7 items-center justify-center rounded transition-colors ${
+                    active
+                      ? 'bg-[#1a2130] text-[#60a5fa] shadow-sm'
+                      : 'text-[#8b949e] hover:text-[#e6edf3]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className="flex shrink-0 items-center gap-1.5 rounded-md border border-[#252e40] bg-[#0b0f17] px-2 py-0.5"
+            data-testid="designer-canvas-width"
+          >
+            <span className="text-[10px] font-medium text-[#8b949e]">
+              Canvas
+            </span>
+            <div className="w-[104px]">
+              <BrxSelect
+                value={canvasPreset}
+                ariaLabel="Canvas width preset"
+                options={[
+                  { label: 'Full width', value: 'full' },
+                  { label: '1440px', value: '1440' },
+                  { label: '1280px', value: '1280' },
+                  { label: '1200px', value: '1200' },
+                  { label: '1024px', value: '1024' },
+                  { label: '768px', value: '768' },
+                  { label: '375px', value: '375' },
+                  { label: 'Custom…', value: 'custom' },
+                ]}
+                onChange={(next) => {
+                  setCanvasPreset(next);
+                  if (next === '768') setViewport('tablet');
+                  else if (next === '375') setViewport('mobile');
+                  else if (next === 'full' || next === '1440' || next === '1280' || next === '1200' || next === '1024') {
+                    setViewport('desktop');
+                  }
+                }}
+              />
+            </div>
+            {canvasPreset === 'custom' && (
+              <div className="flex items-center gap-0.5">
+                <input
+                  type="number"
+                  min={280}
+                  max={2560}
+                  step={10}
+                  aria-label="Custom canvas width in pixels"
+                  data-testid="designer-canvas-width-custom"
+                  value={customCanvasPx}
+                  onChange={(e) => setCustomCanvasPx(e.target.value)}
+                  className="h-6 w-16 rounded border border-[#252e40] bg-[#1a2130] px-1.5 text-center text-[11px] text-[#e6edf3] outline-none focus:border-[#3b82f6]"
+                />
+                <span className="text-[10px] text-[#8b949e]">px</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {conflict && (
@@ -391,7 +460,7 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
     );
     Header.displayName = 'DesignerHeader';
     return Header;
-  }, [entry, isDirty, conflict, saving, viewport, handleExit, handlePreview, handleSave, reloadAfterConflict]);
+  }, [entry, isDirty, conflict, saving, viewport, canvasPreset, customCanvasPx, handleExit, handlePreview, handleSave, reloadAfterConflict]);
 
   // Load / error states
   if (loading && !entry) {
@@ -425,6 +494,8 @@ export function PageDesignerRoute({ collectionHandle, entryId }: { collectionHan
         height="100vh"
         viewport={viewport}
         onViewportChange={setViewport}
+        canvasWidth={effectiveCanvasWidth}
+        currentEntryId={entryId}
       />
       <ConfirmationModal
         open={exitConfirmOpen}

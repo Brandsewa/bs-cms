@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { TextSettings, SpacingValue } from '../text.js';
 import { BrxSelect } from './brx-select.js';
+import { BrxColorPicker } from './brx-color-picker.js';
 import {
   applyResponsivePatch,
   clearResponsiveKeys,
@@ -27,17 +28,6 @@ const FONT_FAMILIES = [
   { label: 'Serif (Editorial)', value: 'Georgia, Cambria, "Times New Roman", Times, serif' },
   { label: 'Monospace (Code)', value: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' },
   { label: 'Geist Sans', value: '"Geist Variable", "Geist", -apple-system, BlinkMacSystemFont, sans-serif' },
-];
-
-const COLOR_SWATCHES = [
-  '#000000',
-  '#ffffff',
-  '#1e3d2b', // Brand deep green
-  '#3b82f6', // Blue
-  '#10b981', // Emerald
-  '#f59e0b', // Amber
-  '#ef4444', // Red
-  '#6b7280', // Gray
 ];
 
 export function BricksTextInspector({
@@ -462,33 +452,14 @@ export function BricksTextInspector({
                 {/* Color */}
                 <div className="brx-subgroup">
                   <label className="brx-mini-label">Text Color</label>
-                  <div className="brx-color-row">
-                    <input
-                      type="color"
-                      className="brx-color-picker"
-                      value={eff.color || '#1e293b'}
-                      onChange={(e) => update({ color: e.target.value })}
-                    />
-                    <input
-                      type="text"
-                      className="brx-input brx-color-input"
-                      value={eff.color || ''}
-                      placeholder="Theme colour"
-                      onChange={(e) => update({ color: e.target.value })}
-                    />
-                  </div>
-                  <div className="brx-palette-dots">
-                    {COLOR_SWATCHES.map((swatch) => (
-                      <button
-                        key={swatch}
-                        type="button"
-                        className="brx-palette-dot"
-                        style={{ backgroundColor: swatch }}
-                        title={swatch}
-                        onClick={() => update({ color: swatch })}
-                      />
-                    ))}
-                  </div>
+                  <BrxColorPicker
+                    value={eff.color || ''}
+                    onChange={(color) => update({ color })}
+                    placeholder="Theme color"
+                    ariaLabel="Text color"
+                    disabled={readOnly}
+                    defaultSwatchHex="#1e293b"
+                  />
                 </div>
 
                 {/* Font Family */}
@@ -581,24 +552,54 @@ export function BricksTextInspector({
                   </div>
                 </div>
 
-                {/* Line Height & Letter Spacing */}
-                <div className="brx-grid-2">
-                  <div>
+                {/* Line Height */}
+                <div className="brx-subgroup">
+                  <div className="brx-subgroup-header">
                     <label className="brx-mini-label">Line Height</label>
+                    <span className="brx-meta-hint">{eff.lineHeight || 'Theme default'}</span>
+                  </div>
+                  <div className="brx-slider-row">
+                    <input
+                      type="range"
+                      min="0.8"
+                      max="3"
+                      step="0.05"
+                      aria-label="Line height slider"
+                      value={parseFloat(eff.lineHeight || '1.5') || 1.5}
+                      onChange={(e) => update({ lineHeight: e.target.value })}
+                    />
                     <input
                       type="text"
-                      className="brx-input"
-                      placeholder="e.g. 1.6, 28px"
+                      className="brx-input brx-narrow-input"
+                      aria-label="Line height"
+                      placeholder="1.5"
                       value={eff.lineHeight || ''}
                       onChange={(e) => update({ lineHeight: e.target.value })}
                     />
                   </div>
-                  <div>
+                </div>
+
+                {/* Letter Spacing */}
+                <div className="brx-subgroup">
+                  <div className="brx-subgroup-header">
                     <label className="brx-mini-label">Letter Spacing</label>
+                    <span className="brx-meta-hint">{eff.letterSpacing || 'Default (0)'}</span>
+                  </div>
+                  <div className="brx-slider-row">
+                    <input
+                      type="range"
+                      min="-2"
+                      max="12"
+                      step="0.5"
+                      aria-label="Letter spacing slider"
+                      value={parseFloat(eff.letterSpacing || '0') || 0}
+                      onChange={(e) => update({ letterSpacing: `${e.target.value}px` })}
+                    />
                     <input
                       type="text"
-                      className="brx-input"
-                      placeholder="e.g. 0.02em, 1px"
+                      className="brx-input brx-narrow-input"
+                      aria-label="Letter spacing"
+                      placeholder="0px"
                       value={eff.letterSpacing || ''}
                       onChange={(e) => update({ letterSpacing: e.target.value })}
                     />
@@ -682,21 +683,14 @@ export function BricksTextInspector({
                 {/* Background color */}
                 <div className="brx-subgroup">
                   <label className="brx-mini-label">Background Color</label>
-                  <div className="brx-color-row">
-                    <input
-                      type="color"
-                      className="brx-color-picker"
-                      value={eff.backgroundColor || '#ffffff'}
-                      onChange={(e) => update({ backgroundColor: e.target.value })}
-                    />
-                    <input
-                      type="text"
-                      className="brx-input brx-color-input"
-                      value={eff.backgroundColor || ''}
-                      placeholder="transparent"
-                      onChange={(e) => update({ backgroundColor: e.target.value })}
-                    />
-                  </div>
+                  <BrxColorPicker
+                    value={eff.backgroundColor || ''}
+                    onChange={(backgroundColor) => update({ backgroundColor })}
+                    placeholder="transparent"
+                    ariaLabel="Background color"
+                    disabled={readOnly}
+                    defaultSwatchHex="#ffffff"
+                  />
                 </div>
 
                 {/* Border width & style */}
@@ -730,27 +724,26 @@ export function BricksTextInspector({
                 </div>
 
                 {/* Border color & radius */}
-                <div className="brx-grid-2">
-                  <div>
-                    <label className="brx-mini-label">Border Color</label>
-                    <input
-                      type="text"
-                      className="brx-input"
-                      placeholder="#e2e8f0"
-                      value={eff.borderColor || ''}
-                      onChange={(e) => update({ borderColor: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="brx-mini-label">Border Radius</label>
-                    <input
-                      type="text"
-                      className="brx-input"
-                      placeholder="e.g. 8px, 9999px"
-                      value={eff.borderRadius || ''}
-                      onChange={(e) => update({ borderRadius: e.target.value })}
-                    />
-                  </div>
+                <div className="brx-subgroup">
+                  <label className="brx-mini-label">Border Color</label>
+                  <BrxColorPicker
+                    value={eff.borderColor || ''}
+                    onChange={(borderColor) => update({ borderColor })}
+                    placeholder="#e2e8f0"
+                    ariaLabel="Border color"
+                    disabled={readOnly}
+                    defaultSwatchHex="#e2e8f0"
+                  />
+                </div>
+                <div className="brx-subgroup">
+                  <label className="brx-mini-label">Border Radius</label>
+                  <input
+                    type="text"
+                    className="brx-input"
+                    placeholder="e.g. 8px, 9999px"
+                    value={eff.borderRadius || ''}
+                    onChange={(e) => update({ borderRadius: e.target.value })}
+                  />
                 </div>
 
                 {/* Box shadow */}
@@ -773,39 +766,6 @@ export function BricksTextInspector({
             )}
           </div>
 
-          {/* GROUP: CSS & ATTRIBUTES */}
-          <div className="brx-accordion-item">
-            <button
-              type="button"
-              className={`brx-accordion-header ${openGroup === 'css' ? 'open' : ''}`}
-              onClick={() => toggleGroup('css')}
-            >
-              <div className="brx-accordion-title">
-                <svg className="brx-group-icon" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
-                  <path fillRule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-                <span>Custom CSS & Classes</span>
-              </div>
-              <svg className={`brx-chevron ${openGroup === 'css' ? 'rotate' : ''}`} viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
-                <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-              </svg>
-            </button>
-
-            {openGroup === 'css' && (
-              <div className="brx-accordion-body">
-                <div className="brx-subgroup">
-                  <label className="brx-mini-label">CSS Class(es)</label>
-                  <input
-                    type="text"
-                    className="brx-input"
-                    placeholder="custom-lead text-highlight"
-                    value={eff.customClass || ''}
-                    onChange={(e) => update({ customClass: e.target.value })}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       )}
     </div>

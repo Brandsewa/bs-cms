@@ -452,9 +452,8 @@ final class PuckRenderer
                     'hoverTextColor' => '--bs-btn-hover-color',
                     'hoverBorderColor' => '--bs-btn-hover-border',
                     'fontFamily' => 'font-family',
-                    'fontSize' => 'font-size',
                     'fontWeight' => 'font-weight',
-                    'letterSpacing' => 'letter-spacing',
+                    'lineHeight' => 'line-height',
                     'borderWidth' => 'border-width',
                     'borderStyle' => 'border-style',
                     'borderColor' => 'border-color',
@@ -469,6 +468,12 @@ final class PuckRenderer
                     if (!empty($props[$pk])) {
                         $inlineStyles[] = $cssProp . ':' . htmlspecialchars(trim((string) $props[$pk]), ENT_QUOTES);
                     }
+                }
+                if (!empty($props['fontSize'])) {
+                    $inlineStyles[] = 'font-size:' . $this->formatUnitValue((string) $props['fontSize'], 'px');
+                }
+                if (!empty($props['letterSpacing'])) {
+                    $inlineStyles[] = 'letter-spacing:' . $this->formatUnitValue((string) $props['letterSpacing'], 'px');
                 }
                 if (!empty($props['textTransform']) && $props['textTransform'] !== 'none') {
                     $inlineStyles[] = 'text-transform:' . htmlspecialchars(trim((string) $props['textTransform']), ENT_QUOTES);
@@ -609,6 +614,10 @@ final class PuckRenderer
                 $items = is_array($props['items'] ?? null) ? $props['items'] : [];
                 $firstOpen = ($props['firstOpen'] ?? 'yes') === 'yes';
                 $allowMultiple = ($props['allowMultiple'] ?? 'no') === 'yes';
+                $variant = (string) ($props['variant'] ?? 'bordered');
+                if (!in_array($variant, ['bordered', 'separated', 'minimal', 'filled', 'flush'], true)) {
+                    $variant = 'bordered';
+                }
                 $blockId = (string) ($props['id'] ?? 'accordion');
                 $nameAttr = !$allowMultiple ? ' name="' . TiptapRenderer::escapeHtml($blockId) . '"' : '';
                 $customClass = !empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '';
@@ -619,12 +628,16 @@ final class PuckRenderer
                         continue;
                     }
                     $title = TiptapRenderer::escapeHtml((string) ($item['title'] ?? ('Item ' . ($idx + 1))));
-                    $content = TiptapRenderer::escapeHtml((string) ($item['content'] ?? ''));
+                    $rawContent = (string) ($item['content'] ?? '');
+                    $hasHtml = (bool) preg_match('/<[a-z][\s\S]*>/i', $rawContent);
+                    $content = $hasHtml
+                        ? $this->sanitizeHtml($rawContent)
+                        : nl2br(TiptapRenderer::escapeHtml($rawContent), false);
                     $openAttr = ($firstOpen && $idx === 0) ? ' open' : '';
                     $itemsHtml .= "<details class=\"bs-accordion__item\"{$nameAttr}{$openAttr}><summary class=\"bs-accordion__header\"><span>{$title}</span><span class=\"bs-accordion__icon\" aria-hidden=\"true\"></span></summary><div class=\"bs-accordion__body\">{$content}</div></details>";
                 }
 
-                return "<div{$id} class=\"bs-accordion{$customClass}\">{$itemsHtml}</div>";
+                return "<div{$id} class=\"bs-accordion bs-accordion--{$variant}{$customClass}\">{$itemsHtml}</div>";
 
             case 'Tabs':
                 $items = is_array($props['items'] ?? null) ? array_values(array_filter($props['items'], 'is_array')) : [];
@@ -1168,9 +1181,13 @@ final class PuckRenderer
     {
         $display = (string) ($s['display'] ?? 'flex');
         $direction = (string) ($s['flexDirection'] ?? '');
+        $wrap = (string) ($s['flexWrap'] ?? 'nowrap');
         $isRow = in_array($display, ['flex', 'inline-flex'], true) && in_array($direction, ['row', 'row-reverse'], true);
 
         $classes = ["bs-{$kind}"];
+        if ($isRow && $wrap !== 'wrap' && $wrap !== 'wrap-reverse') {
+            $classes[] = 'bs-layout--row';
+        }
         if ($kind === 'section' && !empty($s['deferRendering'])) {
             $classes[] = 'bs-section--deferred';
         }
@@ -1219,15 +1236,18 @@ final class PuckRenderer
             $gapUnit = (string) ($s['gapUnit'] ?? 'px');
             $hasRowGap = isset($s['rowGap']) && $s['rowGap'] !== '';
             $hasColGap = isset($s['columnGap']) && $s['columnGap'] !== '';
-            if ($hasRowGap || $hasColGap) {
+            $hasGap = isset($s['gap']) && $s['gap'] !== '';
+            $hasNonZeroRow = $hasRowGap && trim((string) $s['rowGap']) !== '0';
+            $hasNonZeroCol = $hasColGap && trim((string) $s['columnGap']) !== '0';
+            if ($hasGap && !$hasNonZeroRow && !$hasNonZeroCol) {
+                $styles[] = 'gap:' . $this->formatUnitValue((string) $s['gap'], $gapUnit);
+            } elseif ($hasRowGap || $hasColGap) {
                 if ($hasRowGap) {
                     $styles[] = 'row-gap:' . $this->formatUnitValue((string) $s['rowGap'], $gapUnit);
                 }
                 if ($hasColGap) {
                     $styles[] = 'column-gap:' . $this->formatUnitValue((string) $s['columnGap'], $gapUnit);
                 }
-            } elseif (!empty($s['gap'])) {
-                $styles[] = 'gap:' . $this->formatUnitValue((string) $s['gap'], $gapUnit);
             }
         }
 
@@ -1334,7 +1354,7 @@ final class PuckRenderer
         if (!empty($s['maxWidth'])) {
             $styles[] = 'max-width:' . htmlspecialchars((string) $s['maxWidth'], ENT_QUOTES);
         } elseif ($kind === 'container') {
-            $styles[] = 'max-width:1280px';
+            $styles[] = 'max-width:var(--site-width, 1200px)';
         }
 
         if (!empty($s['minWidth'])) {
@@ -1354,23 +1374,34 @@ final class PuckRenderer
         if (!empty($s['backgroundColor'])) {
             $styles[] = 'background-color:' . htmlspecialchars((string) $s['backgroundColor'], ENT_QUOTES);
         }
+        $isBgUrl = false;
         if (!empty($s['backgroundImage'])) {
             $bg = trim((string) $s['backgroundImage']);
-            if (str_starts_with($bg, 'http') || str_starts_with($bg, '/') || str_starts_with($bg, './')) {
+            if (str_starts_with($bg, 'http') || str_starts_with($bg, '/') || str_starts_with($bg, './') || str_starts_with($bg, 'data:')) {
+                $isBgUrl = true;
                 $safeBgUrl = str_replace(["'", '"', '\\', '(', ')'], ['%27', '%22', '%5C', '%28', '%29'], $bg);
                 $styles[] = "background-image:url('{$safeBgUrl}')";
             } else {
                 $styles[] = 'background-image:' . htmlspecialchars($bg, ENT_QUOTES);
             }
         }
-        if (!empty($s['backgroundSize'])) {
-            $styles[] = 'background-size:' . htmlspecialchars((string) $s['backgroundSize'], ENT_QUOTES);
-        }
-        if (!empty($s['backgroundPosition'])) {
-            $styles[] = 'background-position:' . htmlspecialchars((string) $s['backgroundPosition'], ENT_QUOTES);
-        }
-        if (!empty($s['backgroundRepeat'])) {
-            $styles[] = 'background-repeat:' . htmlspecialchars((string) $s['backgroundRepeat'], ENT_QUOTES);
+        if ($isBgUrl) {
+            $bgSize = !empty($s['backgroundSize']) ? (string) $s['backgroundSize'] : 'contain';
+            $bgPos = !empty($s['backgroundPosition']) ? (string) $s['backgroundPosition'] : 'center center';
+            $bgRepeat = !empty($s['backgroundRepeat']) ? (string) $s['backgroundRepeat'] : 'no-repeat';
+            $styles[] = 'background-size:' . htmlspecialchars($bgSize, ENT_QUOTES);
+            $styles[] = 'background-position:' . htmlspecialchars($bgPos, ENT_QUOTES);
+            $styles[] = 'background-repeat:' . htmlspecialchars($bgRepeat, ENT_QUOTES);
+        } else {
+            if (!empty($s['backgroundSize'])) {
+                $styles[] = 'background-size:' . htmlspecialchars((string) $s['backgroundSize'], ENT_QUOTES);
+            }
+            if (!empty($s['backgroundPosition'])) {
+                $styles[] = 'background-position:' . htmlspecialchars((string) $s['backgroundPosition'], ENT_QUOTES);
+            }
+            if (!empty($s['backgroundRepeat'])) {
+                $styles[] = 'background-repeat:' . htmlspecialchars((string) $s['backgroundRepeat'], ENT_QUOTES);
+            }
         }
 
         // Border & Shadow
@@ -1404,6 +1435,12 @@ final class PuckRenderer
         }
         if (!empty($s['textAlign'])) {
             $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES);
+        }
+        if (!empty($s['lineHeight'])) {
+            $styles[] = 'line-height:' . htmlspecialchars((string) $s['lineHeight'], ENT_QUOTES);
+        }
+        if (!empty($s['letterSpacing'])) {
+            $styles[] = 'letter-spacing:' . $this->formatUnitValue((string) $s['letterSpacing'], 'px');
         }
 
         return $styles;
@@ -1453,7 +1490,7 @@ final class PuckRenderer
             $styles[] = 'font-family:' . htmlspecialchars((string) $s['fontFamily'], ENT_QUOTES);
         }
         if (!empty($s['fontSize'])) {
-            $styles[] = 'font-size:' . htmlspecialchars((string) $s['fontSize'], ENT_QUOTES);
+            $styles[] = 'font-size:' . $this->formatUnitValue((string) $s['fontSize'], 'px');
         }
         if (!empty($s['fontWeight'])) {
             $styles[] = 'font-weight:' . htmlspecialchars((string) $s['fontWeight'], ENT_QUOTES);
@@ -1462,7 +1499,7 @@ final class PuckRenderer
             $styles[] = 'line-height:' . htmlspecialchars((string) $s['lineHeight'], ENT_QUOTES);
         }
         if (!empty($s['letterSpacing'])) {
-            $styles[] = 'letter-spacing:' . htmlspecialchars((string) $s['letterSpacing'], ENT_QUOTES);
+            $styles[] = 'letter-spacing:' . $this->formatUnitValue((string) $s['letterSpacing'], 'px');
         }
         if (!empty($s['textAlign'])) {
             $styles[] = 'text-align:' . htmlspecialchars((string) $s['textAlign'], ENT_QUOTES);
@@ -2020,6 +2057,9 @@ final class PuckRenderer
                 }
                 if ($isSafe($h['lineHeight'] ?? null)) {
                     $hDecls[] = 'line-height: ' . trim((string) $h['lineHeight']);
+                }
+                if ($isSafe($h['letterSpacing'] ?? null)) {
+                    $hDecls[] = 'letter-spacing: ' . trim((string) $h['letterSpacing']);
                 }
                 if ($isSafe($h['fontWeight'] ?? null)) {
                     $hDecls[] = 'font-weight: ' . trim((string) $h['fontWeight']);

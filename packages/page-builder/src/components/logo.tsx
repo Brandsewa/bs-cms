@@ -64,7 +64,6 @@ export const Logo: ComponentConfig<LogoProps> = {
         { label: 'Right', value: 'right' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
     settings: widgetStyleField,
   },
   defaultProps: {

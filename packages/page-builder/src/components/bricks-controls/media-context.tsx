@@ -2,7 +2,10 @@ import React, { createContext, useContext } from 'react';
 
 export interface MediaPickerContextValue {
   /** Open the host app's Media Library / Upload modal and invoke `onSelect` with the chosen URL. */
-  openMediaPicker?: (onSelect: (url: string) => void, options?: { title?: string }) => void;
+  openMediaPicker?: (
+    onSelect: (url: string) => void,
+    options?: { title?: string; initialTab?: 'library' | 'upload' },
+  ) => void;
 }
 
 const MediaPickerContext = createContext<MediaPickerContextValue>({});

@@ -89,7 +89,6 @@ export const IconBoxes: ComponentConfig<IconBoxesProps> = {
         { label: 'Left', value: 'left' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
     settings: widgetStyleField,
   },
   defaultProps: {

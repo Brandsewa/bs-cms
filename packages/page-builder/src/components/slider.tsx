@@ -186,7 +186,6 @@ export const Slider: ComponentConfig<SliderProps> = {
         { label: 'No', value: 'no' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
     settings: widgetStyleField,
   },
   defaultProps: {
@@ -202,7 +201,7 @@ export const Slider: ComponentConfig<SliderProps> = {
     backgroundColor: 'transparent',
     textPosition: 'hidden',
     textAlign: 'center',
-    gap: '24px',
+    gap: '0',
     autoplay: 'no',
     intervalMs: 5000,
     showArrows: 'no',

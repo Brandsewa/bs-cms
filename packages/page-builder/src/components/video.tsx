@@ -133,7 +133,6 @@ export const Video: ComponentConfig<VideoProps> = {
         { label: 'Yes', value: 'yes' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
   },
   defaultProps: {
     sourceType: 'youtube',

@@ -81,6 +81,12 @@
   --puck-radius-m: 8px;
   --puck-radius-l: 10px;
 
+  /* Suitable sidebar resize limits so controls & widgets never squeeze or crush the canvas */
+  --bs-sidebar-left-min: 240px;
+  --bs-sidebar-left-max: 420px;
+  --bs-sidebar-right-min: 300px;
+  --bs-sidebar-right-max: 520px;
+
   color-scheme: dark;
   background-color: #0b0f17;
   color: #e6edf3;
@@ -93,20 +99,40 @@
 @media (min-width: 638px) {
   .bs-puck-editor [class*="_PuckLayout-inner_"] {
     --puck-pluginbar-width: 0px;
+    --puck-sidebar-left-width: clamp(var(--bs-sidebar-left-min), var(--puck-user-sidebar-left-width, 280px), var(--bs-sidebar-left-max)) !important;
+    --puck-sidebar-right-width: clamp(var(--bs-sidebar-right-min), var(--puck-user-sidebar-right-width, 320px), var(--bs-sidebar-right-max)) !important;
     grid-template-areas:
       "header header header"
       "sidenav editor right"
       "left editor right" !important;
-    grid-template-columns: var(--puck-sidebar-left-width) var(--puck-frame-width) 0 !important;
+    grid-template-columns: var(--puck-sidebar-left-width) minmax(0, 1fr) 0 !important;
     grid-template-rows: min-content min-content 1fr !important;
   }
 
   .bs-puck-editor [class*="_PuckLayout--rightSideBarVisible_"] [class*="_PuckLayout-inner_"] {
-    grid-template-columns: 0 var(--puck-frame-width) var(--puck-sidebar-right-width) !important;
+    grid-template-columns: 0 minmax(0, 1fr) var(--puck-sidebar-right-width) !important;
   }
 
   .bs-puck-editor [class*="_PuckLayout--leftSideBarVisible_"][class*="_PuckLayout--rightSideBarVisible_"] [class*="_PuckLayout-inner_"] {
-    grid-template-columns: var(--puck-sidebar-left-width) var(--puck-frame-width) var(--puck-sidebar-right-width) !important;
+    grid-template-columns: var(--puck-sidebar-left-width) minmax(0, 1fr) var(--puck-sidebar-right-width) !important;
+  }
+
+  .bs-puck-editor [class*="_Sidebar--left_"] {
+    min-width: var(--bs-sidebar-left-min);
+    max-width: var(--bs-sidebar-left-max);
+    overflow-x: hidden;
+    box-sizing: border-box;
+  }
+
+  .bs-puck-editor [class*="_Sidebar--right_"] {
+    min-width: var(--bs-sidebar-right-min);
+    max-width: var(--bs-sidebar-right-max);
+    overflow-x: hidden;
+    box-sizing: border-box;
+  }
+
+  .bs-puck-editor [class*="_ResizeHandle_"]:hover {
+    background: rgb(59 130 246 / 0.45) !important;
   }
 
   .bs-puck-editor [class*="_PuckLayout-nav_"] {
@@ -626,13 +652,18 @@
 /* ------------------------------------------------------------------ */
 .bs-puck-editor [class*="_PuckCanvas_"] {
   width: 100%;
-  max-width: 100%;
+  max-width: var(--bs-canvas-width, 100%);
   background-color: #0b0f17;
   transition: max-width 150ms ease;
   margin-inline: auto;
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
+}
+
+.bs-puck-editor[data-custom-canvas="true"] [class*="_PuckCanvas_"] {
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
+  border-inline: 1px solid #252e40;
 }
 
 .bs-puck-editor [class*="_PuckPreview_"] {
@@ -657,13 +688,58 @@
 }
 
 .bs-puck-editor[data-viewport="tablet"] [class*="_PuckCanvas_"] {
-  max-width: 768px;
+  max-width: var(--bs-canvas-width, 768px);
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
 }
 
 .bs-puck-editor[data-viewport="mobile"] [class*="_PuckCanvas_"] {
-  max-width: 375px;
+  max-width: var(--bs-canvas-width, 375px);
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
+}
+
+/* Keep theme color rows readable and non-squeezed inside the left plugin sidebar */
+.bs-theme-field--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+/* Dark dropdown styling for Canvas Width BrxSelect in the designer header */
+[data-testid="designer-canvas-width"] .brx-select-trigger {
+  height: 24px;
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 4px;
+  background-color: #1a2130;
+  border: 1px solid #252e40;
+  color: #e6edf3;
+}
+
+[data-testid="designer-canvas-width"] .brx-select-menu {
+  z-index: 80;
+  padding: 4px;
+  background-color: #131926;
+  border: 1px solid #2a3447;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.55);
+}
+
+[data-testid="designer-canvas-width"] .brx-select-option {
+  padding: 5px 8px;
+  font-size: 11px;
+  border-radius: 4px;
+  color: #cbd5e1;
+}
+
+[data-testid="designer-canvas-width"] .brx-select-option:hover {
+  background-color: #1e2738;
+  color: #f8fafc;
+}
+
+[data-testid="designer-canvas-width"] .brx-select-option.active {
+  background-color: rgb(59 130 246 / 0.16);
+  color: #60a5fa;
 }
 
 /* Read-only preview (no save permission): static render of the page. */

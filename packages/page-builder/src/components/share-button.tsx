@@ -48,7 +48,6 @@ export const ShareButton: ComponentConfig<ShareButtonProps> = {
         { label: 'Ghost', value: 'ghost' },
       ],
     },
-    customClass: { type: 'text', label: 'Custom CSS class' },
     settings: widgetStyleField,
   },
   defaultProps: {

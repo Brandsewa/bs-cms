@@ -128,8 +128,8 @@ final class PuckRendererWidgetsTest extends TestCase
             ['type' => 'Block', 'props' => ['id' => 'b', 'settings' => $settings]],
         ]));
 
-        $this->assertStringContainsString('class="bs-block bs-layout--stack-mobile"', $render(['flexDirection' => 'row']));
-        $this->assertStringContainsString('class="bs-block"', $render(['flexDirection' => 'row', 'stackOnMobile' => false]));
+        $this->assertStringContainsString('class="bs-block bs-layout--row bs-layout--stack-mobile"', $render(['flexDirection' => 'row']));
+        $this->assertStringContainsString('class="bs-block bs-layout--row"', $render(['flexDirection' => 'row', 'stackOnMobile' => false]));
         $this->assertStringContainsString('class="bs-block"', $render(['flexDirection' => 'column']));
         $this->assertStringContainsString(
             'class="bs-section bs-section--deferred bs-reveal-fade-up"',

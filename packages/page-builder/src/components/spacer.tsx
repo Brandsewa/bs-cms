@@ -12,7 +12,6 @@ export const Spacer: ComponentConfig<SpacerProps> = {
   label: 'Spacer',
   fields: {
     height: { type: 'text', label: 'Height', placeholder: '40px' },
-    customClass: { type: 'text', label: 'Custom CSS class' },
   },
   defaultProps: {
     height: '40px',

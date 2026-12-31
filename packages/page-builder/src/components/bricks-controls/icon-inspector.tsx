@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { IconSettings } from '../icon.js';
 import type { SpacingValue } from '../layout-common.js';
 import { BrxSelect } from './brx-select.js';
+import { BrxColorPicker } from './brx-color-picker.js';
 import { IconPicker } from './icon-picker.js';
 import {
   applyResponsivePatch,
@@ -16,18 +17,6 @@ interface BricksIconInspectorProps {
   onChange: (value: IconSettings) => void;
   readOnly?: boolean;
 }
-
-const COLOR_SWATCHES = [
-  '#000000',
-  '#ffffff',
-  '#1e3d2b', // Brand deep green
-  '#3b82f6', // Blue
-  '#10b981', // Emerald
-  '#f59e0b', // Amber
-  '#ef4444', // Red
-  '#6b7280', // Gray
-  '#8b5cf6', // Violet
-];
 
 const SHADOW_PRESETS = [
   { label: 'None', value: 'none' },
@@ -250,42 +239,14 @@ export function BricksIconInspector({
                 {/* Color */}
                 <div className="brx-control-field">
                   <label className="brx-label">Icon Color</label>
-                  <div className="brx-color-row">
-                    <input
-                      type="color"
-                      className="brx-color-picker"
-                      value={eff.color || '#1e3d2b'}
-                      onChange={(e) => update({ color: e.target.value })}
-                    />
-                    <input
-                      type="text"
-                      className="brx-input brx-color-input"
-                      value={eff.color || ''}
-                      onChange={(e) => update({ color: e.target.value })}
-                      placeholder="#1e3d2b or currentColor"
-                    />
-                    {eff.color && (
-                      <button
-                        type="button"
-                        className="brx-tag-pill"
-                        onClick={() => update({ color: '' })}
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                  <div className="brx-palette-dots">
-                    {COLOR_SWATCHES.map((hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        className="brx-palette-dot"
-                        style={{ backgroundColor: hex }}
-                        title={hex}
-                        onClick={() => update({ color: hex })}
-                      />
-                    ))}
-                  </div>
+                  <BrxColorPicker
+                    value={eff.color || ''}
+                    onChange={(color) => update({ color })}
+                    placeholder="#1e3d2b or currentColor"
+                    ariaLabel="Icon color"
+                    disabled={readOnly}
+                    defaultSwatchHex="#1e3d2b"
+                  />
                 </div>
 
                 {/* Stroke Width */}
@@ -380,30 +341,14 @@ export function BricksIconInspector({
                 {/* Background Color */}
                 <div className="brx-control-field">
                   <label className="brx-label">Badge Background Color</label>
-                  <div className="brx-color-row">
-                    <input
-                      type="color"
-                      className="brx-color-picker"
-                      value={eff.backgroundColor || '#ffffff'}
-                      onChange={(e) => update({ backgroundColor: e.target.value })}
-                    />
-                    <input
-                      type="text"
-                      className="brx-input brx-color-input"
-                      value={eff.backgroundColor || ''}
-                      onChange={(e) => update({ backgroundColor: e.target.value })}
-                      placeholder="e.g. #f1f5f9 or transparent"
-                    />
-                    {eff.backgroundColor && (
-                      <button
-                        type="button"
-                        className="brx-tag-pill"
-                        onClick={() => update({ backgroundColor: '' })}
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
+                  <BrxColorPicker
+                    value={eff.backgroundColor || ''}
+                    onChange={(backgroundColor) => update({ backgroundColor })}
+                    placeholder="e.g. #f1f5f9 or transparent"
+                    ariaLabel="Badge background color"
+                    disabled={readOnly}
+                    defaultSwatchHex="#ffffff"
+                  />
                 </div>
 
                 {/* Padding (Badge Padding) */}
@@ -513,12 +458,13 @@ export function BricksIconInspector({
                 {eff.borderStyle && eff.borderStyle !== 'none' && (
                   <div className="brx-control-field">
                     <label className="brx-label">Border Color</label>
-                    <input
-                      type="text"
-                      className="brx-input"
+                    <BrxColorPicker
                       value={eff.borderColor || ''}
-                      onChange={(e) => update({ borderColor: e.target.value })}
+                      onChange={(borderColor) => update({ borderColor })}
                       placeholder="#cbd5e1"
+                      ariaLabel="Badge border color"
+                      disabled={readOnly}
+                      defaultSwatchHex="#cbd5e1"
                     />
                   </div>
                 )}
@@ -608,39 +554,6 @@ export function BricksIconInspector({
             )}
           </div>
 
-          {/* ACCORDION 4: CUSTOM CSS */}
-          <div className="brx-accordion-item">
-            <button
-              type="button"
-              className={`brx-accordion-header ${openGroup === 'custom' ? 'open' : ''}`}
-              onClick={() => toggleGroup('custom')}
-            >
-              <span className="brx-accordion-title">
-                <svg className="brx-group-icon" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
-                  <path fillRule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-                Custom CSS &amp; Classes
-              </span>
-              <svg className={`brx-chevron ${openGroup === 'custom' ? 'rotate' : ''}`} viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
-                <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-              </svg>
-            </button>
-
-            {openGroup === 'custom' && (
-              <div className="brx-accordion-body">
-                <div className="brx-control-field">
-                  <label className="brx-label">CSS Class Names</label>
-                  <input
-                    type="text"
-                    className="brx-input"
-                    value={eff.customClass || ''}
-                    onChange={(e) => update({ customClass: e.target.value })}
-                    placeholder="feature-icon icon-bounce"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       )}
     </div>

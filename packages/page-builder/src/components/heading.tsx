@@ -16,10 +16,11 @@ export interface HeadingProps {
 export const defaultHeadingSettings: HeadingSettings = {
   text: 'I am a heading',
   tag: 'h2',
-  margin: { top: '0', right: '0', bottom: '16', left: '0', unit: 'px' },
+  margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   fontWeight: '700',
-  lineHeight: '1.2',
+  lineHeight: '',
+  letterSpacing: '',
   textAlign: 'left',
   separator: 'none',
   separatorColor: '',

@@ -51,7 +51,7 @@ export const defaultIconSettings: IconSettings = {
   align: 'left',
   containerWidth: '150px',
   containerHeight: '150px',
-  margin: { top: '0', right: '0', bottom: '16', left: '0', unit: 'px' },
+  margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
 };
 
 export function computeIconWrapperStyles(s: IconSettings = {}): React.CSSProperties {

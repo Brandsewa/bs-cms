@@ -6,6 +6,7 @@ export type HeadingLevel = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 export interface ThemeHeadingStyle {
   fontSize?: string;
   lineHeight?: string;
+  letterSpacing?: string;
   fontWeight?: string;
 }
 
@@ -186,7 +187,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       },
       breakpoints: {
         desktop: {
-          siteWidth: '1380px',
+          siteWidth: '1200px',
           bodySize: '16px',
           bodyLineHeight: '1.65',
           sectionPaddingY: '48px',
@@ -478,6 +479,7 @@ function buildBreakpointRules(
       const hDecls: string[] = [];
       if (isSafeCssValue(h.fontSize)) hDecls.push(`font-size: ${h.fontSize.trim()}`);
       if (isSafeCssValue(h.lineHeight)) hDecls.push(`line-height: ${h.lineHeight.trim()}`);
+      if (isSafeCssValue(h.letterSpacing)) hDecls.push(`letter-spacing: ${h.letterSpacing.trim()}`);
       if (isSafeCssValue(h.fontWeight)) hDecls.push(`font-weight: ${h.fontWeight.trim()}`);
       if (hDecls.length > 0) {
         rules.push(`${scopeSel} ${lvl}, ${scopeSel} .bs-heading ${lvl} { ${hDecls.join('; ')}; }`);

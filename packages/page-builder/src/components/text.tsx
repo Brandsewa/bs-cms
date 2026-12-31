@@ -77,13 +77,14 @@ export interface TextProps {
 export const defaultTextSettings: TextSettings = {
   text: 'Here goes your text ... Select any part to customize typography, layout and spacing.',
   tag: 'p',
-  margin: { top: '0', right: '0', bottom: '16', left: '0', unit: 'px' },
+  margin: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   padding: { top: '0', right: '0', bottom: '0', left: '0', unit: 'px' },
   color: '',
   fontFamily: '',
   fontSize: '',
   fontWeight: '400',
-  lineHeight: '1.6',
+  lineHeight: '',
+  letterSpacing: '',
   textAlign: 'left',
 };
 
@@ -128,10 +129,10 @@ export function computeTextStyles(s: TextSettings = {}): React.CSSProperties {
   // Typography
   if (s.color) styles.color = s.color;
   if (s.fontFamily) styles.fontFamily = s.fontFamily;
-  if (s.fontSize) styles.fontSize = s.fontSize;
+  if (s.fontSize) styles.fontSize = formatSideValue(s.fontSize, 'px');
   if (s.fontWeight) styles.fontWeight = s.fontWeight;
   if (s.lineHeight) styles.lineHeight = s.lineHeight;
-  if (s.letterSpacing) styles.letterSpacing = s.letterSpacing;
+  if (s.letterSpacing) styles.letterSpacing = formatSideValue(s.letterSpacing, 'px');
   if (s.textAlign) styles.textAlign = s.textAlign;
   if (s.textTransform) styles.textTransform = s.textTransform;
   if (s.textDecoration) styles.textDecoration = s.textDecoration;
