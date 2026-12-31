@@ -359,4 +359,27 @@ describe('New lightweight widgets SSR rendering', () => {
     expect(html).toContain('Overlay Title');
     expect(html).toContain('Centered caption');
   });
+
+  it('defaults Slider to 120px height, contain scaling, auto aspect ratio, and hidden text', () => {
+    const html = renderPuckToHtml(
+      page([
+        {
+          type: 'Slider',
+          props: {
+            id: 'default-slider',
+            slides: [
+              { image: 'https://example.com/logo1.png', alt: 'Logo 1', title: 'Logo 1' },
+            ],
+          },
+        },
+      ]),
+    );
+    expect(html).toContain('bs-slider--fixed-height');
+    expect(html).toContain('bs-slider--fit-contain');
+    expect(html).toContain('bs-slider--text-hidden');
+    expect(html).toContain('--bs-slider-height:120px');
+    expect(html).toContain('--bs-slider-ratio:auto');
+    expect(html).toContain('--bs-slider-fit:contain');
+    expect(html).not.toContain('bs-slider__meta');
+  });
 });

@@ -57,6 +57,8 @@ const VALID_TEXT_POSITIONS: ReadonlySet<string> = new Set([
 
 const VALID_TEXT_ALIGNS: ReadonlySet<string> = new Set(['left', 'center', 'right']);
 
+const DEFAULT_SLIDER_HEIGHT = '120px';
+
 /**
  * Reusable Slider element built on the shared CSS Scroll Snap `CarouselShell`.
  * Supports multiple configurable slides with Media Library images, optional
@@ -120,7 +122,7 @@ export const Slider: ComponentConfig<SliderProps> = {
     height: {
       type: 'text',
       label: 'Slide height (optional)',
-      placeholder: 'e.g. 80px, 120px, 320px (overrides aspect ratio)',
+      placeholder: '120px (e.g. 80px, 120px, 320px — overrides aspect ratio)',
     },
     objectFit: {
       type: 'radio',
@@ -193,18 +195,18 @@ export const Slider: ComponentConfig<SliderProps> = {
       { image: '', alt: 'Slide 2', title: 'Slide 2', caption: '', link: '', linkTarget: '_self' },
       { image: '', alt: 'Slide 3', title: 'Slide 3', caption: '', link: '', linkTarget: '_self' },
     ],
-    slidesPerView: 1,
-    aspectRatio: '16 / 9',
-    height: '',
-    objectFit: 'cover',
-    backgroundColor: '',
-    textPosition: 'below',
-    textAlign: 'left',
-    gap: '16px',
+    slidesPerView: 5,
+    aspectRatio: 'auto',
+    height: DEFAULT_SLIDER_HEIGHT,
+    objectFit: 'contain',
+    backgroundColor: 'transparent',
+    textPosition: 'hidden',
+    textAlign: 'center',
+    gap: '24px',
     autoplay: 'no',
     intervalMs: 5000,
-    showArrows: 'yes',
-    showDots: 'yes',
+    showArrows: 'no',
+    showDots: 'no',
     customClass: '',
     settings: {},
   },
@@ -212,12 +214,12 @@ export const Slider: ComponentConfig<SliderProps> = {
     id,
     slides = [],
     slidesPerView = 1,
-    aspectRatio = '16 / 9',
+    aspectRatio = 'auto',
     height = '',
-    objectFit = 'cover',
+    objectFit = 'contain',
     backgroundColor = '',
-    textPosition = 'below',
-    textAlign = 'left',
+    textPosition = 'hidden',
+    textAlign = 'center',
     gap = '16px',
     autoplay = 'no',
     intervalMs = 5000,
@@ -227,19 +229,24 @@ export const Slider: ComponentConfig<SliderProps> = {
     settings,
   }) => {
     const { rootId, extraClass, rootStyle } = resolveWidgetRoot(id, settings);
+    const trimmedRatio = aspectRatio?.trim() || 'auto';
     const trimmedHeight = height?.trim() || '';
+    const resolvedHeight =
+      trimmedHeight || (trimmedRatio === 'auto' ? DEFAULT_SLIDER_HEIGHT : '');
+    const resolvedFit: 'cover' | 'contain' = objectFit === 'cover' ? 'cover' : 'contain';
     const trimmedBg = backgroundColor?.trim() || '';
     const resolvedTextPosition: SliderTextPosition = VALID_TEXT_POSITIONS.has(textPosition)
       ? (textPosition as SliderTextPosition)
-      : 'below';
+      : 'hidden';
     const resolvedTextAlign: SliderTextAlign = VALID_TEXT_ALIGNS.has(textAlign)
       ? (textAlign as SliderTextAlign)
-      : 'left';
+      : 'center';
     const isOverlay = resolvedTextPosition.startsWith('overlay-');
     const className = [
       'bs-slider',
       `bs-slider--text-${resolvedTextPosition}`,
-      trimmedHeight ? 'bs-slider--fixed-height' : '',
+      `bs-slider--fit-${resolvedFit}`,
+      resolvedHeight ? 'bs-slider--fixed-height' : '',
       customClass?.trim(),
       extraClass,
     ]
@@ -250,12 +257,12 @@ export const Slider: ComponentConfig<SliderProps> = {
 
     const sliderStyle: Record<string, string | number | undefined> = {
       ...(rootStyle as Record<string, string | number | undefined>),
-      '--bs-slider-ratio': aspectRatio || '16 / 9',
-      '--bs-slider-fit': objectFit || 'cover',
+      '--bs-slider-ratio': trimmedRatio,
+      '--bs-slider-fit': resolvedFit,
       '--bs-slider-text-align': resolvedTextAlign,
     };
-    if (trimmedHeight) {
-      sliderStyle['--bs-slider-height'] = trimmedHeight;
+    if (resolvedHeight) {
+      sliderStyle['--bs-slider-height'] = resolvedHeight;
     }
     if (trimmedBg) {
       sliderStyle['--bs-slider-bg'] = trimmedBg;

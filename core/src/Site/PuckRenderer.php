@@ -845,16 +845,17 @@ final class PuckRenderer
                 $meta = $this->widgetRootMeta($id, $props);
                 $slides = is_array($props['slides'] ?? null) ? array_values(array_filter($props['slides'], 'is_array')) : [];
                 $spv = max(1, min(6, (int) ($props['slidesPerView'] ?? 1)));
-                $ratio = trim((string) ($props['aspectRatio'] ?? '16 / 9')) ?: '16 / 9';
-                $height = trim((string) ($props['height'] ?? ''));
-                $fit = ($props['objectFit'] ?? 'cover') === 'contain' ? 'contain' : 'cover';
+                $ratio = trim((string) ($props['aspectRatio'] ?? 'auto')) ?: 'auto';
+                $rawHeight = trim((string) ($props['height'] ?? ''));
+                $height = $rawHeight !== '' ? $rawHeight : ($ratio === 'auto' ? '120px' : '');
+                $fit = ($props['objectFit'] ?? 'contain') === 'cover' ? 'cover' : 'contain';
                 $bgColor = trim((string) ($props['backgroundColor'] ?? ''));
                 $allowedTextPos = ['below', 'above', 'overlay-top', 'overlay-center', 'overlay-bottom', 'left', 'right', 'hidden'];
-                $rawTextPos = (string) ($props['textPosition'] ?? 'below');
-                $textPosition = in_array($rawTextPos, $allowedTextPos, true) ? $rawTextPos : 'below';
+                $rawTextPos = (string) ($props['textPosition'] ?? 'hidden');
+                $textPosition = in_array($rawTextPos, $allowedTextPos, true) ? $rawTextPos : 'hidden';
                 $allowedTextAlign = ['left', 'center', 'right'];
-                $rawTextAlign = (string) ($props['textAlign'] ?? 'left');
-                $textAlign = in_array($rawTextAlign, $allowedTextAlign, true) ? $rawTextAlign : 'left';
+                $rawTextAlign = (string) ($props['textAlign'] ?? 'center');
+                $textAlign = in_array($rawTextAlign, $allowedTextAlign, true) ? $rawTextAlign : 'center';
                 $isOverlay = str_starts_with($textPosition, 'overlay-');
                 $gap = trim((string) ($props['gap'] ?? '16px')) ?: '16px';
                 $autoplay = ($props['autoplay'] ?? 'no') === 'yes';
@@ -862,7 +863,7 @@ final class PuckRenderer
                 $showArrows = ($props['showArrows'] ?? 'yes') === 'yes';
                 $showDots = ($props['showDots'] ?? 'yes') === 'yes';
                 $customClass = (!empty($props['customClass']) ? ' ' . TiptapRenderer::escapeHtml((string) $props['customClass']) : '') . $meta['class'];
-                $sliderClasses = ['bs-slider', 'bs-slider--text-' . $textPosition];
+                $sliderClasses = ['bs-slider', 'bs-slider--text-' . $textPosition, 'bs-slider--fit-' . $fit];
                 if ($height !== '') {
                     $sliderClasses[] = 'bs-slider--fixed-height';
                 }
