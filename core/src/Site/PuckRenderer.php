@@ -1185,7 +1185,7 @@ final class PuckRenderer
         $isRow = in_array($display, ['flex', 'inline-flex'], true) && in_array($direction, ['row', 'row-reverse'], true);
 
         $width = isset($s['width']) ? strtolower(trim((string) $s['width'])) : '';
-        $hasWidth = $width !== '' && $width !== 'auto' && !($kind !== 'block' && $width === '100%');
+        $hasWidth = $width !== '' && $width !== 'auto' && $width !== '100%';
         $hasBasis = isset($s['flexBasis']) && trim((string) $s['flexBasis']) !== '';
         $hasGrow = array_key_exists('flexGrow', $s) && trim((string) $s['flexGrow']) !== '';
         $hasShrink = array_key_exists('flexShrink', $s) && trim((string) $s['flexShrink']) !== '';

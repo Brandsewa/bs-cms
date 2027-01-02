@@ -26,7 +26,8 @@ describe('layout classes and styles', () => {
     expect(layoutClassNames({ flexGrow: '2' }, 'block')).toBe('bs-block bs-has-custom-size');
     expect(layoutClassNames({ width: 'auto' }, 'block')).toBe('bs-block');
     expect(layoutClassNames({ width: '' }, 'block')).toBe('bs-block');
-    // Default 100% width on Container/Section does NOT opt out of equal row distribution
+    // Default 100% width on Block/Container/Section preserves legacy markup and equal row distribution
+    expect(layoutClassNames({ width: '100%' }, 'block')).toBe('bs-block');
     expect(layoutClassNames({ width: '100%' }, 'container')).toBe('bs-container');
     expect(layoutClassNames({ width: '100%' }, 'section')).toBe('bs-section');
     expect(layoutClassNames({ width: '40%' }, 'container')).toBe('bs-container bs-has-custom-size');

@@ -171,15 +171,9 @@ export function isRowLayout(s: LayoutSettings = {}): boolean {
 }
 
 /** True when a layout element has explicit custom width or flex sizing configured. */
-export function hasCustomFlexSize(
-  s: LayoutSettings = {},
-  kind: 'section' | 'container' | 'block' = 'block',
-): boolean {
+export function hasCustomFlexSize(s: LayoutSettings = {}): boolean {
   const rawWidth = typeof s.width === 'string' ? s.width.trim().toLowerCase() : '';
-  const hasWidth =
-    rawWidth !== '' &&
-    rawWidth !== 'auto' &&
-    !(kind !== 'block' && rawWidth === '100%');
+  const hasWidth = rawWidth !== '' && rawWidth !== 'auto' && rawWidth !== '100%';
   const hasBasis = typeof s.flexBasis === 'string' && s.flexBasis.trim() !== '';
   const hasGrow = typeof s.flexGrow !== 'undefined' && String(s.flexGrow).trim() !== '';
   const hasShrink = typeof s.flexShrink !== 'undefined' && String(s.flexShrink).trim() !== '';
@@ -195,7 +189,7 @@ export function layoutClassNames(s: LayoutSettings = {}, kind: 'section' | 'cont
   return [
     `bs-${kind}`,
     row && s.flexWrap !== 'wrap' && s.flexWrap !== 'wrap-reverse' ? 'bs-layout--row' : '',
-    hasCustomFlexSize(s, kind) ? 'bs-has-custom-size' : '',
+    hasCustomFlexSize(s) ? 'bs-has-custom-size' : '',
     kind === 'section' && s.deferRendering ? 'bs-section--deferred' : '',
     s.revealAnimation === 'fade-up' ? 'bs-reveal-fade-up' : '',
     row && s.stackOnMobile !== false ? 'bs-layout--stack-mobile' : '',
