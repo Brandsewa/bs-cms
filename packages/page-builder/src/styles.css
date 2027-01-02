@@ -80,14 +80,23 @@
   container-type: inline-size;
 }
 
-/* Equal-width column distribution when a Section/Container/Block uses flex row */
+/* Equal-width column distribution when a Section/Container/Block uses flex row.
+ * Direct children share the available width minus gaps equally without overflow.
+ * Children with explicit custom width/flex sizing (.bs-has-custom-size) keep
+ * their configured size while remaining siblings split the leftover space. */
 .bs-layout--row > * {
   flex: 1 1 0%;
   min-width: 0;
 }
 
-.bs-layout--row > .bs-block {
+.bs-layout--row > .bs-block:not(.bs-has-custom-size),
+.bs-layout--row > .bs-container:not(.bs-has-custom-size),
+.bs-layout--row > .bs-section:not(.bs-has-custom-size) {
   width: auto;
+}
+
+.bs-layout--row > .bs-has-custom-size {
+  flex: 0 0 auto;
 }
 
 /* ------------------------------------------------------------------ */

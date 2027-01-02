@@ -80,10 +80,17 @@ export {
 export { createPuckConfig, puckConfig } from './config.js';
 export { sanitizePuckData, sanitizeRichTextHtml } from './sanitize.js';
 export {
+  SECTION_CLIPBOARD_KEY,
+  SECTION_CLIPBOARD_FORMAT,
+  SECTION_CLIPBOARD_VERSION,
   cloneSectionSubtree,
+  buildSectionClipboardPayload,
+  parseSectionClipboardPayload,
+  instantiateSectionFromPayload,
   insertSectionAfterInPuckData,
   appendSectionToPuckData,
   type ClonedSection,
+  type SectionClipboardPayload,
 } from './copy-section.js';
 export { renderPuckToHtml } from './render.js';
 export {

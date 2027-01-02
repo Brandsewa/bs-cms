@@ -6,12 +6,15 @@ import {
   BrxSelect,
   MediaPickerProvider,
   ThemePaletteProvider,
+  appendSectionToPuckData,
+  buildSectionClipboardPayload,
   buildThemePalette,
   cloneSectionSubtree,
   createPuckConfig,
   extractPageTheme,
   generateResponsiveCss,
   insertSectionAfterInPuckData,
+  instantiateSectionFromPayload,
   ResponsiveBreakpointProvider,
   sanitizePuckData,
 } from '@bs/page-builder';
@@ -21,11 +24,12 @@ import type { Breakpoint, PuckData } from '@bs/page-builder';
 import '@bs/page-builder/styles.css';
 import '@puckeditor/core/no-external.css';
 import './puck-theme.css';
-import { Button } from '@bs/ui';
-import { CopyPlus, ImagePlus, Upload } from 'lucide-react';
+import { Button, successToast } from '@bs/ui';
+import { ClipboardPaste, Copy, CopyPlus, ImagePlus, Upload } from 'lucide-react';
 import { MediaPickerModal, type MediaItem } from '../media/media-picker-modal';
 import { contactFormField } from './contact-form-field';
 import { CopySectionModal } from './copy-section-modal';
+import { saveSectionToClipboard, useSectionClipboard } from './section-clipboard';
 import { PuckQuickAdd, describePuckAction, usePuckAnnouncer } from './puck-a11y';
 import { SITE_SCOPE_CLASS, useSiteCanvasStyles } from './site-canvas-styles';
 import { themePlugin } from './puck-theme-plugin';
@@ -382,31 +386,74 @@ export interface PuckPageEditorImplProps {
 }
 
 /**
- * Reliable "Copy Section" action inside Puck's floating ActionBar: reads the
- * exact selected Section ID directly from Puck's state (no DOM guessing).
+ * Bricks-style Section actions inside Puck's floating ActionBar:
+ * Copy (to persistent clipboard), Paste (insert below from clipboard),
+ * and Copy to Page (modal to duplicate, copy to another page, or create a new page).
  */
 function SectionCopyActionBarButton({
   onOpenCopy,
 }: {
   onOpenCopy: (sectionId: string) => void;
 }) {
-  const { selectedItem } = usePuck();
+  const { selectedItem, appState, dispatch } = usePuck();
+  const clipboard = useSectionClipboard();
+
   if (!selectedItem || selectedItem.type !== 'Section') return null;
   const id = (selectedItem.props as { id?: unknown } | undefined)?.id;
   if (typeof id !== 'string' || !id) return null;
+
+  const handleCopy = () => {
+    const payload = buildSectionClipboardPayload(appState.data, id);
+    if (!payload) return;
+    if (saveSectionToClipboard(payload)) {
+      successToast('Section copied. Paste it on this page or any other page.');
+    }
+  };
+
+  const handlePasteAfter = () => {
+    if (!clipboard) return;
+    const cloned = instantiateSectionFromPayload(clipboard, appState.data);
+    const next = insertSectionAfterInPuckData(appState.data, id, cloned);
+    const newIndex = next.content.findIndex(
+      (item) => (item?.props as { id?: unknown } | undefined)?.id === (cloned.section.props as { id?: unknown }).id,
+    );
+    dispatch({ type: 'setData', data: next });
+    if (newIndex >= 0) {
+      dispatch({ type: 'setUi', ui: { itemSelector: { index: newIndex, zone: 'root:default-zone' } } });
+    }
+    successToast('Section pasted below.');
+  };
+
   return (
-    <ActionBar.Action
-      label="Copy Section (duplicate or copy to another page)"
-      onClick={() => onOpenCopy(id)}
-    >
-      <CopyPlus size={14} />
-    </ActionBar.Action>
+    <>
+      <ActionBar.Action
+        label="Copy section"
+        onClick={handleCopy}
+      >
+        <Copy size={14} />
+      </ActionBar.Action>
+      {clipboard ? (
+        <ActionBar.Action
+          label="Paste section below"
+          onClick={handlePasteAfter}
+        >
+          <ClipboardPaste size={14} />
+        </ActionBar.Action>
+      ) : null}
+      <ActionBar.Action
+        label="Duplicate or copy section to another page"
+        onClick={() => onOpenCopy(id)}
+      >
+        <CopyPlus size={14} />
+      </ActionBar.Action>
+    </>
   );
 }
 
 /**
- * Helper mounted inside `<Puck>` (via a lightweight bridge) so our Copy Section
- * modal can dispatch deep-cloned sections directly into Puck's live app state.
+ * Helper mounted inside `<Puck>` (via the drawer override) so our Copy Section
+ * modal and Paste Section bar can dispatch deep-cloned sections directly into
+ * Puck's live app state — including on brand-new empty pages.
  */
 function PuckCopySectionBridge({
   sectionId,
@@ -420,25 +467,65 @@ function PuckCopySectionBridge({
   currentEntryId?: string;
 }) {
   const { appState, dispatch } = usePuck();
+  const clipboard = useSectionClipboard();
+
   const handleDuplicateHere = useCallback(
     (id: string) => {
       const cloned = cloneSectionSubtree(appState.data, id);
       if (!cloned) return;
       const next = insertSectionAfterInPuckData(appState.data, id, cloned);
+      const newIndex = next.content.findIndex(
+        (item) => (item?.props as { id?: unknown } | undefined)?.id === (cloned.section.props as { id?: unknown }).id,
+      );
       dispatch({ type: 'setData', data: next });
+      if (newIndex >= 0) {
+        dispatch({ type: 'setUi', ui: { itemSelector: { index: newIndex, zone: 'root:default-zone' } } });
+      }
     },
     [appState.data, dispatch],
   );
 
+  const handlePasteToPage = useCallback(() => {
+    if (!clipboard) return;
+    const cloned = instantiateSectionFromPayload(clipboard, appState.data);
+    const next = appendSectionToPuckData(appState.data, cloned);
+    const newIndex = next.content.length - 1;
+    dispatch({ type: 'setData', data: next });
+    if (newIndex >= 0) {
+      dispatch({ type: 'setUi', ui: { itemSelector: { index: newIndex, zone: 'root:default-zone' } } });
+    }
+    successToast('Section pasted to page.');
+  }, [appState.data, clipboard, dispatch]);
+
   return (
-    <CopySectionModal
-      open={open}
-      onClose={onClose}
-      sectionId={sectionId}
-      sourceData={appState.data}
-      currentEntryId={currentEntryId}
-      onDuplicateHere={handleDuplicateHere}
-    />
+    <>
+      {clipboard ? (
+        <div
+          className="mb-2 flex items-center justify-between gap-2 rounded-md border border-[#2f3b52] bg-[#141a26] px-2.5 py-2 text-xs text-[#d6deeb]"
+          data-testid="paste-section-banner"
+        >
+          <span className="truncate text-[11px] text-[#9aa5b5]">
+            Copied{clipboard.sourceTitle ? ` from ${clipboard.sourceTitle}` : ' section'}
+          </span>
+          <button
+            type="button"
+            onClick={handlePasteToPage}
+            className="inline-flex shrink-0 items-center gap-1 rounded bg-[#2563eb] px-2 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#1d4ed8]"
+          >
+            <ClipboardPaste size={12} />
+            Paste Section
+          </button>
+        </div>
+      ) : null}
+      <CopySectionModal
+        open={open}
+        onClose={onClose}
+        sectionId={sectionId}
+        sourceData={appState.data}
+        currentEntryId={currentEntryId}
+        onDuplicateHere={handleDuplicateHere}
+      />
+    </>
   );
 }
 

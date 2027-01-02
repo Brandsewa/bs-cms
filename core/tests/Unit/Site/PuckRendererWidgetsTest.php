@@ -361,4 +361,45 @@ final class PuckRendererWidgetsTest extends TestCase
         $this->assertStringContainsString('--bs-slider-ratio:auto', $slider);
         $this->assertStringContainsString('--bs-slider-fit:contain', $slider);
     }
+
+    public function testRowLayoutAndCustomSizeClassesMatchTypeScript(): void
+    {
+        $renderer = new PuckRenderer();
+        $html = $renderer->render([
+            'root' => ['props' => []],
+            'content' => [
+                [
+                    'type' => 'Container',
+                    'props' => [
+                        'id' => 'row-1',
+                        'settings' => [
+                            'display' => 'flex',
+                            'flexDirection' => 'row',
+                            'width' => '100%',
+                            'columnGap' => '16',
+                        ],
+                    ],
+                ],
+            ],
+            'zones' => [
+                'row-1:default' => [
+                    [
+                        'type' => 'Block',
+                        'props' => ['id' => 'b-equal', 'settings' => ['width' => '']],
+                    ],
+                    [
+                        'type' => 'Block',
+                        'props' => ['id' => 'b-custom', 'settings' => ['width' => '30%']],
+                    ],
+                ],
+            ],
+        ]);
+
+        // Row container with default 100% width stays equal-capable (no bs-has-custom-size)
+        $this->assertStringContainsString('id="row-1" class="bs-container bs-layout--row bs-layout--stack-mobile"', $html);
+        // Default block shares equal width
+        $this->assertStringContainsString('id="b-equal" class="bs-block"', $html);
+        // Custom-width block gets bs-has-custom-size so flex: 0 0 auto lets width: 30% take effect
+        $this->assertStringContainsString('id="b-custom" class="bs-block bs-has-custom-size"', $html);
+    }
 }

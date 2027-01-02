@@ -170,6 +170,16 @@ export function isRowLayout(s: LayoutSettings = {}): boolean {
   return (display === 'flex' || display === 'inline-flex') && (s.flexDirection === 'row' || s.flexDirection === 'row-reverse');
 }
 
+/** True when a layout element has explicit custom width or flex sizing configured. */
+export function hasCustomFlexSize(s: LayoutSettings = {}): boolean {
+  const rawWidth = typeof s.width === 'string' ? s.width.trim().toLowerCase() : '';
+  const hasWidth = rawWidth !== '' && rawWidth !== 'auto' && rawWidth !== '100%';
+  const hasBasis = typeof s.flexBasis === 'string' && s.flexBasis.trim() !== '';
+  const hasGrow = typeof s.flexGrow !== 'undefined' && String(s.flexGrow).trim() !== '';
+  const hasShrink = typeof s.flexShrink !== 'undefined' && String(s.flexShrink).trim() !== '';
+  return hasWidth || hasBasis || hasGrow || hasShrink;
+}
+
 /**
  * CSS classes for Section/Container/Block. Mirrored by PuckRenderer::layoutClasses() in PHP;
  * keep the two in sync (tested on both sides).
@@ -179,6 +189,7 @@ export function layoutClassNames(s: LayoutSettings = {}, kind: 'section' | 'cont
   return [
     `bs-${kind}`,
     row && s.flexWrap !== 'wrap' && s.flexWrap !== 'wrap-reverse' ? 'bs-layout--row' : '',
+    hasCustomFlexSize(s) ? 'bs-has-custom-size' : '',
     kind === 'section' && s.deferRendering ? 'bs-section--deferred' : '',
     s.revealAnimation === 'fade-up' ? 'bs-reveal-fade-up' : '',
     row && s.stackOnMobile !== false ? 'bs-layout--stack-mobile' : '',
