@@ -6,6 +6,20 @@ export interface ClonedSection {
   zones: Record<string, ComponentData[]>;
 }
 
+export const SECTION_CLIPBOARD_KEY = 'bs-cms-section-clipboard';
+export const SECTION_CLIPBOARD_FORMAT = 'bs-cms/section';
+export const SECTION_CLIPBOARD_VERSION = 1;
+
+export interface SectionClipboardPayload {
+  format: typeof SECTION_CLIPBOARD_FORMAT;
+  version: number;
+  copiedAt: number;
+  sourceTitle?: string;
+  sectionType: string;
+  section: ComponentData;
+  zones: Record<string, ComponentData[]>;
+}
+
 function deepClone<T>(value: T): T {
   if (typeof structuredClone === 'function') {
     return structuredClone(value);
@@ -33,8 +47,11 @@ function collectAllIds(data: PuckData): Set<string> {
   const scan = (items?: ComponentData[]) => {
     if (!Array.isArray(items)) return;
     for (const item of items) {
-      const id = (item?.props as { id?: unknown } | undefined)?.id;
-      if (typeof id === 'string' && id) ids.add(id);
+      const props = item?.props as { id?: unknown; settings?: { customId?: unknown } } | undefined;
+      if (typeof props?.id === 'string' && props.id) ids.add(props.id);
+      if (typeof props?.settings?.customId === 'string' && props.settings.customId.trim()) {
+        ids.add(props.settings.customId.trim());
+      }
     }
   };
   scan(data.content);
@@ -44,6 +61,70 @@ function collectAllIds(data: PuckData): Set<string> {
     }
   }
   return ids;
+}
+
+function collectNodeIds(root: ComponentData, zones: Record<string, ComponentData[]>): Set<string> {
+  const ids = new Set<string>();
+  const scan = (item?: ComponentData) => {
+    const props = item?.props as { id?: unknown; settings?: { customId?: unknown } } | undefined;
+    if (typeof props?.id === 'string' && props.id) ids.add(props.id);
+    if (typeof props?.settings?.customId === 'string' && props.settings.customId.trim()) {
+      ids.add(props.settings.customId.trim());
+    }
+  };
+  scan(root);
+  for (const zoneItems of Object.values(zones)) {
+    if (Array.isArray(zoneItems)) {
+      for (const item of zoneItems) scan(item);
+    }
+  }
+  return ids;
+}
+
+function cloneSubtreeWithZones(
+  rootItem: ComponentData,
+  sourceZones: Record<string, ComponentData[]>,
+  usedIds: Set<string>,
+  assignNewIds: boolean,
+): ClonedSection {
+  const outZones: Record<string, ComponentData[]> = {};
+
+  const cloneNode = (node: ComponentData): ComponentData => {
+    const oldProps = (node.props && typeof node.props === 'object' ? node.props : {}) as Record<string, unknown>;
+    const oldId = typeof oldProps.id === 'string' ? oldProps.id : '';
+    const clonedProps = deepClone(oldProps);
+    const nodeId = assignNewIds ? makeBlockId(node.type || 'Block', usedIds) : (oldId || makeBlockId(node.type || 'Block', usedIds));
+    clonedProps.id = nodeId;
+
+    if (assignNewIds && clonedProps.settings && typeof clonedProps.settings === 'object' && !Array.isArray(clonedProps.settings)) {
+      const settings = clonedProps.settings as Record<string, unknown>;
+      if (typeof settings.customId === 'string') {
+        const trimmed = settings.customId.trim();
+        if (trimmed && usedIds.has(trimmed)) {
+          delete settings.customId;
+        } else if (trimmed) {
+          usedIds.add(trimmed);
+        }
+      }
+    }
+
+    if (oldId) {
+      const prefix = `${oldId}:`;
+      for (const [zoneKey, zoneItems] of Object.entries(sourceZones)) {
+        if (!zoneKey.startsWith(prefix) || !Array.isArray(zoneItems)) continue;
+        const zoneName = zoneKey.slice(prefix.length);
+        outZones[`${nodeId}:${zoneName}`] = zoneItems.map((child) => cloneNode(child));
+      }
+    }
+
+    return {
+      ...deepClone(node),
+      props: { ...clonedProps, id: nodeId },
+    };
+  };
+
+  const clonedRoot = cloneNode(rootItem);
+  return { section: clonedRoot, zones: outZones };
 }
 
 function findComponent(data: PuckData, targetId: string): ComponentData | undefined {
@@ -82,31 +163,89 @@ export function cloneSectionSubtree(
     }
   }
 
-  const outZones: Record<string, ComponentData[]> = {};
+  return cloneSubtreeWithZones(rootItem, sourceZones, usedIds, true);
+}
 
-  const cloneNode = (node: ComponentData): ComponentData => {
-    const oldProps = (node.props && typeof node.props === 'object' ? node.props : {}) as Record<string, unknown>;
-    const oldId = typeof oldProps.id === 'string' ? oldProps.id : '';
-    const newId = makeBlockId(node.type || 'Block', usedIds);
-    const clonedProps = { ...deepClone(oldProps), id: newId };
+/**
+ * Extract a self-contained, serializable clipboard payload for a section
+ * (preserving all nested zones, props, styling, and responsive settings).
+ * Does not mutate `sourceData`.
+ */
+export function buildSectionClipboardPayload(
+  sourceData: PuckData,
+  sectionId: string,
+): SectionClipboardPayload | null {
+  const rootItem = findComponent(sourceData, sectionId);
+  if (!rootItem) return null;
 
-    if (oldId) {
-      const prefix = `${oldId}:`;
-      for (const [zoneKey, zoneItems] of Object.entries(sourceZones)) {
-        if (!zoneKey.startsWith(prefix) || !Array.isArray(zoneItems)) continue;
-        const zoneName = zoneKey.slice(prefix.length);
-        outZones[`${newId}:${zoneName}`] = zoneItems.map((child) => cloneNode(child));
-      }
-    }
+  const sourceZones = sourceData.zones && typeof sourceData.zones === 'object' ? sourceData.zones : {};
+  const usedIds = collectAllIds(sourceData);
+  const snapshot = cloneSubtreeWithZones(rootItem, sourceZones, usedIds, false);
+  const rootTitle = (sourceData.root?.props as { title?: unknown } | undefined)?.title;
 
-    return {
-      ...deepClone(node),
-      props: clonedProps,
-    };
+  return {
+    format: SECTION_CLIPBOARD_FORMAT,
+    version: SECTION_CLIPBOARD_VERSION,
+    copiedAt: Date.now(),
+    ...(typeof rootTitle === 'string' && rootTitle.trim() ? { sourceTitle: rootTitle.trim() } : {}),
+    sectionType: snapshot.section.type || 'Section',
+    section: snapshot.section,
+    zones: snapshot.zones,
   };
+}
 
-  const clonedRoot = cloneNode(rootItem);
-  return { section: clonedRoot, zones: outZones };
+/**
+ * Safely parse and validate a serialized section clipboard payload.
+ */
+export function parseSectionClipboardPayload(raw: unknown): SectionClipboardPayload | null {
+  let obj: unknown = raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+      obj = JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  const candidate = obj as Partial<SectionClipboardPayload>;
+  if (candidate.format !== SECTION_CLIPBOARD_FORMAT) return null;
+  if (typeof candidate.version !== 'number' || candidate.version !== SECTION_CLIPBOARD_VERSION) return null;
+  if (!candidate.section || typeof candidate.section !== 'object' || typeof candidate.section.type !== 'string') {
+    return null;
+  }
+  const zones = candidate.zones && typeof candidate.zones === 'object' && !Array.isArray(candidate.zones)
+    ? candidate.zones
+    : {};
+
+  return {
+    format: SECTION_CLIPBOARD_FORMAT,
+    version: SECTION_CLIPBOARD_VERSION,
+    copiedAt: typeof candidate.copiedAt === 'number' ? candidate.copiedAt : Date.now(),
+    ...(typeof candidate.sourceTitle === 'string' ? { sourceTitle: candidate.sourceTitle } : {}),
+    sectionType: candidate.sectionType || candidate.section.type,
+    section: deepClone(candidate.section),
+    zones: deepClone(zones),
+  };
+}
+
+/**
+ * Instantiate a fresh cloned section from a clipboard payload, assigning
+ * unique IDs that do not collide with `targetExistingData` or the payload itself.
+ * Safe to call repeatedly on the same payload without mutating it.
+ */
+export function instantiateSectionFromPayload(
+  payload: SectionClipboardPayload,
+  targetExistingData?: PuckData,
+): ClonedSection {
+  const usedIds = collectNodeIds(payload.section, payload.zones);
+  if (targetExistingData) {
+    for (const id of collectAllIds(targetExistingData)) {
+      usedIds.add(id);
+    }
+  }
+  return cloneSubtreeWithZones(payload.section, payload.zones, usedIds, true);
 }
 
 /** Insert a cloned section directly after `afterSectionId` inside `data`. */

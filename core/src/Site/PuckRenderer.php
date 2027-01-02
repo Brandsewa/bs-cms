@@ -1184,9 +1184,19 @@ final class PuckRenderer
         $wrap = (string) ($s['flexWrap'] ?? 'nowrap');
         $isRow = in_array($display, ['flex', 'inline-flex'], true) && in_array($direction, ['row', 'row-reverse'], true);
 
+        $width = isset($s['width']) ? strtolower(trim((string) $s['width'])) : '';
+        $hasWidth = $width !== '' && $width !== 'auto' && !($kind !== 'block' && $width === '100%');
+        $hasBasis = isset($s['flexBasis']) && trim((string) $s['flexBasis']) !== '';
+        $hasGrow = array_key_exists('flexGrow', $s) && trim((string) $s['flexGrow']) !== '';
+        $hasShrink = array_key_exists('flexShrink', $s) && trim((string) $s['flexShrink']) !== '';
+        $hasCustomSize = $hasWidth || $hasBasis || $hasGrow || $hasShrink;
+
         $classes = ["bs-{$kind}"];
         if ($isRow && $wrap !== 'wrap' && $wrap !== 'wrap-reverse') {
             $classes[] = 'bs-layout--row';
+        }
+        if ($hasCustomSize) {
+            $classes[] = 'bs-has-custom-size';
         }
         if ($kind === 'section' && !empty($s['deferRendering'])) {
             $classes[] = 'bs-section--deferred';

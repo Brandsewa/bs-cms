@@ -19,6 +19,19 @@ describe('layout classes and styles', () => {
     expect(layoutClassNames({ flexDirection: 'row', display: 'grid' }, 'block')).toBe('bs-block');
   });
 
+  it('marks elements with explicit custom width or flex sizing so row layouts respect overrides', () => {
+    expect(layoutClassNames({ width: '30%' }, 'block')).toBe('bs-block bs-has-custom-size');
+    expect(layoutClassNames({ width: '300px' }, 'block')).toBe('bs-block bs-has-custom-size');
+    expect(layoutClassNames({ flexBasis: '250px' }, 'block')).toBe('bs-block bs-has-custom-size');
+    expect(layoutClassNames({ flexGrow: '2' }, 'block')).toBe('bs-block bs-has-custom-size');
+    expect(layoutClassNames({ width: 'auto' }, 'block')).toBe('bs-block');
+    expect(layoutClassNames({ width: '' }, 'block')).toBe('bs-block');
+    // Default 100% width on Container/Section does NOT opt out of equal row distribution
+    expect(layoutClassNames({ width: '100%' }, 'container')).toBe('bs-container');
+    expect(layoutClassNames({ width: '100%' }, 'section')).toBe('bs-section');
+    expect(layoutClassNames({ width: '40%' }, 'container')).toBe('bs-container bs-has-custom-size');
+  });
+
   it('keeps deferred/reveal/custom classes', () => {
     expect(layoutClassNames({ deferRendering: true, revealAnimation: 'fade-up', customClass: 'x' }, 'section')).toBe(
       'bs-section bs-section--deferred bs-reveal-fade-up x'
