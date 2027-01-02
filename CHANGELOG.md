@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] — 2027-01-02
+
+### Added
+- **Section Copy & Paste Clipboard:** Added versioned clipboard helpers (`buildSectionClipboardPayload`, `parseSectionClipboardPayload`, `instantiateSectionFromPayload`) in `@bs/page-builder` and persistent cross-page clipboard sync in `admin/src/entries/section-clipboard.ts` (`localStorage` + best-effort system clipboard + same-tab and cross-tab events).
+- **Section Toolbar Copy & Paste Actions:** Added **Copy** and **Paste** actions to the `Section` floating `ActionBar` alongside the existing **Copy/Duplicate to Page** modal, plus a **Paste Section** banner in the drawer bridge so copied sections can be pasted onto existing or brand-new empty pages. Newly duplicated/pasted sections are automatically selected with fresh unique IDs and deduplicated `customId` values.
+
+### Fixed
+- **Row Layout Equal Width Distribution & Custom Sizing Overrides:** Added `hasCustomFlexSize` in `@bs/page-builder` (`layout-common.ts`) and mirrored it in `core/src/Site/PuckRenderer.php` (`layoutClasses`). Direct children of `.bs-layout--row` share available width equally minus gaps without overflow, while elements with explicit custom `width` (other than `auto` or `100%`), `flexBasis`, `flexGrow`, or `flexShrink` receive `.bs-has-custom-size` (`flex: 0 0 auto;`) so manual sizing overrides take effect across builder, preview, and live frontend.
+- **Legacy `width: 100%` Compatibility:** Treated `width: 100%` as non-custom across `Section`, `Container`, and `Block` so existing saved pages preserve expected class markup and continue distributing equally inside Row layouts.
+
 ## [1.11.0] — 2026-12-31
 
 ### Added
