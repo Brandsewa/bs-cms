@@ -79,6 +79,14 @@ final class ConsoleTest extends TestCase
         $this->assertStringContainsString('Generated APP_KEY:', (string) $output);
     }
 
+    public function testResetPasswordRejectsMissingEmailAndExtraArguments(): void
+    {
+        $console = new Console(new Application($this->tempDir));
+
+        $this->assertSame(1, $console->run(['bs', 'user:reset-password']));
+        $this->assertSame(1, $console->run(['bs', 'user:reset-password', 'a@example.com', 'SomePassword123!']));
+    }
+
     private function removeDir(string $dir): void
     {
         if (!is_dir($dir)) {

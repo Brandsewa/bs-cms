@@ -23,9 +23,16 @@ final class Console
 {
     private Application $app;
 
-    public function __construct(Application $app)
+    /** @var resource|null */
+    private $input;
+
+    /**
+     * @param resource|null $input where prompted values are read from (defaults to STDIN)
+     */
+    public function __construct(Application $app, $input = null)
     {
         $this->app = $app;
+        $this->input = $input;
     }
 
     /**
@@ -63,6 +70,7 @@ final class Console
                 'taxonomy:recompute-counts', 'taxonomy:integrity' => $this->taxonomyRecomputeCounts($args),
                 'backup:create' => $this->backupCreate($args),
                 'backup:restore' => $this->backupRestore($args),
+                'user:reset-password' => $this->userResetPassword($args),
                 'doctor' => $this->doctor(),
                 'install' => $this->install($args),
                 'help', '--help', '-h' => $this->help(),
@@ -489,6 +497,7 @@ final class Console
         echo "  taxonomy:recompute-counts Recompute cached entry counts for taxonomies (--taxonomy=<id>)\n";
         echo "  backup:create     Generate a full database backup via PDO (zero exec)\n";
         echo "  backup:restore    Restore database from an SQL file (--file=path); removes newer tables\n";
+        echo "  user:reset-password <email> Set a new password, prompted (--disable-2fa)\n";
         echo "  doctor            Run environmental and operational diagnostics\n";
         return 0;
     }
@@ -852,6 +861,55 @@ final class Console
         echo "Database successfully restored ({$result['statements']} statements executed).\n";
         if ($result['removed'] !== []) {
             echo 'Removed tables that were not in the backup: ' . implode(', ', $result['removed']) . "\n";
+        }
+        return 0;
+    }
+
+    /**
+     * The password is read from input, never from argv, so it stays out of shell history
+     * and the process list. It is echoed: hiding it needs exec, which shared hosts disable.
+     *
+     * @param list<string> $args
+     */
+    private function userResetPassword(array $args): int
+    {
+        $email = null;
+        $disableTwoFactor = false;
+        foreach ($args as $arg) {
+            if ($arg === '--disable-2fa') {
+                $disableTwoFactor = true;
+            } elseif ($email === null && !str_starts_with($arg, '-')) {
+                $email = $arg;
+            } else {
+                // The argument is not echoed back: it may be a password
+                $email = null;
+                break;
+            }
+        }
+
+        if ($email === null) {
+            fwrite(STDERR, "Usage: php bin/bs user:reset-password <email> [--disable-2fa]\n");
+            return 1;
+        }
+
+        if (!$this->app->isInstalled()) {
+            fwrite(STDERR, "Error: BS CMS is not installed.\n");
+            return 1;
+        }
+
+        $service = $this->app->getContainer()->get(\BsCms\Auth\PasswordResetService::class);
+
+        fwrite(STDERR, "New password (visible as you type): ");
+        $password = rtrim((string) fgets($this->input ?? STDIN), "\r\n");
+
+        $user = $service->resetByOperator($email, $password, $disableTwoFactor);
+
+        echo "Password updated for {$user['email']}. All sessions were signed out.\n";
+        if (!$disableTwoFactor && !empty($user['totp_enabled_at'])) {
+            echo "Two-factor authentication is still on. Add --disable-2fa if you have lost access to it.\n";
+        }
+        if ($user['status'] === 'suspended') {
+            echo "Note: this account is suspended and still cannot sign in.\n";
         }
         return 0;
     }
